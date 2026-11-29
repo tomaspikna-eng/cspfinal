@@ -2951,7 +2951,7 @@ async function viewDetail(id){
         <span class="fmt" style="display:inline-block;margin-bottom:8px">${FMT_LABEL[curT.format]||curT.format}</span>
         <div class="tournament-title-row">
           <h1>${esc(curT.name)}</h1>
-          ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:''}
+          ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:(!isPublicReadOnly?`<button class="series-ranking-cta" type="button" onclick="createSeriesFromTournament('${curT.id}')">＋ Vytvoriť sériu</button>`:'')}
         </div>
         <p>${esc(curT.sport)}${curT.discipline?' · '+esc(curT.discipline):''}${curT.date?' · '+esc(curT.date):''}${curT.venue?' · '+esc(curT.venue):''} · <span class="status-chip ${esc(curT.status)}">${statusLabel(curT.status)}</span></p>
       </div>
