@@ -2155,9 +2155,22 @@ async function go(view, data){
     url.searchParams.delete('id');
     url.searchParams.delete('tournament_id');
     url.searchParams.delete('mode');
+    url.searchParams.delete('series_id');
     history.replaceState({view:'dashboard'},'',url.pathname+(url.search?url.search:'')+url.hash);
     app.innerHTML=`<div class="wrap"><div class="empty">Načítavam…</div></div>`;
     app.innerHTML=await viewDashboard();
+  }
+  else if(view==='series') {
+    stopWizardAutosave();
+    stopTournamentMatchesRealtime();
+    const url=new URL(location.href);
+    url.searchParams.delete('id');
+    url.searchParams.delete('tournament_id');
+    url.searchParams.set('series_id',data);
+    url.searchParams.set('mode','series');
+    history.replaceState({view:'series',seriesId:data},'',url.pathname+'?'+url.searchParams.toString()+url.hash);
+    app.innerHTML=`<div class="wrap"><div class="empty">Načítavam sériu…</div></div>`;
+    app.innerHTML=await viewSeries(data);
   }
   else if(view==='wizard') {
     stopTournamentMatchesRealtime();
@@ -2206,21 +2219,28 @@ function tournamentGameLabel(t){
 }
 
 async function viewDashboard(){
-  let ts=[];
+  let ts=[],series=[];
   try {
-    // Embedded count via PostgREST's to-many relationship syntax, avoids
-    // an N+1 query per card just to show a player count.
-    const { data, error } = await cspAuth.withTimeout(
-      cspAuth.client.from('tournaments').select('*, tournament_players(count)').eq('owner_id', currentSession.user.id).order('created_at', { ascending: false }),
-      8000, 'load tournaments'
-    );
-    if(error) throw error;
-    ts = data || [];
+    const [tRes,sRes]=await Promise.all([
+      cspAuth.withTimeout(
+        cspAuth.client.from('tournaments').select('*, tournament_players(count)').eq('owner_id', currentSession.user.id).order('created_at', { ascending: false }),
+        8000,'load tournaments'
+      ),
+      cspAuth.withTimeout(
+        cspAuth.client.from('event_series').select('id,title,sport,discipline,total_rounds,status,visibility,created_at').eq('owner_id',currentSession.user.id).order('created_at',{ascending:false}),
+        8000,'load series'
+      )
+    ]);
+    if(tRes.error)throw tRes.error;
+    if(sRes.error)throw sRes.error;
+    ts=tRes.data||[];
+    series=sRes.data||[];
   } catch(err){
-    console.error('[turnament] Failed to load tournaments:', err);
-    return `<div class="wrap"><div class="empty">Nepodarilo sa načítať turnaje. Skús obnoviť stránku.</div></div>`;
+    console.error('[turnament] Failed to load dashboard:', err);
+    return `<div class="wrap"><div class="empty">Nepodarilo sa načítať turnaje a série. Skús obnoviť stránku.</div></div>`;
   }
-  const rows = ts.map(t=>{
+
+  const rows=ts.map(t=>{
     const count=(t.tournament_players&&t.tournament_players[0]&&t.tournament_players[0].count)||0;
     const status=tournamentStatusMeta(t.status);
     return `<div class="t-list-row" role="row" onclick="openTournament('${t.id}')">
@@ -2233,10 +2253,35 @@ async function viewDashboard(){
       <div><button class="t-list-delete" title="Zmazať turnaj" aria-label="Zmazať turnaj" onclick="event.stopPropagation();deleteTournament('${t.id}')">🗑</button></div>
     </div>`;
   }).join('');
+
+  const seriesRows=series.map(s=>`<div class="detail-card" style="padding:14px 16px;cursor:pointer" onclick="go('series','${s.id}')">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div>
+        <div style="font-weight:900;color:var(--gold);font-size:1rem">${esc(s.title)}</div>
+        <div style="margin-top:4px;color:var(--muted);font-size:.78rem">${esc(s.sport||'—')}${s.discipline?' · '+esc(s.discipline):''} · ${Number(s.total_rounds)||0} kôl</div>
+      </div>
+      <button class="btn btn-ghost" onclick="event.stopPropagation();go('series','${s.id}')">Spravovať sériu →</button>
+    </div>
+  </div>`).join('');
+
   return `<div class="wrap">
     <div class="page-head">
-      <div><h1>Moje turnaje</h1><p>História turnajov v prehľadnom zozname. Klikni na riadok pre detail.</p></div>
-      <button class="btn btn-primary" onclick="startNewTournament()">＋ Nový turnaj</button>
+      <div><h1>Turnaje a série</h1><p>Samostatné turnaje aj dlhodobé série na jednom mieste.</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="startNewSeries()">＋ Nová séria</button>
+        <button class="btn btn-primary" onclick="startNewTournament()">＋ Nový turnaj</button>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 12px">
+      <h2 style="font-size:1.05rem">Moje série</h2>
+    </div>
+    <div style="display:grid;gap:10px;margin-bottom:30px">
+      ${seriesRows||`<div class="empty" style="padding:22px">Zatiaľ nemáš vytvorenú sériu. <button class="btn btn-ghost" style="margin-left:10px" onclick="startNewSeries()">＋ Nová séria</button></div>`}
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 12px">
+      <h2 style="font-size:1.05rem">Moje turnaje</h2>
     </div>
     ${ts.length ? `<div class="t-list-wrap"><div class="t-list" role="table" aria-label="Moje turnaje">
       <div class="t-list-head" role="row">
@@ -2247,6 +2292,182 @@ async function viewDashboard(){
       : `<div class="empty"><div style="font-size:2.6rem;margin-bottom:12px">🏆</div>Zatiaľ nemáš žiadne turnaje.<br><br><button class="btn btn-primary" onclick="startNewTournament()">＋ Vytvoriť prvý turnaj</button></div>`}
   </div>`;
 }
+
+async function startNewSeries(){
+  if(isPublicReadOnly)return;
+  const titleRaw=prompt('Názov série','Kaniansky pohár 2027');
+  if(titleRaw===null)return;
+  const title=titleRaw.trim();
+  if(!title){toast('Doplň názov série.',true);return;}
+
+  const roundsRaw=prompt('Počet kôl série (2–52)','10');
+  if(roundsRaw===null)return;
+  const roundCount=Number.parseInt(roundsRaw,10);
+  if(!Number.isInteger(roundCount)||roundCount<2||roundCount>52){
+    toast('Počet kôl musí byť od 2 do 52.',true);return;
+  }
+
+  const sportRaw=prompt('Šport','Biliard');
+  if(sportRaw===null)return;
+  const sport=sportRaw.trim()||'Biliard';
+  const defaultDisc=(DISCIPLINES[sport]||[])[0]||'8-ball';
+  const disciplineRaw=prompt('Disciplína',defaultDisc);
+  if(disciplineRaw===null)return;
+  const discipline=disciplineRaw.trim()||defaultDisc;
+
+  try{
+    const {data,error}=await cspAuth.client.rpc('create_blank_event_series',{
+      p_title:title,p_sport:sport,p_discipline:discipline,
+      p_round_count:roundCount,p_visibility:'public'
+    });
+    if(error)throw error;
+    toast(`Séria vytvorená · ${roundCount} kôl ✓`);
+    await go('series',data.series_id);
+  }catch(err){
+    console.error('[turnament] create blank series:',err);
+    toast('Sériu sa nepodarilo vytvoriť: '+cspErrorMessage(err),true);
+  }
+}
+
+function seriesDateLabel(startsAt){
+  if(!startsAt)return 'Termín neurčený';
+  try{return new Intl.DateTimeFormat('sk-SK',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(startsAt));}
+  catch{return String(startsAt).slice(0,10);}
+}
+
+async function viewSeries(id){
+  try{
+    const [sRes,eRes,rRes]=await Promise.all([
+      cspAuth.client.from('event_series').select('*').eq('id',id).eq('owner_id',currentSession.user.id).single(),
+      cspAuth.client.from('events').select('id,title,series_round_number,starts_at,status,location_text').eq('series_id',id).order('series_round_number',{ascending:true}),
+      cspAuth.client.rpc('get_event_series_roster',{p_series_id:id})
+    ]);
+    if(sRes.error)throw sRes.error;
+    if(eRes.error)throw eRes.error;
+    if(rRes.error)throw rRes.error;
+    const s=sRes.data,events=eRes.data||[],roster=rRes.data||[];
+
+    let tournaments=[];
+    const ids=events.map(e=>e.id);
+    if(ids.length){
+      const tRes=await cspAuth.client.from('tournaments').select('id,name,status,date,format,source_event_id').in('source_event_id',ids);
+      if(tRes.error)throw tRes.error;
+      tournaments=tRes.data||[];
+    }
+    const byEvent=new Map(tournaments.map(t=>[t.source_event_id,t]));
+
+    const roundRows=events.map(e=>{
+      const t=byEvent.get(e.id);
+      return `<div class="detail-card" style="padding:14px 16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+          <div>
+            <div style="font-weight:850">${e.series_round_number}. kolo</div>
+            <div style="font-size:.78rem;color:var(--muted);margin-top:3px">${seriesDateLabel(e.starts_at)}${e.location_text?' · '+esc(e.location_text):''}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost" onclick="setSeriesRoundDate('${id}','${e.id}','${e.starts_at?String(e.starts_at).slice(0,10):''}')">📅 Termín</button>
+            ${t
+              ? `<button class="btn btn-primary" onclick="openTournament('${t.id}')">${t.status==='completed'?'Výsledky':'Otvoriť turnaj'} →</button>`
+              : `<button class="btn btn-green" onclick="prepareSeriesRound('${e.id}')">Pripraviť turnaj →</button>`}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    const rosterRows=roster.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line-2);opacity:${r.active===false?'.5':'1'}">
+      <span style="font-weight:700">${esc(r.display_name)}</span>
+      <button class="link-btn" onclick="toggleSeriesRosterPlayer('${id}','${r.player_identity_id}',${r.active===false?'true':'false'})">${r.active===false?'Obnoviť':'Odobrať'}</button>
+    </div>`).join('');
+
+    return `<div class="wrap">
+      <button class="link-btn" onclick="go('dashboard')" style="margin-bottom:14px">← Späť na turnaje a série</button>
+      <div class="page-head">
+        <div>
+          <h1>${esc(s.title)}</h1>
+          <p>${esc(s.sport||'—')}${s.discipline?' · '+esc(s.discipline):''} · ${s.total_rounds} kôl</p>
+        </div>
+        <a class="btn btn-ghost" href="/rebricek/?id=${encodeURIComponent(s.id)}">Rebríček →</a>
+      </div>
+
+      <div class="detail-grid" style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:18px">
+        <div>
+          <div class="dc-head"><h3>Kolá série</h3></div>
+          <div style="display:grid;gap:9px">${roundRows}</div>
+        </div>
+        <div class="detail-card">
+          <div class="dc-head"><h3>Stála súpiska</h3></div>
+          <div class="player-add" style="margin-bottom:12px">
+            <input id="seriesRosterName" placeholder="Meno a priezvisko hráča" onkeydown="if(event.key==='Enter')addSeriesRosterPlayer('${id}')"/>
+            <button class="btn btn-primary" onclick="addSeriesRosterPlayer('${id}')">＋ Pridať</button>
+          </div>
+          <div class="hint" style="margin-bottom:10px">Hráča zadáš raz. Pri každom kole iba označíš prítomných.</div>
+          <div>${rosterRows||'<div class="player-empty">Súpiska je zatiaľ prázdna.</div>'}</div>
+        </div>
+      </div>
+    </div>`;
+  }catch(err){
+    console.error('[turnament] series detail:',err);
+    return `<div class="wrap"><div class="empty">Sériu sa nepodarilo načítať.<br><br><button class="btn btn-ghost" onclick="go('dashboard')">← Späť</button></div></div>`;
+  }
+}
+
+async function prepareSeriesRound(eventId){
+  try{
+    const {data,error}=await cspAuth.client.rpc('export_event_to_tournament',{
+      p_event_id:eventId,p_format:'sko',p_groups_count:null,p_advance_count:null
+    });
+    if(error)throw error;
+    await editTournament(data.tournament_id);
+  }catch(err){
+    console.error('[turnament] prepare series round:',err);
+    toast('Kolo sa nepodarilo pripraviť: '+cspErrorMessage(err),true);
+  }
+}
+
+async function setSeriesRoundDate(seriesId,eventId,currentDate){
+  const raw=prompt('Dátum kola (RRRR-MM-DD)',currentDate||'');
+  if(raw===null)return;
+  const value=raw.trim();
+  if(value&&!/^\d{4}-\d{2}-\d{2}$/.test(value)){toast('Použi formát RRRR-MM-DD.',true);return;}
+  try{
+    const {error}=await cspAuth.client.rpc('set_event_series_round_date',{p_event_id:eventId,p_date:value||null});
+    if(error)throw error;
+    toast(value?'Termín uložený ✓':'Termín odstránený ✓');
+    await go('series',seriesId);
+  }catch(err){
+    console.error('[turnament] series date:',err);
+    toast('Termín sa nepodarilo uložiť.',true);
+  }
+}
+
+async function addSeriesRosterPlayer(seriesId){
+  const input=document.getElementById('seriesRosterName');
+  const name=(input?.value||'').trim();
+  if(!name)return;
+  try{
+    const {error}=await cspAuth.client.rpc('add_event_series_roster_player',{p_series_id:seriesId,p_name:name});
+    if(error)throw error;
+    toast('Hráč pridaný do súpisky ✓');
+    await go('series',seriesId);
+  }catch(err){
+    console.error('[turnament] add series roster player:',err);
+    toast('Hráča sa nepodarilo pridať.',true);
+  }
+}
+
+async function toggleSeriesRosterPlayer(seriesId,identityId,active){
+  try{
+    const {error}=await cspAuth.client.rpc('set_event_series_roster_active',{
+      p_series_id:seriesId,p_player_identity_id:identityId,p_active:!!active
+    });
+    if(error)throw error;
+    await go('series',seriesId);
+  }catch(err){
+    console.error('[turnament] toggle series roster player:',err);
+    toast('Súpiska sa nepodarila upraviť.',true);
+  }
+}
+
 async function openTournament(id){
   try {
     const { data: t, error } = await cspAuth.withTimeout(
@@ -2993,7 +3214,7 @@ async function viewDetail(id){
         <span class="fmt" style="display:inline-block;margin-bottom:8px">${FMT_LABEL[curT.format]||curT.format}</span>
         <div class="tournament-title-row">
           <h1>${esc(curT.name)}</h1>
-          ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:(!isPublicReadOnly?`<button class="series-ranking-cta" type="button" onclick="createSeriesFromTournament('${curT.id}')">＋ Vytvoriť sériu</button>`:'')}
+          ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:''}
         </div>
         <p>${esc(curT.sport)}${curT.discipline?' · '+esc(curT.discipline):''}${curT.date?' · '+esc(curT.date):''}${curT.venue?' · '+esc(curT.venue):''} · <span class="status-chip ${esc(curT.status)}">${statusLabel(curT.status)}</span></p>
       </div>
@@ -5307,18 +5528,14 @@ async function loadSeriesRosterForWizard(){
     if(!event?.series_id)return [];
 
     const {data:roster,error:rosterErr}=await cspAuth.client
-      .from('event_series_roster')
-      .select('series_id,player_identity_id,display_name,user_id,seed_order,active')
-      .eq('series_id',event.series_id)
-      .eq('active',true)
-      .order('seed_order',{ascending:true})
-      .order('display_name',{ascending:true});
+      .rpc('get_event_series_roster',{p_series_id:event.series_id});
     if(rosterErr)throw rosterErr;
+    const activeRoster=(roster||[]).filter(row=>row.active!==false);
 
     const existing=Array.isArray(wiz.players)?wiz.players:[];
     const byIdentity=new Map(existing.filter(p=>p.player_identity_id).map(p=>[p.player_identity_id,p]));
     const used=new Set();
-    const merged=(roster||[]).map(row=>{
+    const merged=activeRoster.map(row=>{
       let hit=byIdentity.get(row.player_identity_id)||null;
       if(!hit)hit=existing.find(p=>normalizePlayerName(p.name)===normalizePlayerName(row.display_name))||null;
       if(hit)used.add(hit);
@@ -5337,7 +5554,7 @@ async function loadSeriesRosterForWizard(){
     wiz.series_round_number=Number(event.series_round_number)||null;
     wiz.seriesRosterMode=true;
     wiz.seedCount=Math.min(Number(wiz.seedCount)||0,wizardParticipants().length);
-    return roster||[];
+    return activeRoster;
   }catch(err){
     console.error('[turnament] series roster load:',err);
     wiz.seriesRosterLoaded=false;
