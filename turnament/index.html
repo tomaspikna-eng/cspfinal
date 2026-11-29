@@ -3041,7 +3041,7 @@ async function editTournament(id){
     const bracketState=await loadBracketState(id);
     const presentNames=new Set(Array.isArray(t.config?.present_player_names)?t.config.present_player_names:[]);
     const draftSnap=(t.config&&typeof t.config.draft_wizard==='object')?t.config.draft_wizard:null;
-    const dbPlayers=(players||[]).map(p=>({ name:p.name,user_id:p.user_id||null,seed:p.seed,present:presentNames.has(p.name) }));
+    const dbPlayers=(players||[]).map(p=>({ name:p.name,user_id:p.user_id||null,player_identity_id:p.player_identity_id||null,seed:p.seed,present:presentNames.has(p.name) }));
     const restoredPlayers=Array.isArray(draftSnap?.players)?draftSnap.players:dbPlayers;
     go('wizard', {
       ...t,
@@ -5290,7 +5290,7 @@ function wizardSnapshot(){
     raceTo:Number(wiz?.raceTo)||5,
     format:wiz?.format||'sko',
     players:Array.isArray(wiz?.players)?wiz.players.map(p=>({
-      name:p.name,user_id:p.user_id||null,present:!!p.present
+      name:p.name,user_id:p.user_id||null,player_identity_id:p.player_identity_id||null,present:!!p.present
     })):[],
     seedCount:Math.max(0,Number(wiz?.seedCount)||0),
     dkoShortened:!!wiz?.dkoShortened,
@@ -5415,7 +5415,7 @@ async function cancelWizard(){
   go('dashboard');
 }
 
-function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false}; }
+function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null}; }
 function isCombo(){ return wiz.format==='rr_sko'||wiz.format==='rr_dko'; }
 function rrGroupMatchCount(totalPlayers,groups=1){
   const total=Math.max(0,Number(totalPlayers)||0), G=Math.max(1,Number(groups)||1);
@@ -5444,7 +5444,7 @@ function initWizard(existing){
   renderWiz();
   startWizardAutosave();
   flushWizardAutosave(true);
-  loadCspPlayerDirectory().then(()=>renderWiz());
+  Promise.all([loadCspPlayerDirectory(),loadSeriesRosterForWizard()]).then(()=>renderWiz());
 }
 
 function renderRail(){
@@ -5785,7 +5785,7 @@ async function createTournament(){
       groups_count: isCombo() ? wiz.groups : null,
       advance_count: isCombo() ? wiz.advance : null,
       ihs_allowed_categories: Array.isArray(wiz.ihsCategories)&&wiz.ihsCategories.length ? wiz.ihsCategories : [...IHS_ALL],
-      config: { ...baseConfig, ...(isKarty()?{}:{race_to:Number(wiz.raceTo||5)}), dko_shortened_sko:!!wiz.dkoShortened, dko_cutover_size:[4,8,16,32,64].includes(Number(wiz.dkoCutover))?Number(wiz.dkoCutover):8, third_place_playoff:!!wiz.thirdPlace, seed_count: Math.max(0,Math.min(wiz.players.length,Number(wiz.seedCount)||0)), present_player_names:wiz.players.filter(p=>p.present).map(p=>p.name) },
+      config: { ...baseConfig, ...(isKarty()?{}:{race_to:Number(wiz.raceTo||5)}), dko_shortened_sko:!!wiz.dkoShortened, dko_cutover_size:[4,8,16,32,64].includes(Number(wiz.dkoCutover))?Number(wiz.dkoCutover):8, third_place_playoff:!!wiz.thirdPlace, seed_count: Math.max(0,Math.min(wiz.players.length,Number(wiz.seedCount)||0)), present_player_names:wizardPresentNames() },
     };
 
     let tournamentId, tournamentRow;
@@ -5828,7 +5828,7 @@ async function createTournament(){
             ...(isKarty()?{}:{race_to:Number(wiz.raceTo||5)}),
             dko_shortened_sko:!!wiz.dkoShortened, dko_cutover_size:[4,8,16,32,64].includes(Number(wiz.dkoCutover))?Number(wiz.dkoCutover):8,
             third_place_playoff:!!wiz.thirdPlace,
-            present_player_names:wiz.players.filter(p=>p.present).map(p=>p.name),
+            present_player_names:wizardPresentNames(),
             draft_wizard:wizardSnapshot()
           }
         };
