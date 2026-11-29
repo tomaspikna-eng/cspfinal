@@ -47,6 +47,13 @@ function finish(dko){
   TM.recomputeDKO(dko);
 }
 
+const dko16FirstLoserCross=TM.dkoDropMap(4,1);
+assert.equal(
+  Array.from(dko16FirstLoserCross).join(","),
+  "2,3,1,0",
+  "16-player DKO musí krížiť 2. kolo porazených ako [2,3,1,0]."
+);
+
 for(const count of [16,32,64,128,256]){
   const players=Array.from({length:count},function(_,index){
     return {id:"p"+(index+1),name:"Hráč "+(index+1)};
