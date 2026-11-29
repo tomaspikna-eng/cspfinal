@@ -5803,8 +5803,9 @@ function renderPreview(){
 }
 
 async function createTournament(){
-  if(wiz.players.length<2){ toast('Pridaj aspoň 2 hráčov.',true); return; }
-  const dkoSize=wiz.format==='dko'?wiz.players.length:(wiz.format==='rr_dko'?wiz.groups*wiz.advance:0);
+  const participants=wizardParticipants();
+  if(participants.length<2){ toast(wiz.seriesRosterMode?'Označ aspoň 2 prítomných hráčov.':'Pridaj aspoň 2 hráčov.',true); return; }
+  const dkoSize=wiz.format==='dko'?participants.length:(wiz.format==='rr_dko'?wiz.groups*wiz.advance:0);
   if(dkoSize>TM.MAX_DKO_PLAYERS){
     toast(`Double KO podporuje najviac ${TM.MAX_DKO_PLAYERS} hráčov.`,true);
     return;
@@ -5818,7 +5819,7 @@ async function createTournament(){
     return;
   }
   await loadCspPlayerDirectory();
-  const blocked=wiz.players.filter(p=>p.user_id&&!playerIhsEligible(p));
+  const blocked=participants.filter(p=>p.user_id&&!playerIhsEligible(p));
   if(blocked.length){
     toast(`CSP IHS nepovoľuje ${blocked.length} hráčov v aktuálnych kategóriách.`,true);
     return;
@@ -5847,7 +5848,7 @@ async function createTournament(){
       groups_count: isCombo() ? wiz.groups : null,
       advance_count: isCombo() ? wiz.advance : null,
       ihs_allowed_categories: Array.isArray(wiz.ihsCategories)&&wiz.ihsCategories.length ? wiz.ihsCategories : [...IHS_ALL],
-      config: { ...baseConfig, ...(isKarty()?{}:{race_to:Number(wiz.raceTo||5)}), dko_shortened_sko:!!wiz.dkoShortened, dko_cutover_size:[4,8,16,32,64].includes(Number(wiz.dkoCutover))?Number(wiz.dkoCutover):8, third_place_playoff:!!wiz.thirdPlace, seed_count: Math.max(0,Math.min(wiz.players.length,Number(wiz.seedCount)||0)), present_player_names:wizardPresentNames() },
+      config: { ...baseConfig, ...(isKarty()?{}:{race_to:Number(wiz.raceTo||5)}), dko_shortened_sko:!!wiz.dkoShortened, dko_cutover_size:[4,8,16,32,64].includes(Number(wiz.dkoCutover))?Number(wiz.dkoCutover):8, third_place_playoff:!!wiz.thirdPlace, seed_count: Math.max(0,Math.min(participants.length,Number(wiz.seedCount)||0)), present_player_names:wizardPresentNames() },
     };
 
     let tournamentId, tournamentRow;
@@ -5930,7 +5931,7 @@ async function createTournament(){
       tournamentRow={...tournamentRow,current_phase_id:phase.id};
     }
 
-    const playerRows = wiz.players.map((p,i)=>({name:p.name,user_id:p.user_id||null,seed:i+1}));
+    const playerRows = participants.map((p,i)=>({name:p.name,user_id:p.user_id||null,player_identity_id:p.player_identity_id||null,seed:i+1}));
     let insertedPlayers;
     if(wiz.editId){
       const {data,error}=await cspAuth.client.rpc('sync_draft_tournament_players',{p_tournament_id:tournamentId,p_players:playerRows});
