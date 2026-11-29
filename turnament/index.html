@@ -5242,6 +5242,66 @@ function cspWizardBadge(player){
   const matches=cspCandidatesForName(player?.name);
   return matches.length?'<span class="csp-player-badge match" title="Meno existuje v CSP, ale hráč ešte nie je overene prepojený">CSP ?</span>':'';
 }
+function wizardParticipants(){
+  const players=Array.isArray(wiz?.players)?wiz.players:[];
+  return wiz?.seriesRosterMode?players.filter(p=>p.present):players;
+}
+function wizardPresentNames(){
+  const players=wiz?.seriesRosterMode
+    ? wizardParticipants()
+    : (Array.isArray(wiz?.players)?wiz.players.filter(p=>p.present):[]);
+  return players.map(p=>p.name);
+}
+async function loadSeriesRosterForWizard(){
+  if(!wiz?.source_event_id || wiz.seriesRosterLoaded || wiz.structureLocked)return [];
+  wiz.seriesRosterLoaded=true;
+  try{
+    const {data:event,error:eventErr}=await cspAuth.client
+      .from('events')
+      .select('series_id,series_round_number')
+      .eq('id',wiz.source_event_id)
+      .maybeSingle();
+    if(eventErr)throw eventErr;
+    if(!event?.series_id)return [];
+
+    const {data:roster,error:rosterErr}=await cspAuth.client
+      .from('event_series_roster')
+      .select('series_id,player_identity_id,display_name,user_id,seed_order,active')
+      .eq('series_id',event.series_id)
+      .eq('active',true)
+      .order('seed_order',{ascending:true})
+      .order('display_name',{ascending:true});
+    if(rosterErr)throw rosterErr;
+
+    const existing=Array.isArray(wiz.players)?wiz.players:[];
+    const byIdentity=new Map(existing.filter(p=>p.player_identity_id).map(p=>[p.player_identity_id,p]));
+    const used=new Set();
+    const merged=(roster||[]).map(row=>{
+      let hit=byIdentity.get(row.player_identity_id)||null;
+      if(!hit)hit=existing.find(p=>normalizePlayerName(p.name)===normalizePlayerName(row.display_name))||null;
+      if(hit)used.add(hit);
+      return {
+        name:row.display_name,
+        user_id:row.user_id||hit?.user_id||null,
+        player_identity_id:row.player_identity_id,
+        present:hit?!!hit.present:false,
+        roster:true
+      };
+    });
+    existing.forEach(player=>{if(!used.has(player))merged.push({...player,present:!!player.present});});
+
+    wiz.players=merged;
+    wiz.series_id=event.series_id;
+    wiz.series_round_number=Number(event.series_round_number)||null;
+    wiz.seriesRosterMode=true;
+    wiz.seedCount=Math.min(Number(wiz.seedCount)||0,wizardParticipants().length);
+    return roster||[];
+  }catch(err){
+    console.error('[turnament] series roster load:',err);
+    wiz.seriesRosterLoaded=false;
+    return [];
+  }
+}
 function isLinkedCspPlayer(player){
   if(!player)return false;
   if(player.user_id)return true;
