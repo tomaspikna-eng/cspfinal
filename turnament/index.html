@@ -2311,6 +2311,25 @@ async function createSeriesFromTournament(id){
     toast('Sériu sa nepodarilo vytvoriť: '+cspErrorMessage(err),true);
   }
 }
+async function ensureWizardSeries(tournamentId){
+  if(!wiz?.createSeries || wiz?.series_id)return null;
+  const roundCount=Math.max(2,Number(wiz.seriesRoundCount)||2);
+  const title=suggestedSeriesTitle(wiz.name||'').trim()||wiz.name||'Nová séria';
+  const {data,error}=await cspAuth.client.rpc('create_event_series_from_tournament',{
+    p_tournament_id:tournamentId,
+    p_title:title,
+    p_round_count:roundCount,
+    p_current_round:1,
+    p_visibility:'public'
+  });
+  if(error)throw error;
+  if(data?.series_id){
+    wiz.series_id=data.series_id;
+    wiz.series_round_number=1;
+  }
+  return data;
+}
+
 async function completeTournament(id){
   if(isPublicReadOnly){ toast('Verejný náhľad je iba na čítanie.',true); return; }
   if(!curT||curT.id!==id||!tournamentFlowFinished(curT)){
@@ -2993,7 +3012,7 @@ async function viewDetail(id){
         <span class="fmt" style="display:inline-block;margin-bottom:8px">${FMT_LABEL[curT.format]||curT.format}</span>
         <div class="tournament-title-row">
           <h1>${esc(curT.name)}</h1>
-          ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:(!isPublicReadOnly?`<button class="series-ranking-cta" type="button" onclick="createSeriesFromTournament('${curT.id}')">＋ Vytvoriť sériu</button>`:'')}
+          ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:''}
         </div>
         <p>${esc(curT.sport)}${curT.discipline?' · '+esc(curT.discipline):''}${curT.date?' · '+esc(curT.date):''}${curT.venue?' · '+esc(curT.venue):''} · <span class="status-chip ${esc(curT.status)}">${statusLabel(curT.status)}</span></p>
       </div>
@@ -5367,6 +5386,8 @@ function captureWizardInputs(){
   const groups=document.getElementById('wGroups');
   const advance=document.getElementById('wAdvance');
   const protectedSeeds=document.getElementById('wProtectedSeeds');
+  const createSeries=document.getElementById('wCreateSeries');
+  const seriesRoundCount=document.getElementById('wSeriesRoundCount');
   if(name)wiz.name=name.value.trim();
   if(date)wiz.date=date.value||'';
   if(venue)wiz.venue=venue.value||'';
@@ -5379,6 +5400,8 @@ function captureWizardInputs(){
     advance.value=String(G*wiz.advance);
   }
   if(protectedSeeds)wiz.protectedSeeds=Math.max(0,Number(protectedSeeds.value)||0);
+  if(createSeries)wiz.createSeries=!!createSeries.checked;
+  if(seriesRoundCount)wiz.seriesRoundCount=Math.max(2,Number(seriesRoundCount.value)||2);
 }
 function wizardSnapshot(){
   captureWizardInputs();
@@ -5403,7 +5426,9 @@ function wizardSnapshot(){
     thirdPlace:!!wiz?.thirdPlace,
     ihsCategories:Array.isArray(wiz?.ihsCategories)&&wiz.ihsCategories.length?[...wiz.ihsCategories]:[...IHS_ALL],
     autoDraft:!!wiz?.autoDraft,
-    source_event_id:wiz?.source_event_id||null
+    source_event_id:wiz?.source_event_id||null,
+    createSeries:!!wiz?.createSeries,
+    seriesRoundCount:Math.max(2,Number(wiz?.seriesRoundCount)||10)
   };
 }
 async function flushWizardAutosave(force=false){
@@ -5517,7 +5542,7 @@ async function cancelWizard(){
   go('dashboard');
 }
 
-function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null}; }
+function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null, createSeries:false, seriesRoundCount:10}; }
 function isCombo(){ return wiz.format==='rr_sko'||wiz.format==='rr_dko'; }
 function rrGroupMatchCount(totalPlayers,groups=1){
   const total=Math.max(0,Number(totalPlayers)||0), G=Math.max(1,Number(groups)||1);
@@ -5582,6 +5607,19 @@ function renderWiz(){
         <div class="field"><label>Dátum</label><input type="date" id="wDate" value="${wiz.date}" onchange="wiz.date=this.value"/></div>
         <div class="field"><label>Miesto (nepovinné)</label><input id="wVenue" value="${esc(wiz.venue)}" placeholder="napr. ŠK Pohoda" oninput="wiz.venue=this.value"/></div>
       </div>
+      ${wiz.series_id
+        ? `<div class="note-box" style="margin-bottom:18px"><b>Séria:</b> tento turnaj už patrí do série.</div>`
+        : `<div class="field">
+            <label>Vytvoriť sériu</label>
+            <div class="row2">
+              <label class="presence-toggle ${wiz.createSeries?'is-present':''}" style="justify-content:flex-start" for="wCreateSeries">
+                <input id="wCreateSeries" type="checkbox" ${wiz.createSeries?'checked':''} style="display:none" onchange="wiz.createSeries=this.checked;renderWiz()"/>
+                <span class="presence-switch" aria-hidden="true"></span>
+                <span class="presence-label">${wiz.createSeries?'Áno':'Nie'}</span>
+              </label>
+              ${wiz.createSeries?`<div class="field" style="margin:0"><label>Počet kôl</label><input type="number" id="wSeriesRoundCount" min="2" step="1" value="${Math.max(2,Number(wiz.seriesRoundCount)||10)}" oninput="wiz.seriesRoundCount=Math.max(2,+this.value||2)"/><div class="hint">Tento turnaj bude 1. kolo série.</div></div>`:''}
+            </div>
+          </div>`}
       ${isKarty()?'':`<div class="field"><label>Hrá sa na</label><input type="number" id="wRaceTo" min="1" max="99" value="${wiz.raceTo||5}" oninput="wiz.raceTo=Math.max(1,+this.value||1)"/><div class="hint">Prenesie sa aj do QR scoreboardu konkrétneho zápasu.</div></div>`}
       <div class="field ihs-settings"><label>CSP IHS · REGISTRÁCIA</label>
         <div class="pill-row">${IHS_CATEGORIES.map(cat=>`<button type="button" class="pill ${(wiz.ihsCategories||IHS_ALL).includes(cat.key)?'sel':''}" onclick="toggleIhsCategory('${cat.key}')">${cat.label}</button>`).join('')}</div>
@@ -5943,7 +5981,8 @@ async function createTournament(){
           .eq('id',wiz.editId)
           .eq('owner_id',currentSession.user.id);
         if(safeEditErr)throw safeEditErr;
-        toast('Zmeny turnaja uložené ✓');
+        if(wiz.createSeries&&!wiz.series_id)await ensureWizardSeries(wiz.editId);
+        toast(wiz.createSeries?'Zmeny uložené · séria pripravená ✓':'Zmeny turnaja uložené ✓');
         await go('detail',wiz.editId);
         return;
       }
@@ -5996,6 +6035,8 @@ async function createTournament(){
     }
 
     if(isCombo()) saveBracketState(tournamentId,{protectedSeeds:wiz.format==='rr_sko'?wiz.protectedSeeds:0});
+
+    if(wiz.createSeries&&!wiz.series_id)await ensureWizardSeries(tournamentId);
 
     let finalTournament = { ...tournamentRow, players: insertedPlayers.map(p => ({ name: p.name, seed: p.seed })) };
 
