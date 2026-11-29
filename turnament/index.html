@@ -2269,6 +2269,48 @@ function openTableGen(t){
   location.href = TABLEGEN_URL+'?t='+encodeURIComponent(t.id);
 }
 
+function suggestedSeriesTitle(name){
+  const value=String(name||'').trim();
+  return value.replace(/\s*[·\-–]?\s*\d+\s*\.?\s*kolo\b.*$/i,'').trim()||value||'Nová séria';
+}
+async function createSeriesFromTournament(id){
+  if(isPublicReadOnly){toast('Verejný náhľad je iba na čítanie.',true);return;}
+  if(!curT||curT.id!==id)return;
+  const titleRaw=prompt('Názov série',suggestedSeriesTitle(curT.name));
+  if(titleRaw===null)return;
+  const title=titleRaw.trim();
+  if(!title){toast('Doplň názov série.',true);return;}
+
+  const roundsRaw=prompt('Počet kôl série (2–52)','10');
+  if(roundsRaw===null)return;
+  const roundCount=Number.parseInt(roundsRaw,10);
+  if(!Number.isInteger(roundCount)||roundCount<2||roundCount>52){
+    toast('Počet kôl musí byť od 2 do 52.',true);return;
+  }
+
+  const currentRaw=prompt('Ktoré číslo kola je tento turnaj?','1');
+  if(currentRaw===null)return;
+  const currentRound=Number.parseInt(currentRaw,10);
+  if(!Number.isInteger(currentRound)||currentRound<1||currentRound>roundCount){
+    toast('Číslo aktuálneho kola je mimo rozsahu série.',true);return;
+  }
+
+  try{
+    const {data,error}=await cspAuth.client.rpc('create_event_series_from_tournament',{
+      p_tournament_id:id,
+      p_title:title,
+      p_round_count:roundCount,
+      p_current_round:currentRound,
+      p_visibility:'public'
+    });
+    if(error)throw error;
+    toast(data?.created===false?'Turnaj už patrí do série.':`Séria vytvorená · ${roundCount} kôl ✓`);
+    await go('detail',id);
+  }catch(err){
+    console.error('[turnament] create series from tournament:',err);
+    toast('Sériu sa nepodarilo vytvoriť: '+cspErrorMessage(err),true);
+  }
+}
 async function completeTournament(id){
   if(isPublicReadOnly){ toast('Verejný náhľad je iba na čítanie.',true); return; }
   if(!curT||curT.id!==id||!tournamentFlowFinished(curT)){
