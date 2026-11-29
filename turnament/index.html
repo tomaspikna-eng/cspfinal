@@ -1220,7 +1220,7 @@ function setProfileBackLink(profile,user){
     return Math.max(0,Math.min(Math.max(0,total-2),Number(value)||0));
   }
   function wizardQualificationPlayers(){
-    var players=Array.isArray(wiz&&wiz.players)?wiz.players:[];
+    var players=typeof wizardParticipants==='function'?wizardParticipants():(Array.isArray(wiz&&wiz.players)?wiz.players:[]);
     return wizardMulti()?players.slice(clampDirect(wiz.directCount,players.length)):players;
   }
   function wizardQualifierCount(){
