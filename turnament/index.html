@@ -5765,11 +5765,12 @@ function refreshGroupNote(){
 
 function renderPreview(){
   const el=document.getElementById('genPreview');
-  const players = wiz.players.length>=2 ? wiz.players.map((p,i)=>({...p,seed:i+1}))
+  const participants=wizardParticipants();
+  const players = participants.length>=2 ? participants.map((p,i)=>({...p,seed:i+1}))
                  : Array.from({length:8},(_,i)=>({name:`Hráč ${i+1}`,seed:i+1}));
-  const demoNote = wiz.players.length<2?`<div class="note-box">Pridaj aspoň 2 hráčov — náhľad používa zástupné mená.</div>`:'';
+  const demoNote = participants.length<2?`<div class="note-box">Pridaj aspoň 2 hráčov — náhľad používa zástupné mená.</div>`:'';
   if(isKarty()){
-    el.innerHTML=demoNote+`<div class="note-box"><b>Karty — ${wiz.discipline}:</b> ${wiz.players.length} hráčov. Po vytvorení ťa presmerujeme do Generátora stolov, kde sa rozdelia do stolov a hrajú sa kolá — žiadny pavúk ani tabuľka RR sa tu negeneruje.</div>`;
+    el.innerHTML=demoNote+`<div class="note-box"><b>Karty — ${wiz.discipline}:</b> ${participants.length} hráčov. Po vytvorení ťa presmerujeme do Generátora stolov, kde sa rozdelia do stolov a hrajú sa kolá — žiadny pavúk ani tabuľka RR sa tu negeneruje.</div>`;
   }
   else if(wiz.format==='sko'||wiz.format==='dko'){
     if(wiz.format==='dko'&&players.length>TM.MAX_DKO_PLAYERS){
@@ -5796,8 +5797,8 @@ function renderPreview(){
     el.innerHTML=demoNote+html;
   }
   else {
-    const total=comboQualifierCount(wiz.players.length,wiz.groups,wiz.advance), koType=wiz.format==='rr_dko'?'Double KO':'Single KO';
-    el.innerHTML=demoNote+`<div class="note-box"><b>${FORMATS[wiz.format].t}:</b> ${wiz.players.length} hráčov → ${wiz.groups} skupín (RR). Z každej postupuje najviac ${wiz.advance} → spolu ${total} do ${koType} pre ${total} hráčov. Vyraďovacia časť sa vytvorí podľa reálneho počtu postupujúcich a nasadenia zo skupín.</div>`;
+    const total=comboQualifierCount(participants.length,wiz.groups,wiz.advance), koType=wiz.format==='rr_dko'?'Double KO':'Single KO';
+    el.innerHTML=demoNote+`<div class="note-box"><b>${FORMATS[wiz.format].t}:</b> ${participants.length} hráčov → ${wiz.groups} skupín (RR). Z každej postupuje najviac ${wiz.advance} → spolu ${total} do ${koType} pre ${total} hráčov. Vyraďovacia časť sa vytvorí podľa reálneho počtu postupujúcich a nasadenia zo skupín.</div>`;
   }
 }
 
