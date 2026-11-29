@@ -1220,7 +1220,7 @@ function setProfileBackLink(profile,user){
     return Math.max(0,Math.min(Math.max(0,total-2),Number(value)||0));
   }
   function wizardQualificationPlayers(){
-    var players=Array.isArray(wiz&&wiz.players)?wiz.players:[];
+    var players=typeof wizardParticipants==='function'?wizardParticipants():(Array.isArray(wiz&&wiz.players)?wiz.players:[]);
     return wizardMulti()?players.slice(clampDirect(wiz.directCount,players.length)):players;
   }
   function wizardQualifierCount(){
@@ -2269,6 +2269,48 @@ function openTableGen(t){
   location.href = TABLEGEN_URL+'?t='+encodeURIComponent(t.id);
 }
 
+function suggestedSeriesTitle(name){
+  const value=String(name||'').trim();
+  return value.replace(/\s*[·\-–]?\s*\d+\s*\.?\s*kolo\b.*$/i,'').trim()||value||'Nová séria';
+}
+async function createSeriesFromTournament(id){
+  if(isPublicReadOnly){toast('Verejný náhľad je iba na čítanie.',true);return;}
+  if(!curT||curT.id!==id)return;
+  const titleRaw=prompt('Názov série',suggestedSeriesTitle(curT.name));
+  if(titleRaw===null)return;
+  const title=titleRaw.trim();
+  if(!title){toast('Doplň názov série.',true);return;}
+
+  const roundsRaw=prompt('Počet kôl série (2–52)','10');
+  if(roundsRaw===null)return;
+  const roundCount=Number.parseInt(roundsRaw,10);
+  if(!Number.isInteger(roundCount)||roundCount<2||roundCount>52){
+    toast('Počet kôl musí byť od 2 do 52.',true);return;
+  }
+
+  const currentRaw=prompt('Ktoré číslo kola je tento turnaj?','1');
+  if(currentRaw===null)return;
+  const currentRound=Number.parseInt(currentRaw,10);
+  if(!Number.isInteger(currentRound)||currentRound<1||currentRound>roundCount){
+    toast('Číslo aktuálneho kola je mimo rozsahu série.',true);return;
+  }
+
+  try{
+    const {data,error}=await cspAuth.client.rpc('create_event_series_from_tournament',{
+      p_tournament_id:id,
+      p_title:title,
+      p_round_count:roundCount,
+      p_current_round:currentRound,
+      p_visibility:'public'
+    });
+    if(error)throw error;
+    toast(data?.created===false?'Turnaj už patrí do série.':`Séria vytvorená · ${roundCount} kôl ✓`);
+    await go('detail',id);
+  }catch(err){
+    console.error('[turnament] create series from tournament:',err);
+    toast('Sériu sa nepodarilo vytvoriť: '+cspErrorMessage(err),true);
+  }
+}
 async function completeTournament(id){
   if(isPublicReadOnly){ toast('Verejný náhľad je iba na čítanie.',true); return; }
   if(!curT||curT.id!==id||!tournamentFlowFinished(curT)){
@@ -2951,7 +2993,7 @@ async function viewDetail(id){
         <span class="fmt" style="display:inline-block;margin-bottom:8px">${FMT_LABEL[curT.format]||curT.format}</span>
         <div class="tournament-title-row">
           <h1>${esc(curT.name)}</h1>
-          ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:''}
+          ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:(!isPublicReadOnly?`<button class="series-ranking-cta" type="button" onclick="createSeriesFromTournament('${curT.id}')">＋ Vytvoriť sériu</button>`:'')}
         </div>
         <p>${esc(curT.sport)}${curT.discipline?' · '+esc(curT.discipline):''}${curT.date?' · '+esc(curT.date):''}${curT.venue?' · '+esc(curT.venue):''} · <span class="status-chip ${esc(curT.status)}">${statusLabel(curT.status)}</span></p>
       </div>
@@ -3041,7 +3083,7 @@ async function editTournament(id){
     const bracketState=await loadBracketState(id);
     const presentNames=new Set(Array.isArray(t.config?.present_player_names)?t.config.present_player_names:[]);
     const draftSnap=(t.config&&typeof t.config.draft_wizard==='object')?t.config.draft_wizard:null;
-    const dbPlayers=(players||[]).map(p=>({ name:p.name,user_id:p.user_id||null,seed:p.seed,present:presentNames.has(p.name) }));
+    const dbPlayers=(players||[]).map(p=>({ name:p.name,user_id:p.user_id||null,player_identity_id:p.player_identity_id||null,seed:p.seed,present:presentNames.has(p.name) }));
     const restoredPlayers=Array.isArray(draftSnap?.players)?draftSnap.players:dbPlayers;
     go('wizard', {
       ...t,
@@ -5242,6 +5284,66 @@ function cspWizardBadge(player){
   const matches=cspCandidatesForName(player?.name);
   return matches.length?'<span class="csp-player-badge match" title="Meno existuje v CSP, ale hráč ešte nie je overene prepojený">CSP ?</span>':'';
 }
+function wizardParticipants(){
+  const players=Array.isArray(wiz?.players)?wiz.players:[];
+  return wiz?.seriesRosterMode?players.filter(p=>p.present):players;
+}
+function wizardPresentNames(){
+  const players=wiz?.seriesRosterMode
+    ? wizardParticipants()
+    : (Array.isArray(wiz?.players)?wiz.players.filter(p=>p.present):[]);
+  return players.map(p=>p.name);
+}
+async function loadSeriesRosterForWizard(){
+  if(!wiz?.source_event_id || wiz.seriesRosterLoaded || wiz.structureLocked)return [];
+  wiz.seriesRosterLoaded=true;
+  try{
+    const {data:event,error:eventErr}=await cspAuth.client
+      .from('events')
+      .select('series_id,series_round_number')
+      .eq('id',wiz.source_event_id)
+      .maybeSingle();
+    if(eventErr)throw eventErr;
+    if(!event?.series_id)return [];
+
+    const {data:roster,error:rosterErr}=await cspAuth.client
+      .from('event_series_roster')
+      .select('series_id,player_identity_id,display_name,user_id,seed_order,active')
+      .eq('series_id',event.series_id)
+      .eq('active',true)
+      .order('seed_order',{ascending:true})
+      .order('display_name',{ascending:true});
+    if(rosterErr)throw rosterErr;
+
+    const existing=Array.isArray(wiz.players)?wiz.players:[];
+    const byIdentity=new Map(existing.filter(p=>p.player_identity_id).map(p=>[p.player_identity_id,p]));
+    const used=new Set();
+    const merged=(roster||[]).map(row=>{
+      let hit=byIdentity.get(row.player_identity_id)||null;
+      if(!hit)hit=existing.find(p=>normalizePlayerName(p.name)===normalizePlayerName(row.display_name))||null;
+      if(hit)used.add(hit);
+      return {
+        name:row.display_name,
+        user_id:row.user_id||hit?.user_id||null,
+        player_identity_id:row.player_identity_id,
+        present:hit?!!hit.present:false,
+        roster:true
+      };
+    });
+    existing.forEach(player=>{if(!used.has(player))merged.push({...player,present:!!player.present});});
+
+    wiz.players=merged;
+    wiz.series_id=event.series_id;
+    wiz.series_round_number=Number(event.series_round_number)||null;
+    wiz.seriesRosterMode=true;
+    wiz.seedCount=Math.min(Number(wiz.seedCount)||0,wizardParticipants().length);
+    return roster||[];
+  }catch(err){
+    console.error('[turnament] series roster load:',err);
+    wiz.seriesRosterLoaded=false;
+    return [];
+  }
+}
 function isLinkedCspPlayer(player){
   if(!player)return false;
   if(player.user_id)return true;
@@ -5290,7 +5392,7 @@ function wizardSnapshot(){
     raceTo:Number(wiz?.raceTo)||5,
     format:wiz?.format||'sko',
     players:Array.isArray(wiz?.players)?wiz.players.map(p=>({
-      name:p.name,user_id:p.user_id||null,present:!!p.present
+      name:p.name,user_id:p.user_id||null,player_identity_id:p.player_identity_id||null,present:!!p.present
     })):[],
     seedCount:Math.max(0,Number(wiz?.seedCount)||0),
     dkoShortened:!!wiz?.dkoShortened,
@@ -5415,7 +5517,7 @@ async function cancelWizard(){
   go('dashboard');
 }
 
-function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false}; }
+function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null}; }
 function isCombo(){ return wiz.format==='rr_sko'||wiz.format==='rr_dko'; }
 function rrGroupMatchCount(totalPlayers,groups=1){
   const total=Math.max(0,Number(totalPlayers)||0), G=Math.max(1,Number(groups)||1);
@@ -5444,7 +5546,7 @@ function initWizard(existing){
   renderWiz();
   startWizardAutosave();
   flushWizardAutosave(true);
-  loadCspPlayerDirectory().then(()=>renderWiz());
+  Promise.all([loadCspPlayerDirectory(),loadSeriesRosterForWizard()]).then(()=>renderWiz());
 }
 
 function renderRail(){
@@ -5492,6 +5594,7 @@ function renderWiz(){
     const presentCount=wiz.players.filter(pl=>pl.present).length;
     p.innerHTML=`
       <h2>Hráči · prezenčná listina</h2><div class="sub">${wiz.structureLocked?'Zloženie turnaja je po spustení uzamknuté. Prítomnosť hráčov môžeš ďalej upravovať.':'Pridaj hráčov, nastav seedovanie a parametre formátu. Pri príchode potvrď ich fyzickú prítomnosť prepínačom Prítomný.'}</div>
+      ${wiz.seriesRosterMode?`<div class="note-box" style="margin-bottom:14px"><b>Stála súpiska série${wiz.series_round_number?` · ${wiz.series_round_number}. kolo`:``}:</b> označ hráčov, ktorí sú prítomní. Do turnaja sa zaradia iba prítomní; ostatní zostanú uložení pre ďalšie kolá.</div>`:''}
       ${wiz.structureLocked?'':`<div class="player-add">
         <input id="wPlayerName" placeholder="Meno a priezvisko hráča" onkeydown="if(event.key==='Enter')addPlayer()"/>
         <button class="btn btn-primary" onclick="addPlayer()">＋ Pridať</button></div>
@@ -5563,21 +5666,22 @@ function renderWiz(){
   else if(wiz.step===3){
     const f=FORMATS[wiz.format];
     const presentCount=wiz.players.filter(pl=>pl.present).length;
+    const participantCount=wizardParticipants().length;
     p.innerHTML=`
       <h2>Súhrn a generovanie</h2><div class="sub">${isKarty()?'Skontroluj a vytvor turnaj — otvoríme Generátor stolov.':'Skontroluj a vytvor turnaj — vygenerujeme prvé kolo.'}</div>
       <div class="sumbox">
         <div class="sumrow"><span class="k">Názov</span><span class="v">${esc(wiz.name||'—')}</span></div>
         <div class="sumrow"><span class="k">Šport · disciplína</span><span class="v">${esc(wiz.sport)} · ${esc(wiz.discipline)}</span></div>
         <div class="sumrow"><span class="k">Formát</span><span class="v">${isKarty()?'Karty — generátor stolov':f.t}</span></div>
-        <div class="sumrow"><span class="k">Hráči</span><span class="v">${wiz.players.length}</span></div>
+        <div class="sumrow"><span class="k">${wiz.seriesRosterMode?'Zaradení hráči':'Hráči'}</span><span class="v">${participantCount}</span></div>
         <div class="sumrow"><span class="k">Prítomní</span><span class="v">${presentCount}/${wiz.players.length}</span></div>
         <div class="sumrow"><span class="k">Seedovanie</span><span class="v">${wiz.seedCount>0?`${wiz.seedCount} seedov`:'bez seedovania'}</span></div>
         ${isCombo()?`<div class="sumrow"><span class="k">Počet skupín</span><span class="v">${wiz.groups}</span></div>`:''}
         ${isKarty()?'':`<div class="sumrow"><span class="k">Hrá sa na</span><span class="v">${wiz.raceTo||5}</span></div>`}
         <div class="sumrow"><span class="k">CSP IHS</span><span class="v">${(wiz.ihsCategories||IHS_ALL).map(ihsLevelLabel).join(' · ')}</span></div>
-        ${isCombo()?`<div class="sumrow"><span class="k">Postup do KO</span><span class="v">${comboQualifierCount(wiz.players.length,wiz.groups,wiz.advance)} hráčov</span></div>`:''}
-        ${wiz.format==='rr'?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(wiz.players.length,1)}</span></div>`:''}
-        ${isCombo()?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(wiz.players.length,wiz.groups)}</span></div>`:''}
+        ${isCombo()?`<div class="sumrow"><span class="k">Postup do KO</span><span class="v">${comboQualifierCount(participantCount,wiz.groups,wiz.advance)} hráčov</span></div>`:''}
+        ${wiz.format==='rr'?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(participantCount,1)}</span></div>`:''}
+        ${isCombo()?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(participantCount,wiz.groups)}</span></div>`:''}
         ${wiz.format==='dko'||wiz.format==='rr_dko'?`<div class="sumrow"><span class="k">Skrátené SKO</span><span class="v">${wiz.dkoShortened?`Áno · TOP ${wiz.dkoCutover}`:'Nie'}</span></div>`:''}
         ${!isKarty()&&wiz.format!=='rr'?`<div class="sumrow"><span class="k">Hra o tretie miesto</span><span class="v">${wiz.thirdPlace?'Áno':'Nie'}</span></div>`:''}
         ${wiz.date?`<div class="sumrow"><span class="k">Dátum</span><span class="v">${wiz.date}</span></div>`:''}
@@ -5696,7 +5800,7 @@ function comboQualifierCount(playerCount,groupCount,advance){
 }
 function refreshGroupNote(){
   const el=document.getElementById('groupNote'); if(!el) return;
-  const total=comboQualifierCount(wiz.players.length,wiz.groups,wiz.advance);
+  const total=comboQualifierCount(wizardParticipants().length,wiz.groups,wiz.advance);
   const koType=wiz.format==='rr_dko'?'Double KO':'Single KO';
   const capacityNote=wiz.format==='rr_dko'&&total>TM.MAX_DKO_PLAYERS?`<br><b>Limit:</b> Double KO podporuje najviac ${TM.MAX_DKO_PLAYERS} postupujúcich.`:'';
   el.innerHTML=`Postupujúci spolu: <b>${total}</b> → ${koType} pre <b>${total}</b> hráčov.<br>Veľkosť vyraďovacej časti sa vytvorí automaticky podľa reálneho počtu postupujúcich zo skupín. Víťazi skupín majú chránené nasadenie. Ostatní postupujúci sa krížia medzi skupinami a zápasu hráčov z rovnakej skupiny sa v prvom kole vyhneme, pokiaľ je to matematicky možné.${capacityNote}`;
@@ -5704,11 +5808,12 @@ function refreshGroupNote(){
 
 function renderPreview(){
   const el=document.getElementById('genPreview');
-  const players = wiz.players.length>=2 ? wiz.players.map((p,i)=>({...p,seed:i+1}))
+  const participants=wizardParticipants();
+  const players = participants.length>=2 ? participants.map((p,i)=>({...p,seed:i+1}))
                  : Array.from({length:8},(_,i)=>({name:`Hráč ${i+1}`,seed:i+1}));
-  const demoNote = wiz.players.length<2?`<div class="note-box">Pridaj aspoň 2 hráčov — náhľad používa zástupné mená.</div>`:'';
+  const demoNote = participants.length<2?`<div class="note-box">Pridaj aspoň 2 hráčov — náhľad používa zástupné mená.</div>`:'';
   if(isKarty()){
-    el.innerHTML=demoNote+`<div class="note-box"><b>Karty — ${wiz.discipline}:</b> ${wiz.players.length} hráčov. Po vytvorení ťa presmerujeme do Generátora stolov, kde sa rozdelia do stolov a hrajú sa kolá — žiadny pavúk ani tabuľka RR sa tu negeneruje.</div>`;
+    el.innerHTML=demoNote+`<div class="note-box"><b>Karty — ${wiz.discipline}:</b> ${participants.length} hráčov. Po vytvorení ťa presmerujeme do Generátora stolov, kde sa rozdelia do stolov a hrajú sa kolá — žiadny pavúk ani tabuľka RR sa tu negeneruje.</div>`;
   }
   else if(wiz.format==='sko'||wiz.format==='dko'){
     if(wiz.format==='dko'&&players.length>TM.MAX_DKO_PLAYERS){
@@ -5735,14 +5840,15 @@ function renderPreview(){
     el.innerHTML=demoNote+html;
   }
   else {
-    const total=comboQualifierCount(wiz.players.length,wiz.groups,wiz.advance), koType=wiz.format==='rr_dko'?'Double KO':'Single KO';
-    el.innerHTML=demoNote+`<div class="note-box"><b>${FORMATS[wiz.format].t}:</b> ${wiz.players.length} hráčov → ${wiz.groups} skupín (RR). Z každej postupuje najviac ${wiz.advance} → spolu ${total} do ${koType} pre ${total} hráčov. Vyraďovacia časť sa vytvorí podľa reálneho počtu postupujúcich a nasadenia zo skupín.</div>`;
+    const total=comboQualifierCount(participants.length,wiz.groups,wiz.advance), koType=wiz.format==='rr_dko'?'Double KO':'Single KO';
+    el.innerHTML=demoNote+`<div class="note-box"><b>${FORMATS[wiz.format].t}:</b> ${participants.length} hráčov → ${wiz.groups} skupín (RR). Z každej postupuje najviac ${wiz.advance} → spolu ${total} do ${koType} pre ${total} hráčov. Vyraďovacia časť sa vytvorí podľa reálneho počtu postupujúcich a nasadenia zo skupín.</div>`;
   }
 }
 
 async function createTournament(){
-  if(wiz.players.length<2){ toast('Pridaj aspoň 2 hráčov.',true); return; }
-  const dkoSize=wiz.format==='dko'?wiz.players.length:(wiz.format==='rr_dko'?wiz.groups*wiz.advance:0);
+  const participants=wizardParticipants();
+  if(participants.length<2){ toast(wiz.seriesRosterMode?'Označ aspoň 2 prítomných hráčov.':'Pridaj aspoň 2 hráčov.',true); return; }
+  const dkoSize=wiz.format==='dko'?participants.length:(wiz.format==='rr_dko'?wiz.groups*wiz.advance:0);
   if(dkoSize>TM.MAX_DKO_PLAYERS){
     toast(`Double KO podporuje najviac ${TM.MAX_DKO_PLAYERS} hráčov.`,true);
     return;
@@ -5756,7 +5862,7 @@ async function createTournament(){
     return;
   }
   await loadCspPlayerDirectory();
-  const blocked=wiz.players.filter(p=>p.user_id&&!playerIhsEligible(p));
+  const blocked=participants.filter(p=>p.user_id&&!playerIhsEligible(p));
   if(blocked.length){
     toast(`CSP IHS nepovoľuje ${blocked.length} hráčov v aktuálnych kategóriách.`,true);
     return;
@@ -5785,7 +5891,7 @@ async function createTournament(){
       groups_count: isCombo() ? wiz.groups : null,
       advance_count: isCombo() ? wiz.advance : null,
       ihs_allowed_categories: Array.isArray(wiz.ihsCategories)&&wiz.ihsCategories.length ? wiz.ihsCategories : [...IHS_ALL],
-      config: { ...baseConfig, ...(isKarty()?{}:{race_to:Number(wiz.raceTo||5)}), dko_shortened_sko:!!wiz.dkoShortened, dko_cutover_size:[4,8,16,32,64].includes(Number(wiz.dkoCutover))?Number(wiz.dkoCutover):8, third_place_playoff:!!wiz.thirdPlace, seed_count: Math.max(0,Math.min(wiz.players.length,Number(wiz.seedCount)||0)), present_player_names:wiz.players.filter(p=>p.present).map(p=>p.name) },
+      config: { ...baseConfig, ...(isKarty()?{}:{race_to:Number(wiz.raceTo||5)}), dko_shortened_sko:!!wiz.dkoShortened, dko_cutover_size:[4,8,16,32,64].includes(Number(wiz.dkoCutover))?Number(wiz.dkoCutover):8, third_place_playoff:!!wiz.thirdPlace, seed_count: Math.max(0,Math.min(participants.length,Number(wiz.seedCount)||0)), present_player_names:wizardPresentNames() },
     };
 
     let tournamentId, tournamentRow;
@@ -5828,7 +5934,7 @@ async function createTournament(){
             ...(isKarty()?{}:{race_to:Number(wiz.raceTo||5)}),
             dko_shortened_sko:!!wiz.dkoShortened, dko_cutover_size:[4,8,16,32,64].includes(Number(wiz.dkoCutover))?Number(wiz.dkoCutover):8,
             third_place_playoff:!!wiz.thirdPlace,
-            present_player_names:wiz.players.filter(p=>p.present).map(p=>p.name),
+            present_player_names:wizardPresentNames(),
             draft_wizard:wizardSnapshot()
           }
         };
@@ -5868,7 +5974,7 @@ async function createTournament(){
       tournamentRow={...tournamentRow,current_phase_id:phase.id};
     }
 
-    const playerRows = wiz.players.map((p,i)=>({name:p.name,user_id:p.user_id||null,seed:i+1}));
+    const playerRows = participants.map((p,i)=>({name:p.name,user_id:p.user_id||null,player_identity_id:p.player_identity_id||null,seed:i+1}));
     let insertedPlayers;
     if(wiz.editId){
       const {data,error}=await cspAuth.client.rpc('sync_draft_tournament_players',{p_tournament_id:tournamentId,p_players:playerRows});
