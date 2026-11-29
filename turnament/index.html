@@ -5594,6 +5594,7 @@ function renderWiz(){
     const presentCount=wiz.players.filter(pl=>pl.present).length;
     p.innerHTML=`
       <h2>Hráči · prezenčná listina</h2><div class="sub">${wiz.structureLocked?'Zloženie turnaja je po spustení uzamknuté. Prítomnosť hráčov môžeš ďalej upravovať.':'Pridaj hráčov, nastav seedovanie a parametre formátu. Pri príchode potvrď ich fyzickú prítomnosť prepínačom Prítomný.'}</div>
+      ${wiz.seriesRosterMode?`<div class="note-box" style="margin-bottom:14px"><b>Stála súpiska série${wiz.series_round_number?` · ${wiz.series_round_number}. kolo`:``}:</b> označ hráčov, ktorí sú prítomní. Do turnaja sa zaradia iba prítomní; ostatní zostanú uloženÍ pre ďalšie kolá.</div>`:''}
       ${wiz.structureLocked?'':`<div class="player-add">
         <input id="wPlayerName" placeholder="Meno a priezvisko hráča" onkeydown="if(event.key==='Enter')addPlayer()"/>
         <button class="btn btn-primary" onclick="addPlayer()">＋ Pridať</button></div>
