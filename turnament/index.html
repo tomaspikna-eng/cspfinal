@@ -5623,21 +5623,22 @@ function renderWiz(){
   else if(wiz.step===3){
     const f=FORMATS[wiz.format];
     const presentCount=wiz.players.filter(pl=>pl.present).length;
+    const participantCount=wizardParticipants().length;
     p.innerHTML=`
       <h2>Súhrn a generovanie</h2><div class="sub">${isKarty()?'Skontroluj a vytvor turnaj — otvoríme Generátor stolov.':'Skontroluj a vytvor turnaj — vygenerujeme prvé kolo.'}</div>
       <div class="sumbox">
         <div class="sumrow"><span class="k">Názov</span><span class="v">${esc(wiz.name||'—')}</span></div>
         <div class="sumrow"><span class="k">Šport · disciplína</span><span class="v">${esc(wiz.sport)} · ${esc(wiz.discipline)}</span></div>
         <div class="sumrow"><span class="k">Formát</span><span class="v">${isKarty()?'Karty — generátor stolov':f.t}</span></div>
-        <div class="sumrow"><span class="k">Hráči</span><span class="v">${wiz.players.length}</span></div>
+        <div class="sumrow"><span class="k">${wiz.seriesRosterMode?'Zaradení hráči':'Hráči'}</span><span class="v">${participantCount}</span></div>
         <div class="sumrow"><span class="k">Prítomní</span><span class="v">${presentCount}/${wiz.players.length}</span></div>
         <div class="sumrow"><span class="k">Seedovanie</span><span class="v">${wiz.seedCount>0?`${wiz.seedCount} seedov`:'bez seedovania'}</span></div>
         ${isCombo()?`<div class="sumrow"><span class="k">Počet skupín</span><span class="v">${wiz.groups}</span></div>`:''}
         ${isKarty()?'':`<div class="sumrow"><span class="k">Hrá sa na</span><span class="v">${wiz.raceTo||5}</span></div>`}
         <div class="sumrow"><span class="k">CSP IHS</span><span class="v">${(wiz.ihsCategories||IHS_ALL).map(ihsLevelLabel).join(' · ')}</span></div>
-        ${isCombo()?`<div class="sumrow"><span class="k">Postup do KO</span><span class="v">${comboQualifierCount(wiz.players.length,wiz.groups,wiz.advance)} hráčov</span></div>`:''}
-        ${wiz.format==='rr'?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(wiz.players.length,1)}</span></div>`:''}
-        ${isCombo()?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(wiz.players.length,wiz.groups)}</span></div>`:''}
+        ${isCombo()?`<div class="sumrow"><span class="k">Postup do KO</span><span class="v">${comboQualifierCount(participantCount,wiz.groups,wiz.advance)} hráčov</span></div>`:''}
+        ${wiz.format==='rr'?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(participantCount,1)}</span></div>`:''}
+        ${isCombo()?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(participantCount,wiz.groups)}</span></div>`:''}
         ${wiz.format==='dko'||wiz.format==='rr_dko'?`<div class="sumrow"><span class="k">Skrátené SKO</span><span class="v">${wiz.dkoShortened?`Áno · TOP ${wiz.dkoCutover}`:'Nie'}</span></div>`:''}
         ${!isKarty()&&wiz.format!=='rr'?`<div class="sumrow"><span class="k">Hra o tretie miesto</span><span class="v">${wiz.thirdPlace?'Áno':'Nie'}</span></div>`:''}
         ${wiz.date?`<div class="sumrow"><span class="k">Dátum</span><span class="v">${wiz.date}</span></div>`:''}
@@ -5756,7 +5757,7 @@ function comboQualifierCount(playerCount,groupCount,advance){
 }
 function refreshGroupNote(){
   const el=document.getElementById('groupNote'); if(!el) return;
-  const total=comboQualifierCount(wiz.players.length,wiz.groups,wiz.advance);
+  const total=comboQualifierCount(wizardParticipants().length,wiz.groups,wiz.advance);
   const koType=wiz.format==='rr_dko'?'Double KO':'Single KO';
   const capacityNote=wiz.format==='rr_dko'&&total>TM.MAX_DKO_PLAYERS?`<br><b>Limit:</b> Double KO podporuje najviac ${TM.MAX_DKO_PLAYERS} postupujúcich.`:'';
   el.innerHTML=`Postupujúci spolu: <b>${total}</b> → ${koType} pre <b>${total}</b> hráčov.<br>Veľkosť vyraďovacej časti sa vytvorí automaticky podľa reálneho počtu postupujúcich zo skupín. Víťazi skupín majú chránené nasadenie. Ostatní postupujúci sa krížia medzi skupinami a zápasu hráčov z rovnakej skupiny sa v prvom kole vyhneme, pokiaľ je to matematicky možné.${capacityNote}`;
