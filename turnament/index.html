@@ -1839,6 +1839,7 @@ function setProfileBackLink(profile,user){
 (async function initAuth(){
   const launchParams = new URLSearchParams(location.search);
   const launchTournamentId = launchParams.get('tournament_id') || launchParams.get('id');
+  const launchSeriesId = launchParams.get('series_id');
   const launchMode = launchParams.get('mode');
 
   try {
@@ -1872,14 +1873,17 @@ function setProfileBackLink(profile,user){
       }else{
         await openTournament(launchTournamentId);
       }
+    }else if(launchSeriesId && launchMode==='series'){
+      if(!session){ location.href='/login/?returnTo='+encodeURIComponent(location.pathname+location.search); return; }
+      await go('series',launchSeriesId);
     }else{
       if(!session){ location.href='/login/'; return; }
       go('dashboard');
     }
   } catch(err) {
     console.error('[turnament] Initialisation failed:', err);
-    if(launchTournamentId){
-      document.getElementById('app').innerHTML='<div class="wrap"><div class="empty">Turnaj sa nepodarilo načítať.</div></div>';
+    if(launchTournamentId||launchSeriesId){
+      document.getElementById('app').innerHTML='<div class="wrap"><div class="empty">Obsah sa nepodarilo načítať.</div></div>';
     }else{
       location.href='/login/';
     }
