@@ -62,6 +62,7 @@
     <div class="field"><label>Začiatok</label><input class="input" type="date" name="starts_on"></div>
     <div class="field"><label>Koniec</label><input class="input" type="date" name="ends_on"></div>
     <div class="field"><label>Body za výhru</label><input class="input" type="number" step=".5" name="win_points" value="3"></div>
+    <div class="field"><label>Body za remízu</label><input class="input" type="number" step=".5" min="0" name="draw_points" value="1"></div>
     <div class="field"><label>Body za prehru</label><input class="input" type="number" step=".5" name="loss_points" value="0"></div>
     <div class="field full"><label>Opis</label><textarea class="input" name="description"></textarea></div>
     <div class="field full"><button class="btn green">Vytvoriť ligu</button><div id="createNotice" class="notice hide"></div></div>
@@ -197,7 +198,7 @@ async function createLeague(e){
   e.preventDefault();hideMsg($('#createNotice'));
   if(!session)return msg($('#createNotice'),'Najprv sa prihlás.','err');
   const f=Object.fromEntries(new FormData(e.target));
-  const row={owner_id:session.user.id,name:f.name.trim(),public_slug:slug(f.name),sport:f.sport,discipline:f.discipline||null,season_name:f.season_name.trim(),description:f.description||null,competition_format:f.competition_format,scheduling_mode:f.scheduling_mode,visibility:f.visibility,starts_on:f.starts_on||null,ends_on:f.ends_on||null,win_points:Number(f.win_points||3),loss_points:Number(f.loss_points||0),status:'draft',config:{participant_type:f.participant_type}};
+  const row={owner_id:session.user.id,name:f.name.trim(),public_slug:slug(f.name),sport:f.sport,discipline:f.discipline||null,season_name:f.season_name.trim(),description:f.description||null,competition_format:f.competition_format,scheduling_mode:f.scheduling_mode,visibility:f.visibility,starts_on:f.starts_on||null,ends_on:f.ends_on||null,win_points:Number(f.win_points||3),loss_points:Number(f.loss_points||0),draw_points:(f.draw_points===undefined||f.draw_points==='')?1:Number(f.draw_points),status:'draft',config:{participant_type:f.participant_type}};
   const {data,error}=await db.from('leagues').insert(row).select().single();
   if(error)return msg($('#createNotice'),error.message,'err');
   await openLeague(data.id);
