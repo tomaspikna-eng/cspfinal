@@ -2313,7 +2313,7 @@ async function createSeriesFromTournament(id){
 }
 async function ensureWizardSeries(tournamentId){
   if(!wiz?.createSeries || wiz?.series_id)return null;
-  const roundCount=Math.max(2,Number(wiz.seriesRoundCount)||2);
+  const roundCount=Number(wiz.seriesRoundCount)>=2?Math.min(52,Math.round(Number(wiz.seriesRoundCount))):null;
   const title=suggestedSeriesTitle(wiz.name||'').trim()||wiz.name||'Nová séria';
   const {data,error}=await cspAuth.client.rpc('create_event_series_from_tournament',{
     p_tournament_id:tournamentId,
@@ -5401,7 +5401,7 @@ function captureWizardInputs(){
   }
   if(protectedSeeds)wiz.protectedSeeds=Math.max(0,Number(protectedSeeds.value)||0);
   if(createSeries)wiz.createSeries=!!createSeries.checked;
-  if(seriesRoundCount)wiz.seriesRoundCount=Math.max(2,Number(seriesRoundCount.value)||2);
+  if(seriesRoundCount)wiz.seriesRoundCount=seriesRoundCount.value===''?null:Math.max(2,Number(seriesRoundCount.value)||2);
 }
 function wizardSnapshot(){
   captureWizardInputs();
@@ -5428,7 +5428,7 @@ function wizardSnapshot(){
     autoDraft:!!wiz?.autoDraft,
     source_event_id:wiz?.source_event_id||null,
     createSeries:!!wiz?.createSeries,
-    seriesRoundCount:Math.max(2,Number(wiz?.seriesRoundCount)||10)
+    seriesRoundCount:Number(wiz?.seriesRoundCount)>=2?Number(wiz.seriesRoundCount):null
   };
 }
 async function flushWizardAutosave(force=false){
@@ -5542,7 +5542,7 @@ async function cancelWizard(){
   go('dashboard');
 }
 
-function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null, createSeries:false, seriesRoundCount:10}; }
+function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null, createSeries:false, seriesRoundCount:null}; }
 function isCombo(){ return wiz.format==='rr_sko'||wiz.format==='rr_dko'; }
 function rrGroupMatchCount(totalPlayers,groups=1){
   const total=Math.max(0,Number(totalPlayers)||0), G=Math.max(1,Number(groups)||1);
@@ -5617,7 +5617,7 @@ function renderWiz(){
                 <span class="presence-switch" aria-hidden="true"></span>
                 <span class="presence-label">${wiz.createSeries?'Áno':'Nie'}</span>
               </label>
-              ${wiz.createSeries?`<div class="field" style="margin:0"><label>Počet kôl</label><input type="number" id="wSeriesRoundCount" min="2" step="1" value="${Math.max(2,Number(wiz.seriesRoundCount)||10)}" oninput="wiz.seriesRoundCount=Math.max(2,+this.value||2)"/><div class="hint">Tento turnaj bude 1. kolo série.</div></div>`:''}
+              ${wiz.createSeries?`<div class="field" style="margin:0"><label>Počet kôl (nepovinné)</label><input type="number" id="wSeriesRoundCount" min="2" max="52" step="1" placeholder="Otvorená sezóna" value="${Number(wiz.seriesRoundCount)>=2?Number(wiz.seriesRoundCount):''}" oninput="wiz.seriesRoundCount=this.value===''?null:Math.max(2,+this.value||2)"/><div class="hint">Tento turnaj bude 1. kolo. Nechaj prázdne pre otvorenú sezónu: ďalšie kolá pridáš v rebríčku série, keď sa hrá, a sezónu ukončíš, kedy chceš.</div></div>`:''}
             </div>
           </div>`}
       ${isKarty()?'':`<div class="field"><label>Hrá sa na</label><input type="number" id="wRaceTo" min="1" max="99" value="${wiz.raceTo||5}" oninput="wiz.raceTo=Math.max(1,+this.value||1)"/><div class="hint">Prenesie sa aj do QR scoreboardu konkrétneho zápasu.</div></div>`}

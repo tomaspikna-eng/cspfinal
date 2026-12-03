@@ -155,6 +155,8 @@ tbody tr:hover{background:rgba(255,255,255,.02)}
   .matrix-points{left:206px;width:72px;min-width:72px}
   .matrix-table .player{min-width:0;gap:7px}.matrix-table .avatar{display:none}.matrix-table .player small{display:none}
 }
+.owner-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 0;padding:14px 16px;border:1px solid rgba(34,211,107,.28);border-radius:14px;background:rgba(34,211,107,.05)}.owner-bar .owner-copy{flex:1 1 240px;color:var(--muted);font-size:.86rem;line-height:1.45}.owner-bar .owner-copy b{color:var(--text)}.action-danger{border-color:rgba(227,81,73,.45);color:#ff8a80}.action-danger:hover{border-color:#e35149}
+.csp-dialog{border:1px solid var(--line-strong);border-radius:16px;background:var(--surface);color:var(--text);padding:22px;width:min(420px,calc(100% - 28px))}.csp-dialog::backdrop{background:rgba(0,0,0,.7)}.csp-dialog h3{margin:0 0 8px;font-size:1.15rem}.csp-dialog p{margin:0 0 14px;color:var(--muted);font-size:.88rem;line-height:1.5}.csp-dialog input{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface2);color:var(--text);font:inherit;color-scheme:dark}.csp-dialog .dialog-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 </style>
 <link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
 <link rel="canonical" href="https://connectsportspro.com/rebricek/">
@@ -202,6 +204,28 @@ tbody tr:hover{background:rgba(255,255,255,.02)}
           <div class="hero-stat"><span>Poradie</span><strong id="standingsState">Čaká na výsledky</strong></div>
         </div>
       </section>
+
+      <div class="owner-bar hidden" id="ownerBar">
+        <div class="owner-copy" id="ownerCopy"><b>Si organizátor tejto série.</b> Keď sa hrá ďalšie kolo, spusti ho tu. Súpiska hráčov sa načíta automaticky, stačí označiť prítomných.</div>
+        <button class="action action-primary" id="startRoundBtn" type="button">＋ Spustiť ďalšie kolo</button>
+        <button class="action action-danger" id="finishSeasonBtn" type="button">Ukončiť sezónu</button>
+      </div>
+      <dialog class="csp-dialog" id="startRoundDialog">
+        <form method="dialog" id="startRoundForm">
+          <h3 id="startRoundTitle">Spustiť ďalšie kolo</h3>
+          <p>Vytvorí sa nové kolo s rovnakým formátom ako minulé. Potom označíš prítomných hráčov a môžeš pridať nových.</p>
+          <label for="startRoundDate" style="display:block;font-size:.8rem;color:var(--muted);margin-bottom:6px">Dátum kola</label>
+          <input type="date" id="startRoundDate" required>
+          <div class="dialog-actions"><button class="action" value="cancel" type="submit" formnovalidate>Zrušiť</button><button class="action action-primary" value="ok" type="submit" id="startRoundConfirm">Spustiť kolo</button></div>
+        </form>
+      </dialog>
+      <dialog class="csp-dialog" id="finishSeasonDialog">
+        <form method="dialog">
+          <h3>Ukončiť sezónu?</h3>
+          <p id="finishSeasonText">Rebríček sa uzavrie s výsledkami odohraných kôl. Naplánované, ale neodohrané kolá sa odstránia.</p>
+          <div class="dialog-actions"><button class="action" value="cancel" type="submit">Zrušiť</button><button class="action action-danger" value="ok" type="submit">Ukončiť sezónu</button></div>
+        </form>
+      </dialog>
 
       <div class="score-rules" id="scoreRules"></div>
 
@@ -357,10 +381,10 @@ tbody tr:hover{background:rgba(255,255,255,.02)}
     $('seriesDiscipline').textContent=series.discipline||'';
     $('seriesPeriod').textContent=first&&last?`${date(first)} – ${date(last)}`:'';
     $('seriesOrganizer').textContent=meta.clubName||meta.ownerName?`Organizátor: ${meta.clubName||meta.ownerName}`:'';
-    $('roundProgress').textContent=`${completed} / ${Number(series.total_rounds)||rounds.length}`;
+    $('roundProgress').textContent=Number(series.total_rounds)?`${completed} / ${Number(series.total_rounds)}`:String(completed);
     $('nextRound').textContent=future
       ?`${Number(future.series_round_number)||'—'}. kolo · ${date(future.starts_at)}`
-      :(series.status==='completed'?'Rebríček ukončený':'Ďalší termín nie je určený');
+      :(series.status==='completed'?'Rebríček ukončený':(Number(series.total_rounds)?'Ďalší termín nie je určený':'Pridá organizátor'));
     document.title=`${series.title} · Rebríček · Connect Sports Pro`;
   }
   function setSocialCounts(counts){
@@ -425,6 +449,79 @@ tbody tr:hover{background:rgba(255,255,255,.02)}
     if(series.club_id)tasks.push(db.from('clubs').select('name').eq('id',series.club_id).maybeSingle().then(result=>({clubName:result.data?.name||''})).catch(()=>({})));
     const parts=await Promise.all(tasks);return Object.assign({},...parts);
   }
+  function localDateValue(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+  function nextRoundNumber(){
+    const planned=rounds.find(round=>!round.tournament_id&&round.round_status!=='cancelled');
+    if(planned)return Number(planned.series_round_number)||rounds.length+1;
+    return rounds.reduce((max,round)=>Math.max(max,Number(round.series_round_number)||0),0)+1;
+  }
+  function seriesErrorMessage(error){
+    const raw=String(error?.message||error||'');
+    if(raw.includes('SERIES_HAS_RUNNING_ROUND'))return 'Najprv dohraj alebo ukonči prebiehajúce kolo.';
+    if(raw.includes('SERIES_FINISHED'))return 'Sezóna je už ukončená.';
+    if(raw.includes('SERIES_ROUND_LIMIT_52'))return 'Séria môže mať najviac 52 kôl.';
+    if(raw.includes('SERIES_SPORT_AND_DISCIPLINE_REQUIRED'))return 'Sérii chýba šport alebo disciplína.';
+    if(raw.includes('FORBIDDEN'))return 'Túto sériu môže upravovať iba jej organizátor.';
+    return raw||'Akcia sa nepodarila.';
+  }
+  async function setupOwnerBar(){
+    try{
+      if(!session){const auth=await db.auth.getSession();session=auth.data?.session||null;}
+      if(!session||String(session.user.id)!==String(series.owner_id))return;
+      if(series.status==='completed'||series.status==='cancelled')return;
+      const running=rounds.find(round=>round.round_status==='live');
+      $('ownerBar').classList.remove('hidden');
+      $('startRoundBtn').textContent=`＋ Spustiť ${nextRoundNumber()}. kolo`;
+      if(running){
+        $('ownerCopy').innerHTML=`<b>Prebieha ${Number(running.series_round_number)||''}. kolo.</b> Po jeho ukončení sa body pripíšu do rebríčka.`;
+      }
+      const draft=[...rounds].reverse().find(round=>round.tournament_id&&round.tournament_status==='draft'&&round.round_status!=='cancelled');
+      if(draft){
+        $('startRoundBtn').textContent=`Pokračovať v ${Number(draft.series_round_number)||''}. kole →`;
+        $('ownerCopy').innerHTML=`<b>${Number(draft.series_round_number)||''}. kolo je pripravené, ale ešte sa nezačalo.</b> Otvor ho, označ prítomných hráčov a spusti turnaj.`;
+      }
+      $('startRoundBtn').addEventListener('click',()=>{
+        if(draft){location.href=`/turnament/?tournament_id=${encodeURIComponent(draft.tournament_id)}&mode=settings`;return;}
+        $('startRoundTitle').textContent=`Spustiť ${nextRoundNumber()}. kolo`;
+        $('startRoundDate').value=localDateValue(new Date());
+        $('startRoundDialog').showModal();
+      });
+      $('startRoundDialog').addEventListener('close',startRound);
+      $('finishSeasonBtn').addEventListener('click',()=>{
+        const played=rounds.filter(round=>round.round_status==='completed').length;
+        $('finishSeasonText').textContent=`Rebríček sa uzavrie s výsledkami ${played} odohraných kôl. Naplánované, ale neodohrané kolá sa odstránia. Sezónu potom už nebude možné pokračovať.`;
+        $('finishSeasonDialog').showModal();
+      });
+      $('finishSeasonDialog').addEventListener('close',finishSeason);
+    }catch(error){console.error('[series-owner]',error)}
+  }
+  async function startRound(){
+    if($('startRoundDialog').returnValue!=='ok')return;
+    const value=$('startRoundDate').value;
+    if(!value)return toast('Vyber dátum kola.',true);
+    const last=[...rounds].reverse().find(round=>round.tournament_id&&round.starts_at);
+    const base=last?new Date(last.starts_at):null;
+    const [y,m,d]=value.split('-').map(Number);
+    const starts=new Date(y,m-1,d,base?base.getHours():19,base?base.getMinutes():0);
+    $('startRoundBtn').disabled=true;toast('Pripravujem kolo…');
+    try{
+      const {data,error}=await db.rpc('start_next_series_round',{p_series_id:seriesId,p_starts_at:starts.toISOString()});
+      if(error)throw error;
+      const tournamentId=data?.tournament_id;
+      if(!tournamentId)throw new Error('Kolo sa vytvorilo, ale chýba turnaj.');
+      location.href=`/turnament/?tournament_id=${encodeURIComponent(tournamentId)}&mode=settings`;
+    }catch(error){console.error('[series-start-round]',error);toast(seriesErrorMessage(error),true);$('startRoundBtn').disabled=false}
+  }
+  async function finishSeason(){
+    if($('finishSeasonDialog').returnValue!=='ok')return;
+    $('finishSeasonBtn').disabled=true;
+    try{
+      const {error}=await db.rpc('finish_event_series',{p_series_id:seriesId});
+      if(error)throw error;
+      toast('Sezóna ukončená ✓');
+      setTimeout(()=>location.reload(),700);
+    }catch(error){console.error('[series-finish]',error);toast(seriesErrorMessage(error),true);$('finishSeasonBtn').disabled=false}
+  }
   async function init(){
     if(!db)return fail('Pripojenie k Connect Sports Pro nie je dostupné.');
     if(!uuid(seriesId))return fail('Odkaz na rebríček nie je platný.');
@@ -450,6 +547,7 @@ tbody tr:hover{background:rgba(255,255,255,.02)}
       openRequestedRound();
       $('followBtn').addEventListener('click',toggleFollow);
       try{await loadFollow()}catch(error){console.error('[series-follow-load]',error);renderFollow()}
+      await setupOwnerBar();
       if(window.cspSocial){
         try{
           await cspSocial.bind({entityType:'event_series',entityId:seriesId,likeButton:'likeBtn',likeCount:'likeCount',shareButton:'shareBtn',title:`${series.title} · Connect Sports Pro`,text:[series.sport,series.discipline,'Turnajový rebríček'].filter(Boolean).join(' · '),url:location.href,onCopied:()=>toast('Odkaz na rebríček bol skopírovaný.'),onError:()=>toast('Akciu sa nepodarilo dokončiť.',true)});

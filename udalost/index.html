@@ -505,7 +505,7 @@ textarea{min-height:110px;resize:vertical}
     const seriesMarkup = eventRow.series_id && currentSeries
       ? `<div class="item full">
           <small>Sezóna</small>
-          <strong>${esc(`${eventRow.series_round_number}. kolo z ${currentSeries.total_rounds}`)}</strong>
+          <strong>${esc(currentSeries.total_rounds?`${eventRow.series_round_number}. kolo z ${currentSeries.total_rounds}`:`${eventRow.series_round_number}. kolo`)}</strong>
           <details style="margin-top:10px">
             <summary>Zobraziť všetky termíny</summary>
             <div class="series-schedule">
