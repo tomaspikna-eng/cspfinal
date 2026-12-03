@@ -121,6 +121,36 @@
   });
 
   /*
+   * One auth client per page. Several scripts (csp-social.js, profile and
+   * achievement pages, search) used to create their own Supabase clients.
+   * Each extra client ran its own token refresh against the same stored
+   * session, so a refresh by one client could invalidate the refresh token
+   * another client still held, and the user was logged out on the next page
+   * load. Every later createClient() call for this project now returns this
+   * shared client instead.
+   */
+  global.__cspSupabaseClient = client;
+  (function shareSingleClient() {
+    var rawCreateClient = global.supabase.createClient;
+    if (rawCreateClient.__cspShared) return;
+    var shared = function (url) {
+      if (String(url || '').replace(/\/+$/, '') === SUPABASE_URL) return client;
+      return rawCreateClient.apply(global.supabase, arguments);
+    };
+    shared.__cspShared = true;
+    try { global.supabase.createClient = shared; } catch (_e) {}
+    if (global.supabase.createClient !== shared) {
+      // The UMD bundle may expose read-only getters; swap in a copy instead.
+      var copy = {};
+      for (var key in global.supabase) {
+        try { copy[key] = global.supabase[key]; } catch (_e) {}
+      }
+      copy.createClient = shared;
+      try { global.supabase = copy; } catch (_e) {}
+    }
+  })();
+
+  /*
    * Compatibility guard for legacy static pages using select('*') or a
    * mutation followed by .select(). Capability secrets are deliberately not
    * selectable after the security migration, so wildcard requests must be

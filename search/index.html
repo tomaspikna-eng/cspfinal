@@ -81,7 +81,7 @@ async function search(raw){
   try{
     if(!client){
       if(!window.supabase)throw new Error("Supabase knižnica sa nenačítala.");
-      client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      client=((window.cspAuth&&window.cspAuth.client)||window.__cspSupabaseClient||(window.__cspSupabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})));
     }
     const safe=q.replace(/[%_]/g,"");
     const {data,error}=await client.rpc("search_public_entities",{p_query:safe,p_limit:12});
