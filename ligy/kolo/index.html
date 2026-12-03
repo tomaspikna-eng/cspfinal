@@ -7,11 +7,29 @@
 <meta name="description" content="Zápasy konkrétneho kola ligy v Connect Sports Pro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#07080a;--card:#11141a;--card2:#171b23;--line:rgba(255,255,255,.09);--text:#f6f7f9;--muted:#969ca8;--gold:#d4a843;--green:#27cf7d;--red:#e35d55}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}button,input,select{font:inherit}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 28px));margin:auto}.top{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line)}.brand{font-weight:900}.brand b{color:var(--gold)}.btn{border:1px solid var(--line);background:#11141a;color:var(--text);min-height:42px;padding:0 14px;border-radius:11px;font-weight:800;cursor:pointer}.btn.green{background:var(--green);color:#062216;border-color:transparent}.btn.gold{background:var(--gold);color:#171005;border-color:transparent}.hero{padding:36px 0 22px}.eyebrow{color:var(--green);font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.045em;margin:8px 0}.muted{color:var(--muted)}.round-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 12px;padding:15px 16px;border:1px solid var(--line);background:var(--card);border-radius:15px}.ops-panel{margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px}.ops-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.ops-head h3{font-size:1rem;font-weight:800;margin:0}.ops-head p{font-size:.78rem;color:var(--muted);margin:4px 0 0}.ops-create{display:flex;gap:8px;flex-wrap:wrap}.ops-create input,.ops-create select{width:auto;min-width:110px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#0b0d12;color:var(--text);padding:8px 10px}.ops-create .btn{min-height:42px}.ops-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.ops-card{background:#0b0d12;border:1px solid var(--line);border-radius:11px;padding:13px}.ops-card.ready{border-color:rgba(39,207,125,.35)}.ops-card-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.ops-label{font-weight:800}.ops-badges{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.ops-badge{font-size:.57rem;font-weight:800;letter-spacing:.05em;padding:4px 7px;border-radius:99px;background:var(--card);color:var(--muted)}.ops-badge.smart{color:var(--green);background:rgba(39,207,125,.1)}.ops-badge.manual{color:var(--gold);background:rgba(212,168,67,.1)}.ops-match{font-size:.8rem;color:var(--muted);margin-top:10px;min-height:38px}.ops-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.ops-actions .match-op{flex:1}.match-op{padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:.7rem;font-weight:700;background:#0b0d12;color:var(--muted);cursor:pointer}.match-op:hover{border-color:var(--gold);color:var(--gold)}.match-op.stop{border-color:rgba(227,93,85,.3);color:var(--red)}.status{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);font-size:.72rem;font-weight:900}.status.completed{color:var(--green);border-color:rgba(39,207,125,.42);background:rgba(39,207,125,.08)}.status.progress{color:var(--gold);border-color:rgba(212,168,67,.4);background:rgba(212,168,67,.08)}.match-list{display:grid;gap:12px;padding-bottom:60px}.match{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.match.completed{border-color:rgba(39,207,125,.28)}.match-grid{display:grid;grid-template-columns:74px minmax(0,1fr) minmax(190px,260px);gap:16px;align-items:center}.match-number{display:grid;place-items:center;width:50px;height:50px;border-radius:13px;background:#0b0d12;border:1px solid var(--line);font-weight:900;color:var(--gold)}.players{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:850;flex-wrap:wrap}.vs{font-size:.72rem;color:var(--muted);font-weight:800}.match-meta{font-size:.76rem;color:var(--muted);margin-top:7px}.station-box{display:grid;gap:7px}.station-box label{font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}.input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#0b0d12;color:var(--text);padding:8px 10px}.result-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}.score{width:70px;text-align:center}.score-view{font-size:1.05rem;font-weight:900;color:var(--gold)}.notice{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;color:var(--muted)}.notice.ok{color:var(--green);border-color:rgba(39,207,125,.35)}.notice.err{color:#ff8d86;border-color:rgba(227,93,85,.35)}.hide{display:none!important}.empty{text-align:center;padding:40px 18px;border:1px solid var(--line);border-radius:16px;color:var(--muted);background:var(--card)}
-@media(max-width:760px){.match-grid{grid-template-columns:56px 1fr}.station-box{grid-column:1/-1}.top{align-items:flex-start;padding:15px 0;flex-direction:column}.top .btn{width:100%}.ops-create{width:100%}.ops-create input,.ops-create select{flex:1;min-width:0}.ops-create .btn{width:auto}}
+:root{--bg:#07080a;--bg-2:#0c0c12;--card:#11141a;--card2:#171b23;--card-2:#181820;--line:rgba(255,255,255,.09);--line-2:rgba(255,255,255,.05);--text:#f6f7f9;--fg:#f4f4f6;--muted:#969ca8;--muted-2:#a2a2ae;--gold:#d4a843;--gold-soft:#a8862e;--gold-dim:rgba(212,168,67,.12);--gold-b:rgba(212,168,67,.32);--green:#27cf7d;--green-dark:#06230f;--green-dim:rgba(38,208,125,.14);--red:#e35d55;--red-dim:rgba(227,81,73,.14);--radius:14px;--mono:'JetBrains Mono',monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}button,input,select{font:inherit}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 28px));margin:auto}.top{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line)}.brand{font-weight:900}.brand b{color:var(--gold)}.btn{border:1px solid var(--line);background:#11141a;color:var(--text);min-height:42px;padding:0 14px;border-radius:11px;font-weight:800;cursor:pointer}.btn.green{background:var(--green);color:#062216;border-color:transparent}.btn.gold{background:var(--gold);color:#171005;border-color:transparent}.hero{padding:36px 0 22px}.eyebrow{color:var(--green);font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.045em;margin:8px 0}.muted{color:var(--muted)}.round-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 12px;padding:15px 16px;border:1px solid var(--line);background:var(--card);border-radius:15px}.ops-panel{margin-bottom:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.ops-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ops-head h3{font-size:1rem;font-weight:800}.ops-head p{font-size:.78rem;color:var(--muted)}
+.ops-create{display:flex;gap:8px;flex-wrap:wrap}.ops-create input,.ops-create select{width:auto;min-width:110px}
+.ops-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ops-card{background:var(--bg-2);border:1px solid var(--line);border-radius:11px;padding:13px}
+.ops-card.offline{border-color:rgba(227,81,73,.35)}.ops-card.ready{border-color:rgba(38,208,125,.35)}
+.ops-card-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ops-label{font-weight:800}.ops-badges{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.ops-badge{font-family:var(--mono);font-size:.57rem;font-weight:800;letter-spacing:.05em;padding:4px 7px;border-radius:99px;background:var(--card);color:var(--muted)}
+.ops-badge.smart,.ops-badge.online{color:var(--green);background:var(--green-dim)}
+.ops-badge.manual{color:var(--gold);background:var(--gold-dim)}.ops-badge.offline{color:var(--red);background:var(--red-dim)}
+.ops-match{font-size:.8rem;color:var(--muted-2);margin-top:10px;min-height:38px}
+.ops-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.ops-actions .match-op{flex:1}
+.match-op{padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:.7rem;font-weight:700;background:var(--bg-2);color:var(--muted-2);cursor:pointer}
+.match-op:hover{border-color:var(--gold);color:var(--gold)}
+.match-op.stop{border-color:rgba(227,81,73,.3);color:var(--red)}
+.btn-primary{background:var(--gold);border-color:var(--gold);color:#1a1000}.btn-primary:hover{background:#e3bd57}
+.status{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);font-size:.72rem;font-weight:900}.status.completed{color:var(--green);border-color:rgba(39,207,125,.42);background:rgba(39,207,125,.08)}.status.progress{color:var(--gold);border-color:rgba(212,168,67,.4);background:rgba(212,168,67,.08)}.match-list{display:grid;gap:12px;padding-bottom:60px}.match{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.match.completed{border-color:rgba(39,207,125,.28)}.match-grid{display:grid;grid-template-columns:74px minmax(0,1fr) minmax(190px,260px);gap:16px;align-items:center}.match-number{display:grid;place-items:center;width:50px;height:50px;border-radius:13px;background:#0b0d12;border:1px solid var(--line);font-weight:900;color:var(--gold)}.players{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:850;flex-wrap:wrap}.vs{font-size:.72rem;color:var(--muted);font-weight:800}.match-meta{font-size:.76rem;color:var(--muted);margin-top:7px}.station-box{display:grid;gap:7px}.station-box label{font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}.input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#0b0d12;color:var(--text);padding:8px 10px}.result-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}.score{width:70px;text-align:center}.score-view{font-size:1.05rem;font-weight:900;color:var(--gold)}.notice{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;color:var(--muted)}.notice.ok{color:var(--green);border-color:rgba(39,207,125,.35)}.notice.err{color:#ff8d86;border-color:rgba(227,93,85,.35)}.hide{display:none!important}.empty{text-align:center;padding:40px 18px;border:1px solid var(--line);border-radius:16px;color:var(--muted);background:var(--card)}
+@media(max-width:760px){.match-grid{grid-template-columns:56px 1fr}.station-box{grid-column:1/-1}.top{align-items:flex-start;padding:15px 0;flex-direction:column}.top .btn{width:100%}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
 <script src="/assets/csp-auth.js"></script>
@@ -37,14 +55,14 @@
     <div class="ops-head">
       <div><h3>Prevádzka kola</h3><p>Stanoviská a aktuálne zápasy.</p></div>
       <div class="ops-create">
-        <input id="opsCount" type="number" min="1" max="64" value="1" aria-label="Počet stanovíšť">
+        <input id="opsCount" type="number" min="1" max="1000" value="1" aria-label="Počet stanovíšť">
         <select id="opsType">
           <option value="table">Stoly</option>
           <option value="dartboard">Terče</option>
           <option value="lane">Dráhy</option>
           <option value="court">Kurty</option>
         </select>
-        <button class="btn gold" id="addRoundStations" type="button">＋ Pridať</button>
+        <button class="btn btn-primary" id="addRoundStations" type="button">＋ Pridať</button>
       </div>
     </div>
     <div id="opsGrid" class="ops-grid"></div>
@@ -96,26 +114,30 @@ function stationOptionsForMatch(m){
     return `<option value="${esc(r.label)}" ${m.location_text===r.label?'selected':''} ${busy?'disabled':''}>${esc(r.label)} · ${r.operating_mode==='smart'?'SMART':'MANUAL'}${busy?' · obsadená':''}</option>`;
   }).join('');
 }
-function renderOperations(){
-  const grid=$('#opsGrid');
-  if(!grid)return;
-  grid.innerHTML=roundStations.map(r=>{
-    const match=matches.find(m=>m.location_text===r.label);
-    const players=match
-      ? `${esc(match.player1?.display_name||'Účastník 1')}<br>${esc(match.player2?.display_name||'Účastník 2')}`
-      : 'Voľné — čaká na zápas';
-    return `<article class="ops-card ${match?'ready':''}">
-      <div class="ops-card-top">
-        <span class="ops-label">${esc(r.label)}</span>
-        <span class="ops-badges"><span class="ops-badge ${r.operating_mode}">${r.operating_mode==='smart'?'SMART':'MANUAL'}</span></span>
-      </div>
+function operationStateClass(r){
+  const match=matches.find(m=>m.location_text===r.label);
+  return match?'ready':'';
+}
+function renderOperationCard(r){
+  const match=matches.find(m=>m.location_text===r.label);
+  const players=match
+    ? `${esc(match.player1?.display_name||'Čaká')}<br>${esc(match.player2?.display_name||'Čaká')}`
+    : 'Voľné — čaká na zápas';
+  return `<article class="ops-card ${operationStateClass(r)}" data-resource-id="${esc(r.id)}">
+      <div class="ops-card-top"><span class="ops-label">${esc(r.label)}</span><span class="ops-badges">
+        <span class="ops-badge ${esc(r.operating_mode)}">${r.operating_mode==='smart'?'SMART':'MANUAL'}</span>
+      </span></div>
       <div class="ops-match">${players}</div>
       <div class="ops-actions">
         <button class="match-op" onclick="toggleRoundStationMode('${esc(r.id)}')">${r.operating_mode==='smart'?'Prepnúť MANUAL':'Prepnúť SMART'}</button>
         <button class="match-op stop" onclick="removeRoundStation('${esc(r.id)}')">✕ Odstrániť</button>
       </div>
     </article>`;
-  }).join('')||'<div class="empty">Zatiaľ nie sú vytvorené žiadne stanoviská.</div>';
+}
+function renderOperations(){
+  const grid=$('#opsGrid');
+  if(!grid)return;
+  grid.innerHTML=roundStations.map(renderOperationCard).join('')||'<div class="empty">Zatiaľ nie sú vytvorené žiadne stanoviská.</div>';
 }
 async function persistRoundStations(){
   const config={...(league.config||{})};
@@ -206,7 +228,7 @@ function render(){
 async function addRoundStations(){
   if(!isManager||isTeam())return;
   hideMsg();
-  const count=Math.max(1,Math.min(64,Number($('#opsCount')?.value||1)));
+  const count=Math.max(1,Math.min(1000,Number($('#opsCount')?.value||1)));
   const type=$('#opsType')?.value||'table';
   const prefix=stationTypeLabel(type);
   let max=roundStations.reduce((m,r)=>Math.max(m,Number(r.number||0)),0);
@@ -242,6 +264,7 @@ async function removeRoundStation(id){
   if(!isManager||isTeam())return;
   const station=roundStations.find(r=>r.id===id);
   if(!station)return;
+  if(!confirm(`Odstrániť ${station.label} z prevádzky kola?`))return;
   const assigned=matches.filter(m=>m.location_text===station.label);
   if(assigned.length){
     const results=await Promise.all(assigned.map(m=>db.from('league_matches')
