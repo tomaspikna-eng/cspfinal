@@ -75,17 +75,6 @@ function stationLabels(){
   const prefix=stationPrefix();
   return Array.from({length:roundStationCount},(_,i)=>prefix+' '+(i+1));
 }
-function dateLabel(){
-  const date=round?.starts_on||'';
-  const iso=matches.find(m=>m.scheduled_at)?.scheduled_at;
-  let time='';
-  if(iso){
-    const d=new Date(iso);
-    if(!Number.isNaN(d.getTime()))time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-  }
-  return [date,time].filter(Boolean).join(' · ')||'Termín neurčený';
-}
-
 async function init(){
   if(!leagueId||!Number.isInteger(roundNumber)||roundNumber<1){
     $('#matchList').innerHTML='<div class="empty">Chýba liga alebo číslo kola.</div>';return;
@@ -130,7 +119,7 @@ function render(){
   const complete=total>0&&finished===total;
   const progress=!complete&&finished>0;
   $('#roundSummary').innerHTML=`
-    <div><b>${esc(dateLabel())}</b><div class="muted" style="margin-top:4px">${finished}/${total} zápasov odohraných</div></div>
+    <div><b>${finished}/${total} zápasov odohraných</b></div>
     <span class="status ${complete?'completed':progress?'progress':''}">${complete?'✓ Kolo ukončené':progress?'Kolo prebieha':'Kolo čaká'}</span>`;
 
   $('#matchList').innerHTML=matches.map(m=>{
