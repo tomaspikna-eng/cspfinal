@@ -293,7 +293,7 @@ async function init(){
   try{
     const demo=new URLSearchParams(location.search).get("demo");if(location.hostname==="terminal.local"&&["pro","free"].includes(demo)){renderPreview(demo);return}
     if(!window.supabase)throw new Error("Supabase client unavailable");
-    const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const client=((window.cspAuth&&window.cspAuth.client)||window.__cspSupabaseClient||(window.__cspSupabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})));
     const authResult=await Promise.race([
       client.auth.getUser(),
       new Promise((_,reject)=>setTimeout(()=>reject(new Error("Auth timeout")),10000))

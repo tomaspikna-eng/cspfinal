@@ -400,7 +400,7 @@
   async function init(){
     try{
       if(!global.supabase) return;
-      const client=global.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const client=((global.cspAuth&&global.cspAuth.client)||global.__cspSupabaseClient||(global.__cspSupabaseClient=global.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})));
       const params=new URLSearchParams(global.location.search);
       const requestedId=params.get("id");
       const publicView=params.get("view")==="public"&&!!requestedId;

@@ -557,7 +557,7 @@
     async function init(){
       try{
         if(!window.supabase) throw new Error("Knižnicu Supabase sa nepodarilo načítať.");
-        const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+        const client=((window.cspAuth&&window.cspAuth.client)||window.__cspSupabaseClient||(window.__cspSupabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})));
         profileClient=client;
 
         const params=new URLSearchParams(location.search);

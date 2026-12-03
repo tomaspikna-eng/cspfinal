@@ -79,7 +79,7 @@ async function initAchievements(){
   const root=document.getElementById("achievement-content");
   try{
     if(!window.supabase)throw new Error("Supabase client unavailable");
-    const client=window.supabase.createClient(ACHIEVEMENTS_SUPABASE_URL,ACHIEVEMENTS_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const client=((window.cspAuth&&window.cspAuth.client)||window.__cspSupabaseClient||(window.__cspSupabaseClient=window.supabase.createClient(ACHIEVEMENTS_SUPABASE_URL,ACHIEVEMENTS_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})));
     const {data:userData,error:userError}=await client.auth.getUser();
     if(userError||!userData.user){location.href="/login/?returnTo="+encodeURIComponent(location.pathname+location.search);return}
     const [profileResult,achievementResult]=await Promise.all([
