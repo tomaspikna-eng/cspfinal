@@ -42,7 +42,7 @@ const $=s=>document.querySelector(s);
 const params=new URLSearchParams(location.search);
 const leagueId=params.get('league');
 const roundNumber=Number(params.get('round'));
-let session=null,league=null,round=null,matches=[],stations=[],isManager=false;
+let session=null,league=null,round=null,matches=[],leagueResources=[],isManager=false;
 
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function msg(text,type=''){const el=$('#notice');el.textContent=text;el.className='notice '+type}
@@ -89,10 +89,16 @@ async function init(){
   matches=matchResult.data||[];
 
   if(isManager&&!isTeam()){
-    let stationQuery=db.from('stations').select('id,name,club_id,sport').order('name');
-    if(league.club_id)stationQuery=stationQuery.eq('club_id',league.club_id);
-    const stationResult=await stationQuery;
-    if(!stationResult.error)stations=stationResult.data||[];
+    const resourceResult=await db.from('league_resources')
+      .select('id,label,resource_number,current_match_id,current_rubber_number,is_active')
+      .eq('league_id',leagueId)
+      .eq('is_active',true)
+      .order('resource_number');
+    if(resourceResult.error){
+      msg('Ligové stanice sa nepodarilo načítať: '+resourceResult.error.message,'err');
+    }else{
+      leagueResources=resourceResult.data||[];
+    }
   }
 
   $('#backLink').href='/ligy/?id='+encodeURIComponent(leagueId)+'&tab=rounds';
@@ -111,9 +117,13 @@ function render(){
     <span class="status ${complete?'completed':progress?'progress':''}">${complete?'✓ Kolo ukončené':progress?'Kolo prebieha':'Kolo čaká'}</span>`;
 
   $('#matchList').innerHTML=matches.map(m=>{
-    const stationOptions=['<option value="">Bez stanice</option>',...stations.map(s=>`<option value="${s.id}" ${m.station_id===s.id?'selected':''}>${esc(s.name)}</option>`)].join('');
+    const assigned=leagueResources.find(r=>r.current_match_id===m.id)||null;
+    const stationOptions=['<option value="">Bez stanice</option>',...leagueResources.map(r=>{
+      const busy=!!r.current_match_id&&r.current_match_id!==m.id;
+      return `<option value="${r.id}" ${assigned?.id===r.id?'selected':''} ${busy?'disabled':''}>${esc(r.label)}${busy?' · obsadená':''}</option>`;
+    })].join('');
     const stationControl=isManager&&!isTeam()
-      ? `<div class="station-box"><label>Stanica / stôl</label><select class="input" onchange="setStation('${m.id}',this.value)">${stationOptions}</select>${stations.length?'':'<div class="match-meta">V Club Manageri zatiaľ nemáš dostupnú stanicu.</div>'}</div>`
+      ? `<div class="station-box"><label>Stanica / stôl</label><select class="input" onchange="setStation('${m.id}',this.value)">${stationOptions}</select>${leagueResources.length?'':'<div class="match-meta">Najprv nastav ligové stanice v hlavnom detaile ligy.</div>'}</div>`
       : `<div class="station-box"><label>Stav</label><div class="match-meta">${esc(m.status)}</div></div>`;
 
     const result=isTeam()
@@ -136,17 +146,44 @@ function render(){
   }).join('')||'<div class="empty">V tomto kole nie sú žiadne zápasy.</div>';
 }
 
-async function setStation(matchId,stationId){
+async function setStation(matchId,resourceId){
   if(!isManager||isTeam())return;
   hideMsg();
-  const {error}=await db.from('league_matches')
-    .update({station_id:stationId||null})
-    .eq('id',matchId)
-    .eq('league_id',leagueId);
-  if(error){msg(error.message,'err');await reloadMatches();return}
-  const match=matches.find(m=>m.id===matchId);
-  if(match)match.station_id=stationId||null;
-  msg(stationId?'Stanica priradená.':'Stanica odobratá.','ok');
+
+  const current=leagueResources.find(r=>r.current_match_id===matchId)||null;
+  if(current&&current.id!==resourceId){
+    const clearResult=await db.from('league_resources')
+      .update({current_match_id:null,current_rubber_number:null})
+      .eq('id',current.id)
+      .eq('league_id',leagueId);
+    if(clearResult.error){
+      msg(clearResult.error.message,'err');
+      await reloadResources();
+      return;
+    }
+  }
+
+  if(resourceId){
+    const target=leagueResources.find(r=>r.id===resourceId);
+    if(!target)return msg('Vybraná ligová stanica neexistuje.','err');
+    if(target.current_match_id&&target.current_match_id!==matchId){
+      msg('Táto ligová stanica je už priradená k inému zápasu.','err');
+      await reloadResources();
+      return;
+    }
+    const assignResult=await db.from('league_resources')
+      .update({current_match_id:matchId,current_rubber_number:null})
+      .eq('id',resourceId)
+      .eq('league_id',leagueId);
+    if(assignResult.error){
+      msg(assignResult.error.message,'err');
+      await reloadResources();
+      return;
+    }
+  }
+
+  await reloadResources();
+  msg(resourceId?'Ligová stanica priradená.':'Ligová stanica odobratá.','ok');
 }
 
 async function saveResult(id,p1,p2){
@@ -162,8 +199,27 @@ async function saveResult(id,p1,p2){
     confirmed_by:session.user.id,confirmed_at:now,completed_at:now
   }).eq('id',id).eq('league_id',leagueId);
   if(error)return msg(error.message,'err');
+  const assigned=leagueResources.find(r=>r.current_match_id===id);
+  if(assigned){
+    await db.from('league_resources')
+      .update({current_match_id:null,current_rubber_number:null})
+      .eq('id',assigned.id)
+      .eq('league_id',leagueId);
+  }
   msg('Výsledok uložený.','ok');
-  await reloadMatches();
+  await Promise.all([reloadMatches(),reloadResources()]);
+}
+
+async function reloadResources(){
+  if(!isManager||isTeam())return;
+  const {data,error}=await db.from('league_resources')
+    .select('id,label,resource_number,current_match_id,current_rubber_number,is_active')
+    .eq('league_id',leagueId)
+    .eq('is_active',true)
+    .order('resource_number');
+  if(error)return msg(error.message,'err');
+  leagueResources=data||[];
+  render();
 }
 
 async function reloadMatches(){
