@@ -10,11 +10,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#07080a;--card:#11141a;--card2:#171b23;--line:rgba(255,255,255,.09);--text:#f6f7f9;--muted:#969ca8;--gold:#d4a843;--green:#27cf7d;--red:#e35d55}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}button,input,select,textarea{font:inherit}a{color:inherit;text-decoration:none}.wrap{width:min(1240px,calc(100% - 28px));margin:auto}.top{height:74px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{font-weight:900}.brand b{color:var(--gold)}.btn{border:1px solid var(--line);background:#11141a;color:var(--text);min-height:42px;padding:0 15px;border-radius:11px;font-weight:800;cursor:pointer}.btn.green{background:var(--green);color:#062216;border-color:transparent}.btn.gold{background:var(--gold);color:#171005;border-color:transparent}.btn.red{color:#ff8d86;border-color:rgba(227,93,85,.35);background:rgba(227,93,85,.08)}.btn:disabled{opacity:.45;cursor:not-allowed}.hero{padding:42px 0 24px}.eyebrow{color:var(--green);font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(2.3rem,5vw,4.5rem);letter-spacing:-.05em;margin:10px 0}.muted{color:var(--muted)}.panel{display:none;padding-bottom:60px}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}.league-card{cursor:pointer}.league-card:hover{border-color:rgba(212,168,67,.45)}.toolbar,.actions,.tabs,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar{margin:20px 0}.badge{display:inline-flex;padding:6px 9px;border-radius:999px;background:rgba(39,207,125,.1);color:var(--green);font-size:.72rem;font-weight:800}.captain-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:5px;border-radius:50%;background:rgba(212,168,67,.14);border:1px solid rgba(212,168,67,.5);color:var(--gold);font-size:.68rem;font-weight:900;vertical-align:middle}.head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap}.head h2{font-size:2rem;margin:10px 0 5px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.stat b{display:block;font-size:1.45rem}.stat small{color:var(--muted)}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:.82rem;font-weight:700;color:#d4d7dd}.input{width:100%;min-height:46px;border-radius:11px;border:1px solid var(--line);background:#0b0d12;color:var(--text);padding:10px 12px;outline:none}.input:focus{border-color:rgba(212,168,67,.55)}textarea.input{min-height:105px;resize:vertical}.tabs{margin:18px 0}.tab.active{color:var(--gold);border-color:rgba(212,168,67,.4);background:rgba(212,168,67,.1)}.hide{display:none!important}.notice{padding:12px 14px;border-radius:11px;border:1px solid var(--line);margin:12px 0;color:var(--muted)}.notice.ok{color:var(--green);border-color:rgba(39,207,125,.35)}.notice.err{color:#ff8d86;border-color:rgba(227,93,85,.35)}.participant-strip{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:16px 0;padding:16px;border:1px solid rgba(212,168,67,.25);background:rgba(212,168,67,.06);border-radius:15px}.table{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:.88rem}th{font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.match{padding:13px;border:1px solid var(--line);border-radius:13px;margin-bottom:12px}.match-head{display:grid;grid-template-columns:90px 1fr auto;gap:12px;align-items:center}.score{width:58px;text-align:center}.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:18px;z-index:100}.modal-card{width:min(620px,100%);max-height:90vh;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:20px}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:16px}.modal-head h3{margin:0}.member-list{display:grid;gap:8px}.member-row{display:grid;grid-template-columns:1fr auto;gap:8px}.empty{text-align:center;padding:35px 15px;color:var(--muted)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}button,input,select,textarea{font:inherit}a{color:inherit;text-decoration:none}.wrap{width:min(1240px,calc(100% - 28px));margin:auto}.top{height:74px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{font-weight:900}.brand b{color:var(--gold)}.btn{border:1px solid var(--line);background:#11141a;color:var(--text);min-height:42px;padding:0 15px;border-radius:11px;font-weight:800;cursor:pointer}.btn.green{background:var(--green);color:#062216;border-color:transparent}.btn.gold{background:var(--gold);color:#171005;border-color:transparent}.btn.red{color:#ff8d86;border-color:rgba(227,93,85,.35);background:rgba(227,93,85,.08)}.btn:disabled{opacity:.45;cursor:not-allowed}.hero{padding:42px 0 24px}.eyebrow{color:var(--green);font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(2.3rem,5vw,4.5rem);letter-spacing:-.05em;margin:10px 0}.muted{color:var(--muted)}.panel{display:none;padding-bottom:60px}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}.league-card{cursor:pointer}.league-card:hover{border-color:rgba(212,168,67,.45)}.toolbar,.actions,.tabs,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar{margin:20px 0}.badge{display:inline-flex;padding:6px 9px;border-radius:999px;background:rgba(39,207,125,.1);color:var(--green);font-size:.72rem;font-weight:800}.captain-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:5px;border-radius:50%;background:rgba(212,168,67,.14);border:1px solid rgba(212,168,67,.5);color:var(--gold);font-size:.68rem;font-weight:900;vertical-align:middle}.head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap}.head h2{font-size:2rem;margin:10px 0 5px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.stat b{display:block;font-size:1.45rem}.stat small{color:var(--muted)}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:.82rem;font-weight:700;color:#d4d7dd}.input{width:100%;min-height:46px;border-radius:11px;border:1px solid var(--line);background:#0b0d12;color:var(--text);padding:10px 12px;outline:none}.input:focus{border-color:rgba(212,168,67,.55)}textarea.input{min-height:105px;resize:vertical}.tabs{margin:18px 0}.tab.active{color:var(--gold);border-color:rgba(212,168,67,.4);background:rgba(212,168,67,.1)}.hide{display:none!important}.notice{padding:12px 14px;border-radius:11px;border:1px solid var(--line);margin:12px 0;color:var(--muted)}.notice.ok{color:var(--green);border-color:rgba(39,207,125,.35)}.notice.err{color:#ff8d86;border-color:rgba(227,93,85,.35)}.participant-strip{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:16px 0;padding:16px;border:1px solid rgba(212,168,67,.25);background:rgba(212,168,67,.06);border-radius:15px}.table{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:.88rem}th{font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.match{padding:13px;border:1px solid var(--line);border-radius:13px;margin-bottom:12px}.match-head{display:grid;grid-template-columns:90px 1fr auto;gap:12px;align-items:center}.score{width:58px;text-align:center}.round-list{display:grid;gap:12px}.round-card{padding:16px;border:1px solid var(--line);border-radius:15px;background:#0b0d12;transition:border-color .18s,background .18s;cursor:pointer}.round-card:hover{border-color:rgba(212,168,67,.45)}.round-card.completed{border-color:rgba(39,207,125,.42);background:rgba(39,207,125,.055)}.round-card.in-progress{border-color:rgba(212,168,67,.38);background:rgba(212,168,67,.045)}.round-main{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(180px,1fr) auto;gap:14px;align-items:center}.round-title{font-size:1rem;font-weight:900}.round-meta{font-size:.77rem;color:var(--muted);margin-top:5px}.round-status{display:inline-flex;align-items:center;justify-content:center;min-height:31px;padding:0 10px;border-radius:999px;border:1px solid var(--line);font-size:.72rem;font-weight:900;white-space:nowrap}.round-status.completed{color:var(--green);border-color:rgba(39,207,125,.4);background:rgba(39,207,125,.09)}.round-status.in-progress{color:var(--gold);border-color:rgba(212,168,67,.4);background:rgba(212,168,67,.08)}.round-progress{font-size:.8rem;font-weight:800}.round-schedule{display:grid;grid-template-columns:minmax(140px,1fr) 110px auto;gap:8px;align-items:end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.round-schedule .field{gap:5px}.round-schedule .field label{font-size:.7rem}.round-open{font-weight:850;color:var(--gold);white-space:nowrap}.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:18px;z-index:100}.modal-card{width:min(620px,100%);max-height:90vh;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:20px}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:16px}.modal-head h3{margin:0}.member-list{display:grid;gap:8px}.member-row{display:grid;grid-template-columns:1fr auto;gap:8px}.empty{text-align:center;padding:35px 15px;color:var(--muted)}
 .social-like.liked{background:rgba(39,207,125,.1);border-color:rgba(39,207,125,.45);color:var(--green)}
 .lineup-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.lineup-side{background:#0b0d12;border:1px solid var(--line);border-radius:12px;padding:12px}.lineup-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.lineup-title small{font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.lineup-list{display:grid;gap:8px}.lineup-player-row{display:grid;grid-template-columns:42px minmax(120px,1fr) minmax(130px,180px);gap:9px;align-items:center}.slot-code{display:inline-flex;align-items:center;justify-content:center;min-height:34px;border-radius:8px;background:rgba(212,168,67,.12);border:1px solid rgba(212,168,67,.35);color:var(--gold);font-weight:900}.lineup-discipline{min-height:38px;padding:6px 9px}.lineup-discipline-value{text-align:right;color:#d8dbe0;font-weight:700}.doubles-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}.doubles-row b{margin-right:4px}.double-choice{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#11141a;font-size:.82rem;font-weight:800}.lineup-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px}.lineup-feedback{font-size:.78rem;color:var(--muted)}.lineup-feedback.ok{color:var(--green)}.lineup-feedback.err{color:#ff8d86}
 .match-sheet-summary{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.rubber-summary{display:grid;grid-template-columns:42px 1fr auto 1fr 72px;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:.82rem}.rubber-summary:last-child{border-bottom:0}.rubber-summary .discipline{color:var(--muted);font-size:.72rem}.rubber-summary .away{text-align:right}.rubber-summary .rubber-score{text-align:center;font-weight:900;color:var(--gold)}
-@media(max-width:850px){.grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.match-head{grid-template-columns:1fr}.participant-strip{align-items:flex-start;flex-direction:column}.lineup-grid{grid-template-columns:1fr}}
+@media(max-width:850px){.grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.match-head{grid-template-columns:1fr}.participant-strip{align-items:flex-start;flex-direction:column}.lineup-grid{grid-template-columns:1fr}.round-main{grid-template-columns:1fr auto}.round-main>div:nth-child(2){grid-column:1/-1}.round-schedule{grid-template-columns:1fr 1fr}.round-schedule .btn{grid-column:1/-1}}
 @media(max-width:560px){.grid,.stats{grid-template-columns:1fr}.actions .btn{width:auto}.btn{width:100%}.top .btn{width:auto}.member-row{grid-template-columns:1fr}.lineup-player-row{grid-template-columns:38px 1fr}.lineup-player-row .lineup-discipline,.lineup-player-row .lineup-discipline-value{grid-column:2}.rubber-summary{grid-template-columns:32px 1fr auto 1fr}.rubber-summary .discipline{grid-column:2/5}.rubber-summary .rubber-score{grid-column:3}.rubber-summary .away{text-align:left}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
@@ -91,7 +91,7 @@
 
   <div class="tabs">
     <button class="btn tab active" data-tab="standingsTab">Tabuľka</button>
-    <button class="btn tab" data-tab="matchesTab">Zápasy</button>
+    <button class="btn tab" data-tab="matchesTab">Kolá</button>
     <button class="btn tab" data-tab="participantsTab" id="participantsTabButton">Hráči</button>
     <button class="btn tab" data-tab="sheetsTab" id="sheetsTabButton">Ligový zápis</button>
   </div>
@@ -207,7 +207,8 @@ async function createLeague(e){
   await openLeague(data.id);
 }
 async function openLeague(id){
-  showPanel('detail');history.pushState({},'',`/ligy/?id=${id}`);
+  const requestedTab=new URLSearchParams(location.search).get('tab');
+  showPanel('detail');history.pushState({},'',`/ligy/?id=${id}${requestedTab?`&tab=${encodeURIComponent(requestedTab)}`:''}`);
   const {data,error}=await db.from('leagues').select('*').eq('id',id).single();
   if(error)return msg($('#detailNotice'),error.message,'err');
   currentLeague=data;isManager=!!session&&data.owner_id===session.user.id;
@@ -238,6 +239,10 @@ async function openLeague(id){
   }).catch(error=>{console.error('[ligy] social init failed:',error);msg($('#detailNotice'),'Sociálne funkcie sa nepodarilo načítať.','err')});
   if(isManager&&team)await loadCaptainProfiles();
   await Promise.all([loadParticipants(),loadMatches(),loadStandings(),team&&session?loadLeagueResources():Promise.resolve()]);
+  if(requestedTab==='rounds'){
+    const roundTab=document.querySelector('[data-tab="matchesTab"]');
+    if(roundTab)roundTab.click();
+  }
 }
 async function loadLeagueResources(){
   const {data,error}=await db.from('league_resources').select('*').eq('league_id',currentLeague.id).eq('is_active',true).order('resource_number');
@@ -409,8 +414,22 @@ async function saveLineup(matchId,side,teamId){
   lineupFeedback(card,'Zostava uložená.','ok');
 }
 async function loadMatches(){
-  const {data,error}=await db.from('league_matches').select('*,player1:league_players!league_matches_player1_id_fkey(id,display_name,metadata),player2:league_players!league_matches_player2_id_fkey(id,display_name,metadata)').eq('league_id',currentLeague.id).order('round_number').order('match_number');
-  if(error)return msg($('#detailNotice'),error.message,'err');
+  const [matchResult,roundResult]=await Promise.all([
+    db.from('league_matches')
+      .select('*,player1:league_players!league_matches_player1_id_fkey(id,display_name,metadata),player2:league_players!league_matches_player2_id_fkey(id,display_name,metadata)')
+      .eq('league_id',currentLeague.id)
+      .order('round_number')
+      .order('match_number'),
+    db.from('league_rounds')
+      .select('*')
+      .eq('league_id',currentLeague.id)
+      .order('round_number')
+  ]);
+  if(matchResult.error)return msg($('#detailNotice'),matchResult.error.message,'err');
+  if(roundResult.error)return msg($('#detailNotice'),roundResult.error.message,'err');
+  const data=matchResult.data||[];
+  const rounds=roundResult.data||[];
+
   let sheets=[];
   if(isTeam()&&data.length){
     const sheetResult=await db.from('league_match_sheets').select('*').in('match_id',data.map(m=>m.id));
@@ -419,15 +438,53 @@ async function loadMatches(){
   }
   const sheetMap=new Map(sheets.map(x=>[x.match_id,x]));
   const played=data.filter(m=>['completed','forfeited'].includes(m.status)).length;
-  $('#statMatches').textContent=data.length;$('#statPlayed').textContent=played;$('#statProgress').textContent=data.length?Math.round(played/data.length*100)+' %':'0 %';
-  $('#matchList').innerHTML=data.map(m=>{
-    const sheet=sheetMap.get(m.id);
-    const resultControls=isTeam()
-      ? `<div class="actions"><b>${m.score1??'–'} : ${m.score2??'–'}</b><a class="btn ${sheet?'':'green'}" href="/ligy/zapis/?match=${encodeURIComponent(m.id)}">${sheet?'Otvoriť zápis':'Vytvoriť zápis'}</a></div>`
-      : isManager?`<div><input class="input score" id="s1-${m.id}" type="number" min="0" value="${m.score1??''}"> : <input class="input score" id="s2-${m.id}" type="number" min="0" value="${m.score2??''}"> <button class="btn green" onclick="saveResult('${m.id}','${m.player1_id}','${m.player2_id}')">Uložiť</button></div>`:`<div><b>${m.score1??'–'} : ${m.score2??'–'}</b></div>`;
-    const sheetHtml=sheet?`<div class="match-sheet-summary">${(sheet.rubbers||[]).map(r=>`<div class="rubber-summary"><b>#${Number(r.number)||''}</b><span>${esc((r.home_players||[]).join(' + '))}</span><span class="rubber-score">${r.home_score==null?'–':Number(r.home_score)} : ${r.away_score==null?'–':Number(r.away_score)}</span><span class="away">${esc((r.away_players||[]).join(' + '))}</span><span class="discipline">${esc(r.discipline||'')}</span></div>`).join('')}</div>`:'';
-    return `<div class="match"><div class="match-head"><div><b>Kolo ${m.round_number}</b></div><div><b>${esc(m.player1?.display_name||'Účastník 1')}</b> vs <b>${esc(m.player2?.display_name||'Účastník 2')}</b><div class="muted">${esc(m.status)}</div></div>${resultControls}</div>${sheetHtml}</div>`;
+  $('#statMatches').textContent=data.length;
+  $('#statPlayed').textContent=played;
+  $('#statProgress').textContent=data.length?Math.round(played/data.length*100)+' %':'0 %';
+
+  const matchesByRound=new Map();
+  data.forEach(m=>{
+    const key=Number(m.round_number);
+    if(!matchesByRound.has(key))matchesByRound.set(key,[]);
+    matchesByRound.get(key).push(m);
+  });
+
+  const roundTimeValue=(matches)=>{
+    const iso=matches.find(m=>m.scheduled_at)?.scheduled_at;
+    if(!iso)return '';
+    const d=new Date(iso);
+    if(Number.isNaN(d.getTime()))return '';
+    return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  };
+  const dateLabel=(date,time)=>[date||'Termín neurčený',time||''].filter(Boolean).join(' · ');
+
+  $('#matchList').innerHTML=rounds.map(r=>{
+    const matches=matchesByRound.get(Number(r.round_number))||[];
+    const total=matches.length;
+    const finished=matches.filter(m=>['completed','forfeited'].includes(m.status)).length;
+    const completed=total>0&&finished===total;
+    const inProgress=!completed&&finished>0;
+    const time=roundTimeValue(matches);
+    const stateClass=completed?'completed':(inProgress?'in-progress':'');
+    const stateText=completed?'✓ Ukončené':(inProgress?'Prebieha':(r.starts_on||time?'Naplánované':'Čaká'));
+    const roundName=r.name||('Kolo '+r.round_number);
+    const target=`/ligy/kolo/?league=${encodeURIComponent(currentLeague.id)}&round=${encodeURIComponent(r.round_number)}`;
+    const schedule=isManager?`
+      <div class="round-schedule" onclick="event.stopPropagation()">
+        <div class="field"><label>Dátum kola</label><input class="input" type="date" id="roundDate-${r.id}" value="${esc(r.starts_on||'')}"></div>
+        <div class="field"><label>Čas kola</label><input class="input" type="time" id="roundTime-${r.id}" value="${esc(time)}"></div>
+        <button class="btn gold" type="button" onclick="saveRoundSchedule('${r.id}',${Number(r.round_number)})">Uložiť termín</button>
+      </div>`:'';
+    return `<div class="round-card ${stateClass}" onclick="location.href='${target}'">
+      <div class="round-main">
+        <div><div class="round-title">${esc(roundName)}</div><div class="round-meta">${dateLabel(r.starts_on,time)}</div></div>
+        <div><div class="round-progress">${finished}/${total} zápasov odohraných</div><div class="round-meta">Klikni pre zápasy kola a stanice</div></div>
+        <div style="display:flex;align-items:center;gap:12px"><span class="round-status ${stateClass}">${stateText}</span><span class="round-open">Otvoriť →</span></div>
+      </div>
+      ${schedule}
+    </div>`;
   }).join('')||'<div class="empty">Rozpis ešte nebol vytvorený.</div>';
+
   if(isTeam()){
     $('#sheetList').innerHTML=data.map(m=>{
       const sheet=sheetMap.get(m.id);
@@ -435,8 +492,37 @@ async function loadMatches(){
       return `<div class="match"><div class="match-head"><div><b>Kolo ${m.round_number}</b></div><div><b>${esc(m.player1?.display_name||'Domáci')}</b> vs <b>${esc(m.player2?.display_name||'Hostia')}</b><div class="muted">${confirmations}${sheet?.status?' · '+esc(sheet.status):''}</div></div><a class="btn ${sheet?'':'green'}" href="/ligy/zapis/?match=${encodeURIComponent(m.id)}">${sheet?'Otvoriť zápis':'Pripraviť zápis'}</a></div></div>`;
     }).join('')||'<div class="empty">Rozpis ešte nebol vytvorený.</div>';
   }else $('#sheetList').innerHTML='';
-  $$('.doubles-row input[type="checkbox"]').forEach(input=>lineupDoubleChanged(input));
 }
+
+async function saveRoundSchedule(roundId,roundNumber){
+  if(!isManager)return;
+  const date=$('#roundDate-'+roundId)?.value||'';
+  const time=$('#roundTime-'+roundId)?.value||'';
+  if(time&&!date)return msg($('#detailNotice'),'Ak zadáš čas kola, zadaj aj dátum.','err');
+
+  const roundPatch={starts_on:date||null};
+  const roundUpdate=await db.from('league_rounds')
+    .update(roundPatch)
+    .eq('id',roundId)
+    .eq('league_id',currentLeague.id);
+  if(roundUpdate.error)return msg($('#detailNotice'),roundUpdate.error.message,'err');
+
+  let scheduledAt=null;
+  if(date&&time){
+    const localDate=new Date(`${date}T${time}:00`);
+    if(Number.isNaN(localDate.getTime()))return msg($('#detailNotice'),'Neplatný dátum alebo čas kola.','err');
+    scheduledAt=localDate.toISOString();
+  }
+  const matchUpdate=await db.from('league_matches')
+    .update({scheduled_at:scheduledAt})
+    .eq('league_id',currentLeague.id)
+    .eq('round_number',roundNumber);
+  if(matchUpdate.error)return msg($('#detailNotice'),matchUpdate.error.message,'err');
+
+  msg($('#detailNotice'),'Termín kola uložený.','ok');
+  await loadMatches();
+}
+
 async function saveResult(id,p1,p2){
   const s1=Number($('#s1-'+id).value),s2=Number($('#s2-'+id).value);
   if(Number.isNaN(s1)||Number.isNaN(s2))return;
@@ -446,7 +532,7 @@ async function saveResult(id,p1,p2){
   await Promise.all([loadMatches(),loadStandings()]);
 }
 $('#configureLeagueStations').onclick=configureLeagueStations;
-window.removeParticipant=removeParticipant;window.editParticipant=editParticipant;window.saveResult=saveResult;window.saveLineup=saveLineup;window.lineupDoubleChanged=lineupDoubleChanged;window.copyStationLink=copyStationLink;
+window.removeParticipant=removeParticipant;window.editParticipant=editParticipant;window.saveResult=saveResult;window.saveRoundSchedule=saveRoundSchedule;window.saveLineup=saveLineup;window.lineupDoubleChanged=lineupDoubleChanged;window.copyStationLink=copyStationLink;
 init();
 </script>
   <script src="/assets/csp-translate.js?v=20260814-3" defer></script>
