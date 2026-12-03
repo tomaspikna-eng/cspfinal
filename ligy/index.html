@@ -109,12 +109,26 @@
     <div class="table"><table><thead><tr><th id="participantNameHeader">Hráč</th><th>Nasadenie</th><th>Detail</th><th>Stav</th><th></th></tr></thead><tbody id="participantsBody"></tbody></table></div>
   </div>
 
+  <div id="leagueStationSetup" class="participant-strip hide">
+    <div>
+      <b>Prevádzka ligy · stanice</b>
+      <div class="muted">Tieto stanice patria priamo k tejto lige. Nie sú prepojené s Club Managerom.</div>
+      <div id="leagueStationList" class="actions" style="margin-top:10px"></div>
+    </div>
+    <div class="actions">
+      <input class="input" id="leagueStationCount" type="number" min="1" max="64" value="1" style="width:90px" aria-label="Počet staníc">
+      <select class="input" id="leagueStationType" style="width:150px">
+        <option value="table">Stoly</option>
+        <option value="dartboard">Terče</option>
+        <option value="lane">Dráhy</option>
+        <option value="court">Kurty</option>
+      </select>
+      <button class="btn gold" id="configureLeagueStations" type="button">Nastaviť stanice</button>
+    </div>
+  </div>
+
   <div id="sheetsTab" class="card tabpane hide">
     <div class="row" style="justify-content:space-between;margin-bottom:14px"><div><h3 style="margin:0">Ligové zápisy</h3><div class="muted">Zostavy, konkrétne duely a potvrdenia kapitánov.</div></div><span class="badge">Zápis PRO+</span></div>
-    <div id="leagueStationSetup" class="participant-strip hide">
-      <div><b>Ligové stanice / tablety</b><div class="muted">Pevné odkazy sa po pridelení automaticky otvoria na správnom dueli. Výsledok stále zapisuje prihlásený kapitán.</div><div id="leagueStationList" class="actions" style="margin-top:10px"></div></div>
-      <div class="actions"><input class="input" id="leagueStationCount" type="number" min="1" max="64" value="1" style="width:90px"><button class="btn gold" id="configureLeagueStations" type="button">Nastaviť stanice</button></div>
-    </div>
     <div id="sheetList"></div>
   </div>
 </section>
@@ -221,7 +235,7 @@ async function openLeague(id){
   $('#addParticipantInside').textContent=team?'+ Pridať tím':'+ Pridať hráča';
   $('#participantsTabButton').textContent=team?'Tímy':'Hráči';
   $('#sheetsTabButton').classList.toggle('hide',!team);
-  $('#leagueStationSetup').classList.toggle('hide',!team||!isManager||!hasLeagueSheetPlan());
+  $('#leagueStationSetup').classList.toggle('hide',!isManager);
   $('#participantsHeading').textContent=team?'Tímy':'Hráči';
   $('#participantNameHeader').textContent=team?'Tím':'Hráč';
   $('#standingsNameHeader').textContent=team?'Tím':'Hráč';
@@ -238,7 +252,7 @@ async function openLeague(id){
     onError:()=>msg($('#detailNotice'),'Akciu sa nepodarilo dokončiť.','err')
   }).catch(error=>{console.error('[ligy] social init failed:',error);msg($('#detailNotice'),'Sociálne funkcie sa nepodarilo načítať.','err')});
   if(isManager&&team)await loadCaptainProfiles();
-  await Promise.all([loadParticipants(),loadMatches(),loadStandings(),team&&session?loadLeagueResources():Promise.resolve()]);
+  await Promise.all([loadParticipants(),loadMatches(),loadStandings(),isManager&&session?loadLeagueResources():Promise.resolve()]);
   if(requestedTab==='rounds'){
     const roundTab=document.querySelector('[data-tab="matchesTab"]');
     if(roundTab)roundTab.click();
@@ -249,12 +263,24 @@ async function loadLeagueResources(){
   if(error){if(error.code!=='42P01'&&isManager)msg($('#detailNotice'),error.message,'err');return}
   leagueResources=data||[];if(!isManager)return;
   $('#leagueStationCount').value=Math.max(1,leagueResources.length||1);
-  $('#leagueStationList').innerHTML=leagueResources.map(r=>`<button class="btn" type="button" onclick="copyStationLink('${r.device_token}')">${esc(r.label)} · kopírovať odkaz</button>`).join('')||'<span class="muted">Stanice ešte nie sú nastavené.</span>';
+  $('#leagueStationList').innerHTML=leagueResources.map(r=>`<button class="btn" type="button" onclick="copyStationLink('${r.device_token}')">${esc(r.label)} · QR/tablet odkaz</button>`).join('')||'<span class="muted">Stanice ešte nie sú nastavené.</span>';
 }
 async function configureLeagueStations(){
-  if(!isManager)return;const count=Number($('#leagueStationCount').value),button=$('#configureLeagueStations');button.disabled=true;
-  const {error}=await db.rpc('configure_league_resources',{p_league_id:currentLeague.id,p_count:count,p_label_prefix:'Biliardový stôl'});button.disabled=false;
-  if(error)return msg($('#detailNotice'),error.message,'err');msg($('#detailNotice'),`Nastavených staníc: ${count}.`,'ok');await loadLeagueResources();
+  if(!isManager)return;
+  const count=Number($('#leagueStationCount').value);
+  const type=$('#leagueStationType')?.value||'table';
+  const prefix=type==='dartboard'?'Terč':type==='lane'?'Dráha':type==='court'?'Kurt':'Stôl';
+  const button=$('#configureLeagueStations');
+  button.disabled=true;
+  const {error}=await db.rpc('configure_league_resources',{
+    p_league_id:currentLeague.id,
+    p_count:count,
+    p_label_prefix:prefix
+  });
+  button.disabled=false;
+  if(error)return msg($('#detailNotice'),error.message,'err');
+  msg($('#detailNotice'),`Nastavených staníc: ${count}.`,'ok');
+  await loadLeagueResources();
 }
 async function copyStationLink(token){
   const url=`${location.origin}/ligy/stanica/?device_token=${encodeURIComponent(token)}`;
