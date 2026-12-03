@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kolo ligy – Connect Sports Pro</title>
+<meta name="description" content="Zápasy konkrétneho kola ligy v Connect Sports Pro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080a;--card:#11141a;--card2:#171b23;--line:rgba(255,255,255,.09);--text:#f6f7f9;--muted:#969ca8;--gold:#d4a843;--green:#27cf7d;--red:#e35d55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}button,input,select{font:inherit}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 28px));margin:auto}.top{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line)}.brand{font-weight:900}.brand b{color:var(--gold)}.btn{border:1px solid var(--line);background:#11141a;color:var(--text);min-height:42px;padding:0 14px;border-radius:11px;font-weight:800;cursor:pointer}.btn.green{background:var(--green);color:#062216;border-color:transparent}.btn.gold{background:var(--gold);color:#171005;border-color:transparent}.hero{padding:36px 0 22px}.eyebrow{color:var(--green);font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.045em;margin:8px 0}.muted{color:var(--muted)}.round-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 18px;padding:15px 16px;border:1px solid var(--line);background:var(--card);border-radius:15px}.status{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);font-size:.72rem;font-weight:900}.status.completed{color:var(--green);border-color:rgba(39,207,125,.42);background:rgba(39,207,125,.08)}.status.progress{color:var(--gold);border-color:rgba(212,168,67,.4);background:rgba(212,168,67,.08)}.match-list{display:grid;gap:12px;padding-bottom:60px}.match{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.match.completed{border-color:rgba(39,207,125,.28)}.match-grid{display:grid;grid-template-columns:74px minmax(0,1fr) minmax(190px,260px);gap:16px;align-items:center}.match-number{display:grid;place-items:center;width:50px;height:50px;border-radius:13px;background:#0b0d12;border:1px solid var(--line);font-weight:900;color:var(--gold)}.players{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:850;flex-wrap:wrap}.vs{font-size:.72rem;color:var(--muted);font-weight:800}.match-meta{font-size:.76rem;color:var(--muted);margin-top:7px}.station-box{display:grid;gap:7px}.station-box label{font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}.input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#0b0d12;color:var(--text);padding:8px 10px}.result-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}.score{width:70px;text-align:center}.score-view{font-size:1.05rem;font-weight:900;color:var(--gold)}.notice{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;color:var(--muted)}.notice.ok{color:var(--green);border-color:rgba(39,207,125,.35)}.notice.err{color:#ff8d86;border-color:rgba(227,93,85,.35)}.hide{display:none!important}.empty{text-align:center;padding:40px 18px;border:1px solid var(--line);border-radius:16px;color:var(--muted);background:var(--card)}
+@media(max-width:760px){.match-grid{grid-template-columns:56px 1fr}.station-box{grid-column:1/-1}.top{align-items:flex-start;padding:15px 0;flex-direction:column}.top .btn{width:100%}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
+<script src="/assets/csp-auth.js"></script>
+<link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="/"><b>Connect</b> Sports Pro</a>
+  <a class="btn" id="backLink" href="/ligy/">← Späť na ligu</a>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Liga · detail kola</div>
+    <h1 id="roundTitle">Kolo</h1>
+    <p id="leagueMeta" class="muted"></p>
+  </section>
+
+  <div id="notice" class="notice hide"></div>
+  <div id="roundSummary" class="round-summary"></div>
+  <div id="matchList" class="match-list"><div class="empty">Načítavam zápasy…</div></div>
+</main>
+
+<script>
+const db=cspAuth.client;
+const $=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+const leagueId=params.get('league');
+const roundNumber=Number(params.get('round'));
+let session=null,league=null,round=null,matches=[],stations=[],isManager=false;
+
+function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function msg(text,type=''){const el=$('#notice');el.textContent=text;el.className='notice '+type}
+function hideMsg(){$('#notice').className='notice hide'}
+function isTeam(){return league?.config?.participant_type==='team'}
+function playedMatch(m){return ['completed','forfeited'].includes(m.status)}
+function dateLabel(){
+  const date=round?.starts_on||'';
+  const iso=matches.find(m=>m.scheduled_at)?.scheduled_at;
+  let time='';
+  if(iso){
+    const d=new Date(iso);
+    if(!Number.isNaN(d.getTime()))time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  }
+  return [date,time].filter(Boolean).join(' · ')||'Termín neurčený';
+}
+
+async function init(){
+  if(!leagueId||!Number.isInteger(roundNumber)||roundNumber<1){
+    $('#matchList').innerHTML='<div class="empty">Chýba liga alebo číslo kola.</div>';return;
+  }
+  const auth=await cspAuth.getSession();
+  session=auth.data?.session||null;
+
+  const leagueResult=await db.from('leagues').select('*').eq('id',leagueId).single();
+  if(leagueResult.error){
+    $('#matchList').innerHTML='<div class="empty">Ligu sa nepodarilo načítať.</div>';return;
+  }
+  league=leagueResult.data;
+  isManager=!!session&&league.owner_id===session.user.id;
+
+  const [roundResult,matchResult]=await Promise.all([
+    db.from('league_rounds').select('*').eq('league_id',leagueId).eq('round_number',roundNumber).maybeSingle(),
+    db.from('league_matches')
+      .select('*,player1:league_players!league_matches_player1_id_fkey(id,display_name),player2:league_players!league_matches_player2_id_fkey(id,display_name)')
+      .eq('league_id',leagueId)
+      .eq('round_number',roundNumber)
+      .order('match_number')
+  ]);
+  if(roundResult.error||matchResult.error){
+    $('#matchList').innerHTML='<div class="empty">Kolo sa nepodarilo načítať.</div>';return;
+  }
+  round=roundResult.data;
+  matches=matchResult.data||[];
+
+  if(isManager&&!isTeam()){
+    let stationQuery=db.from('stations').select('id,name,club_id,sport').order('name');
+    if(league.club_id)stationQuery=stationQuery.eq('club_id',league.club_id);
+    const stationResult=await stationQuery;
+    if(!stationResult.error)stations=stationResult.data||[];
+  }
+
+  $('#backLink').href='/ligy/?id='+encodeURIComponent(leagueId)+'&tab=rounds';
+  $('#roundTitle').textContent=round?.name||('Kolo '+roundNumber);
+  $('#leagueMeta').textContent=[league.name,league.sport,league.discipline,league.season_name].filter(Boolean).join(' · ');
+  render();
+}
+
+function render(){
+  const finished=matches.filter(playedMatch).length;
+  const total=matches.length;
+  const complete=total>0&&finished===total;
+  const progress=!complete&&finished>0;
+  $('#roundSummary').innerHTML=`
+    <div><b>${esc(dateLabel())}</b><div class="muted" style="margin-top:4px">${finished}/${total} zápasov odohraných</div></div>
+    <span class="status ${complete?'completed':progress?'progress':''}">${complete?'✓ Kolo ukončené':progress?'Kolo prebieha':'Kolo čaká'}</span>`;
+
+  $('#matchList').innerHTML=matches.map(m=>{
+    const stationOptions=['<option value="">Bez stanice</option>',...stations.map(s=>`<option value="${s.id}" ${m.station_id===s.id?'selected':''}>${esc(s.name)}</option>`)].join('');
+    const stationControl=isManager&&!isTeam()
+      ? `<div class="station-box"><label>Stanica / stôl</label><select class="input" onchange="setStation('${m.id}',this.value)">${stationOptions}</select>${stations.length?'':'<div class="match-meta">V Club Manageri zatiaľ nemáš dostupnú stanicu.</div>'}</div>`
+      : `<div class="station-box"><label>Stav</label><div class="match-meta">${esc(m.status)}</div></div>`;
+
+    const result=isTeam()
+      ? `<div class="result-row"><span class="score-view">${m.score1??'–'} : ${m.score2??'–'}</span><a class="btn" href="/ligy/zapis/?match=${encodeURIComponent(m.id)}">Ligový zápis →</a></div>`
+      : isManager
+        ? `<div class="result-row"><span class="muted">Výsledok</span><input class="input score" id="s1-${m.id}" type="number" min="0" value="${m.score1??''}"><span>:</span><input class="input score" id="s2-${m.id}" type="number" min="0" value="${m.score2??''}"><button class="btn green" onclick="saveResult('${m.id}','${m.player1_id}','${m.player2_id}')">Uložiť</button></div>`
+        : `<div class="result-row"><span class="score-view">${m.score1??'–'} : ${m.score2??'–'}</span></div>`;
+
+    return `<article class="match ${playedMatch(m)?'completed':''}">
+      <div class="match-grid">
+        <div class="match-number">#${m.match_number}</div>
+        <div>
+          <div class="players"><span>${esc(m.player1?.display_name||'Účastník 1')}</span><span class="vs">VS</span><span>${esc(m.player2?.display_name||'Účastník 2')}</span></div>
+          <div class="match-meta">${esc(m.status)}${playedMatch(m)?' · odohrané':''}</div>
+        </div>
+        ${stationControl}
+      </div>
+      ${result}
+    </article>`;
+  }).join('')||'<div class="empty">V tomto kole nie sú žiadne zápasy.</div>';
+}
+
+async function setStation(matchId,stationId){
+  if(!isManager||isTeam())return;
+  hideMsg();
+  const {error}=await db.from('league_matches')
+    .update({station_id:stationId||null})
+    .eq('id',matchId)
+    .eq('league_id',leagueId);
+  if(error){msg(error.message,'err');await reloadMatches();return}
+  const match=matches.find(m=>m.id===matchId);
+  if(match)match.station_id=stationId||null;
+  msg(stationId?'Stanica priradená.':'Stanica odobratá.','ok');
+}
+
+async function saveResult(id,p1,p2){
+  if(!isManager)return;
+  hideMsg();
+  const s1=Number($('#s1-'+id).value),s2=Number($('#s2-'+id).value);
+  if(Number.isNaN(s1)||Number.isNaN(s2))return msg('Doplň výsledok zápasu.','err');
+  const winner=s1===s2?null:(s1>s2?p1:p2);
+  const now=new Date().toISOString();
+  const {error}=await db.from('league_matches').update({
+    score1:s1,score2:s2,winner_id:winner,result_type:s1===s2?'draw':'normal',
+    status:'completed',reported_by:session.user.id,reported_at:now,
+    confirmed_by:session.user.id,confirmed_at:now,completed_at:now
+  }).eq('id',id).eq('league_id',leagueId);
+  if(error)return msg(error.message,'err');
+  msg('Výsledok uložený.','ok');
+  await reloadMatches();
+}
+
+async function reloadMatches(){
+  const {data,error}=await db.from('league_matches')
+    .select('*,player1:league_players!league_matches_player1_id_fkey(id,display_name),player2:league_players!league_matches_player2_id_fkey(id,display_name)')
+    .eq('league_id',leagueId)
+    .eq('round_number',roundNumber)
+    .order('match_number');
+  if(error)return msg(error.message,'err');
+  matches=data||[];
+  render();
+}
+
+window.setStation=setStation;
+window.saveResult=saveResult;
+init();
+</script>
+<script src="/assets/csp-translate.js?v=20260814-3" defer></script>
+</body>
+</html>
