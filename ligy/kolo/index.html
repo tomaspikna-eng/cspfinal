@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#07080a;--card:#11141a;--card2:#171b23;--line:rgba(255,255,255,.09);--text:#f6f7f9;--muted:#969ca8;--gold:#d4a843;--green:#27cf7d;--red:#e35d55}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}button,input,select{font:inherit}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 28px));margin:auto}.top{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line)}.brand{font-weight:900}.brand b{color:var(--gold)}.btn{border:1px solid var(--line);background:#11141a;color:var(--text);min-height:42px;padding:0 14px;border-radius:11px;font-weight:800;cursor:pointer}.btn.green{background:var(--green);color:#062216;border-color:transparent}.btn.gold{background:var(--gold);color:#171005;border-color:transparent}.hero{padding:36px 0 22px}.eyebrow{color:var(--green);font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.045em;margin:8px 0}.muted{color:var(--muted)}.round-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 12px;padding:15px 16px;border:1px solid var(--line);background:var(--card);border-radius:15px}.round-stations{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 18px;padding:15px 16px;border:1px solid rgba(212,168,67,.28);background:rgba(212,168,67,.045);border-radius:15px}.round-stations b{display:block;margin-bottom:4px}.round-station-controls{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.round-station-controls .field{display:grid;gap:5px}.round-station-controls label{font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}.round-station-count{width:110px}.status{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);font-size:.72rem;font-weight:900}.status.completed{color:var(--green);border-color:rgba(39,207,125,.42);background:rgba(39,207,125,.08)}.status.progress{color:var(--gold);border-color:rgba(212,168,67,.4);background:rgba(212,168,67,.08)}.match-list{display:grid;gap:12px;padding-bottom:60px}.match{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.match.completed{border-color:rgba(39,207,125,.28)}.match-grid{display:grid;grid-template-columns:74px minmax(0,1fr) minmax(190px,260px);gap:16px;align-items:center}.match-number{display:grid;place-items:center;width:50px;height:50px;border-radius:13px;background:#0b0d12;border:1px solid var(--line);font-weight:900;color:var(--gold)}.players{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:850;flex-wrap:wrap}.vs{font-size:.72rem;color:var(--muted);font-weight:800}.match-meta{font-size:.76rem;color:var(--muted);margin-top:7px}.station-box{display:grid;gap:7px}.station-box label{font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}.input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#0b0d12;color:var(--text);padding:8px 10px}.result-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}.score{width:70px;text-align:center}.score-view{font-size:1.05rem;font-weight:900;color:var(--gold)}.notice{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;color:var(--muted)}.notice.ok{color:var(--green);border-color:rgba(39,207,125,.35)}.notice.err{color:#ff8d86;border-color:rgba(227,93,85,.35)}.hide{display:none!important}.empty{text-align:center;padding:40px 18px;border:1px solid var(--line);border-radius:16px;color:var(--muted);background:var(--card)}
-@media(max-width:760px){.match-grid{grid-template-columns:56px 1fr}.station-box{grid-column:1/-1}.top{align-items:flex-start;padding:15px 0;flex-direction:column}.top .btn{width:100%}.round-stations{align-items:stretch}.round-station-controls{width:100%}.round-station-controls .field{flex:1}.round-station-count{width:100%}.round-station-controls .btn{width:auto}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}button,input,select{font:inherit}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 28px));margin:auto}.top{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line)}.brand{font-weight:900}.brand b{color:var(--gold)}.btn{border:1px solid var(--line);background:#11141a;color:var(--text);min-height:42px;padding:0 14px;border-radius:11px;font-weight:800;cursor:pointer}.btn.green{background:var(--green);color:#062216;border-color:transparent}.btn.gold{background:var(--gold);color:#171005;border-color:transparent}.hero{padding:36px 0 22px}.eyebrow{color:var(--green);font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.045em;margin:8px 0}.muted{color:var(--muted)}.round-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 12px;padding:15px 16px;border:1px solid var(--line);background:var(--card);border-radius:15px}.ops-panel{margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px}.ops-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.ops-head h3{font-size:1rem;font-weight:800;margin:0}.ops-head p{font-size:.78rem;color:var(--muted);margin:4px 0 0}.ops-create{display:flex;gap:8px;flex-wrap:wrap}.ops-create input,.ops-create select{width:auto;min-width:110px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#0b0d12;color:var(--text);padding:8px 10px}.ops-create .btn{min-height:42px}.ops-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.ops-card{background:#0b0d12;border:1px solid var(--line);border-radius:11px;padding:13px}.ops-card.ready{border-color:rgba(39,207,125,.35)}.ops-card-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.ops-label{font-weight:800}.ops-badges{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.ops-badge{font-size:.57rem;font-weight:800;letter-spacing:.05em;padding:4px 7px;border-radius:99px;background:var(--card);color:var(--muted)}.ops-badge.smart{color:var(--green);background:rgba(39,207,125,.1)}.ops-badge.manual{color:var(--gold);background:rgba(212,168,67,.1)}.ops-match{font-size:.8rem;color:var(--muted);margin-top:10px;min-height:38px}.ops-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.ops-actions .match-op{flex:1}.match-op{padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:.7rem;font-weight:700;background:#0b0d12;color:var(--muted);cursor:pointer}.match-op:hover{border-color:var(--gold);color:var(--gold)}.match-op.stop{border-color:rgba(227,93,85,.3);color:var(--red)}.status{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);font-size:.72rem;font-weight:900}.status.completed{color:var(--green);border-color:rgba(39,207,125,.42);background:rgba(39,207,125,.08)}.status.progress{color:var(--gold);border-color:rgba(212,168,67,.4);background:rgba(212,168,67,.08)}.match-list{display:grid;gap:12px;padding-bottom:60px}.match{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.match.completed{border-color:rgba(39,207,125,.28)}.match-grid{display:grid;grid-template-columns:74px minmax(0,1fr) minmax(190px,260px);gap:16px;align-items:center}.match-number{display:grid;place-items:center;width:50px;height:50px;border-radius:13px;background:#0b0d12;border:1px solid var(--line);font-weight:900;color:var(--gold)}.players{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:850;flex-wrap:wrap}.vs{font-size:.72rem;color:var(--muted);font-weight:800}.match-meta{font-size:.76rem;color:var(--muted);margin-top:7px}.station-box{display:grid;gap:7px}.station-box label{font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}.input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#0b0d12;color:var(--text);padding:8px 10px}.result-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}.score{width:70px;text-align:center}.score-view{font-size:1.05rem;font-weight:900;color:var(--gold)}.notice{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;color:var(--muted)}.notice.ok{color:var(--green);border-color:rgba(39,207,125,.35)}.notice.err{color:#ff8d86;border-color:rgba(227,93,85,.35)}.hide{display:none!important}.empty{text-align:center;padding:40px 18px;border:1px solid var(--line);border-radius:16px;color:var(--muted);background:var(--card)}
+@media(max-width:760px){.match-grid{grid-template-columns:56px 1fr}.station-box{grid-column:1/-1}.top{align-items:flex-start;padding:15px 0;flex-direction:column}.top .btn{width:100%}.ops-create{width:100%}.ops-create input,.ops-create select{flex:1;min-width:0}.ops-create .btn{width:auto}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
 <script src="/assets/csp-auth.js"></script>
@@ -33,16 +33,22 @@
 
   <div id="notice" class="notice hide"></div>
   <div id="roundSummary" class="round-summary"></div>
-  <div id="roundStations" class="round-stations hide">
-    <div><b>Stanice kola</b></div>
-    <div class="round-station-controls">
-      <div class="field">
-        <label>Počet staníc</label>
-        <input class="input round-station-count" id="roundStationCount" type="number" min="1" max="64" value="1">
+  <section id="roundStations" class="ops-panel hide">
+    <div class="ops-head">
+      <div><h3>Prevádzka kola</h3><p>Stanoviská a aktuálne zápasy.</p></div>
+      <div class="ops-create">
+        <input id="opsCount" type="number" min="1" max="64" value="1" aria-label="Počet stanovíšť">
+        <select id="opsType">
+          <option value="table">Stoly</option>
+          <option value="dartboard">Terče</option>
+          <option value="lane">Dráhy</option>
+          <option value="court">Kurty</option>
+        </select>
+        <button class="btn gold" id="addRoundStations" type="button">＋ Pridať</button>
       </div>
-      <button class="btn gold" id="saveRoundStations" type="button">Nastaviť</button>
     </div>
-  </div>
+    <div id="opsGrid" class="ops-grid"></div>
+  </section>
   <div id="matchList" class="match-list"><div class="empty">Načítavam zápasy…</div></div>
 </main>
 
@@ -52,29 +58,78 @@ const $=s=>document.querySelector(s);
 const params=new URLSearchParams(location.search);
 const leagueId=params.get('league');
 const roundNumber=Number(params.get('round'));
-let session=null,league=null,round=null,matches=[],roundStationCount=0,isManager=false;
+let session=null,league=null,round=null,matches=[],roundStations=[],isManager=false;
 
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function msg(text,type=''){const el=$('#notice');el.textContent=text;el.className='notice '+type}
 function hideMsg(){$('#notice').className='notice hide'}
 function isTeam(){return league?.config?.participant_type==='team'}
 function playedMatch(m){return ['completed','forfeited'].includes(m.status)}
-function stationPrefix(){
-  const sport=String(league?.sport||'').toLowerCase();
-  if(sport.includes('šíp')||sport.includes('sip'))return 'Terč';
-  if(sport.includes('bowling'))return 'Dráha';
-  if(sport.includes('tenis')||sport.includes('padel')||sport.includes('squash'))return 'Kurt';
-  return 'Stôl';
+function stationTypeLabel(type){
+  return type==='dartboard'?'Terč':type==='lane'?'Dráha':type==='court'?'Kurt':'Stôl';
 }
-function roundStationConfig(){
+function normalizeRoundStations(){
   const stored=league?.config?.round_stations?.[String(roundNumber)];
-  const count=Number(stored?.count);
-  return Number.isInteger(count)&&count>0?count:0;
+  if(Array.isArray(stored?.resources)){
+    return stored.resources.map((r,i)=>({
+      id:String(r.id||('r'+roundNumber+'-'+(i+1))),
+      number:Number(r.number||i+1),
+      type:['table','dartboard','lane','court'].includes(r.type)?r.type:'table',
+      label:String(r.label||stationTypeLabel(r.type)+' '+(i+1)),
+      operating_mode:r.operating_mode==='smart'?'smart':'manual'
+    }));
+  }
+  const legacyCount=Number(stored?.count);
+  if(Number.isInteger(legacyCount)&&legacyCount>0){
+    return Array.from({length:legacyCount},(_,i)=>({
+      id:'r'+roundNumber+'-legacy-'+(i+1),
+      number:i+1,type:'table',label:'Stôl '+(i+1),operating_mode:'manual'
+    }));
+  }
+  return [];
 }
-function stationLabels(){
-  const prefix=stationPrefix();
-  return Array.from({length:roundStationCount},(_,i)=>prefix+' '+(i+1));
+function stationByLabel(label){return roundStations.find(r=>r.label===label)||null}
+function stationOptionsForMatch(m){
+  const usedByOther=new Set(matches.filter(x=>x.id!==m.id&&x.location_text).map(x=>x.location_text));
+  return roundStations.map(r=>{
+    const busy=usedByOther.has(r.label);
+    return `<option value="${esc(r.label)}" ${m.location_text===r.label?'selected':''} ${busy?'disabled':''}>${esc(r.label)} · ${r.operating_mode==='smart'?'SMART':'MANUAL'}${busy?' · obsadená':''}</option>`;
+  }).join('');
 }
+function renderOperations(){
+  const grid=$('#opsGrid');
+  if(!grid)return;
+  grid.innerHTML=roundStations.map(r=>{
+    const match=matches.find(m=>m.location_text===r.label);
+    const players=match
+      ? `${esc(match.player1?.display_name||'Účastník 1')}<br>${esc(match.player2?.display_name||'Účastník 2')}`
+      : 'Voľné — čaká na zápas';
+    return `<article class="ops-card ${match?'ready':''}">
+      <div class="ops-card-top">
+        <span class="ops-label">${esc(r.label)}</span>
+        <span class="ops-badges"><span class="ops-badge ${r.operating_mode}">${r.operating_mode==='smart'?'SMART':'MANUAL'}</span></span>
+      </div>
+      <div class="ops-match">${players}</div>
+      <div class="ops-actions">
+        <button class="match-op" onclick="toggleRoundStationMode('${esc(r.id)}')">${r.operating_mode==='smart'?'Prepnúť MANUAL':'Prepnúť SMART'}</button>
+        <button class="match-op stop" onclick="removeRoundStation('${esc(r.id)}')">✕ Odstrániť</button>
+      </div>
+    </article>`;
+  }).join('')||'<div class="empty">Zatiaľ nie sú vytvorené žiadne stanoviská.</div>';
+}
+async function persistRoundStations(){
+  const config={...(league.config||{})};
+  const all={...(config.round_stations||{})};
+  all[String(roundNumber)]={resources:roundStations.map(r=>({...r}))};
+  config.round_stations=all;
+  const {error}=await db.from('leagues')
+    .update({config})
+    .eq('id',leagueId)
+    .eq('owner_id',session.user.id);
+  if(error)throw error;
+  league.config=config;
+}
+
 async function init(){
   if(!leagueId||!Number.isInteger(roundNumber)||roundNumber<1){
     $('#matchList').innerHTML='<div class="empty">Chýba liga alebo číslo kola.</div>';return;
@@ -103,9 +158,8 @@ async function init(){
   round=roundResult.data;
   matches=matchResult.data||[];
 
-  roundStationCount=roundStationConfig();
+  roundStations=normalizeRoundStations();
   $('#roundStations').classList.toggle('hide',!isManager||isTeam());
-  if(isManager&&!isTeam())$('#roundStationCount').value=roundStationCount||Math.min(Math.max(matches.length,1),64);
 
   $('#backLink').href='/ligy/?id='+encodeURIComponent(leagueId)+'&tab=rounds';
   $('#roundTitle').textContent=round?.name||('Kolo '+roundNumber);
@@ -121,16 +175,12 @@ function render(){
   $('#roundSummary').innerHTML=`
     <div><b>${finished}/${total} zápasov odohraných</b></div>
     <span class="status ${complete?'completed':progress?'progress':''}">${complete?'✓ Kolo ukončené':progress?'Kolo prebieha':'Kolo čaká'}</span>`;
+  renderOperations();
 
   $('#matchList').innerHTML=matches.map(m=>{
-    const labels=stationLabels();
-    const usedByOther=new Set(matches.filter(x=>x.id!==m.id&&x.location_text).map(x=>x.location_text));
-    const stationOptions=['<option value="">Bez stanice</option>',...labels.map(label=>{
-      const busy=usedByOther.has(label);
-      return `<option value="${esc(label)}" ${m.location_text===label?'selected':''} ${busy?'disabled':''}>${esc(label)}${busy?' · obsadená':''}</option>`;
-    })].join('');
+    const stationOptions='<option value="">Nepridelené</option>'+stationOptionsForMatch(m);
     const stationControl=isManager&&!isTeam()
-      ? `<div class="station-box"><label>Stanica / stôl</label><select class="input" onchange="setStation('${m.id}',this.value)" ${roundStationCount?'':'disabled'}>${stationOptions}</select>${roundStationCount?'':'<div class="match-meta">Nastav počet staníc pre toto kolo.</div>'}</div>`
+      ? `<div class="station-box"><label>Stanica / stôl</label><select class="input" onchange="setStation('${m.id}',this.value)" ${roundStations.length?'':'disabled'}>${stationOptions}</select></div>`
       : `<div class="station-box"><label>Stav</label><div class="match-meta">${esc(m.status)}</div></div>`;
 
     const result=isTeam()
@@ -153,38 +203,62 @@ function render(){
   }).join('')||'<div class="empty">V tomto kole nie sú žiadne zápasy.</div>';
 }
 
-async function saveRoundStations(){
+async function addRoundStations(){
   if(!isManager||isTeam())return;
   hideMsg();
-  const count=Number($('#roundStationCount').value);
-  if(!Number.isInteger(count)||count<1||count>64)return msg('Počet staníc musí byť od 1 do 64.','err');
+  const count=Math.max(1,Math.min(64,Number($('#opsCount')?.value||1)));
+  const type=$('#opsType')?.value||'table';
+  const prefix=stationTypeLabel(type);
+  let max=roundStations.reduce((m,r)=>Math.max(m,Number(r.number||0)),0);
+  for(let i=0;i<count;i++){
+    max++;
+    roundStations.push({
+      id:(crypto?.randomUUID?.()||('r'+roundNumber+'-'+Date.now()+'-'+max)),
+      number:max,
+      type,
+      label:prefix+' '+max,
+      operating_mode:'manual'
+    });
+  }
+  try{
+    await persistRoundStations();
+    msg('Stanoviská pridané.','ok');
+    render();
+  }catch(error){msg(error.message,'err')}
+}
 
-  const config={...(league.config||{})};
-  const roundStations={...(config.round_stations||{})};
-  roundStations[String(roundNumber)]={count};
-  config.round_stations=roundStations;
+async function toggleRoundStationMode(id){
+  if(!isManager||isTeam())return;
+  const station=roundStations.find(r=>r.id===id);
+  if(!station)return;
+  station.operating_mode=station.operating_mode==='smart'?'manual':'smart';
+  try{
+    await persistRoundStations();
+    render();
+  }catch(error){msg(error.message,'err')}
+}
 
-  const {error}=await db.from('leagues')
-    .update({config})
-    .eq('id',leagueId)
-    .eq('owner_id',session.user.id);
-  if(error)return msg(error.message,'err');
-
-  league.config=config;
-  roundStationCount=count;
-
-  const allowed=new Set(stationLabels());
-  const invalid=matches.filter(m=>m.location_text&&/^(Stôl|Terč|Dráha|Kurt) \d+$/.test(m.location_text)&&!allowed.has(m.location_text));
-  if(invalid.length){
-    await Promise.all(invalid.map(m=>db.from('league_matches')
+async function removeRoundStation(id){
+  if(!isManager||isTeam())return;
+  const station=roundStations.find(r=>r.id===id);
+  if(!station)return;
+  const assigned=matches.filter(m=>m.location_text===station.label);
+  if(assigned.length){
+    const results=await Promise.all(assigned.map(m=>db.from('league_matches')
       .update({location_text:null})
       .eq('id',m.id)
-      .eq('league_id',leagueId)));
-    invalid.forEach(m=>{m.location_text=null});
+      .eq('league_id',leagueId)
+      .eq('round_number',roundNumber)));
+    const failed=results.find(r=>r.error);
+    if(failed)return msg(failed.error.message,'err');
+    assigned.forEach(m=>{m.location_text=null});
   }
-
-  msg('Stanice kola nastavené.','ok');
-  render();
+  roundStations=roundStations.filter(r=>r.id!==id);
+  try{
+    await persistRoundStations();
+    msg('Stanovisko odstránené.','ok');
+    render();
+  }catch(error){msg(error.message,'err')}
 }
 
 async function setStation(matchId,label){
@@ -192,7 +266,7 @@ async function setStation(matchId,label){
   hideMsg();
 
   if(label){
-    const labels=new Set(stationLabels());
+    const labels=new Set(roundStations.map(r=>r.label));
     if(!labels.has(label))return msg('Vybraná stanica nie je dostupná.','err');
     const occupied=matches.some(m=>m.id!==matchId&&m.location_text===label);
     if(occupied)return msg('Táto stanica je už priradená k inému zápasu.','err');
@@ -239,10 +313,12 @@ async function reloadMatches(){
   render();
 }
 
-$('#saveRoundStations').onclick=saveRoundStations;
+$('#addRoundStations').onclick=addRoundStations;
 window.setStation=setStation;
 window.saveResult=saveResult;
-window.saveRoundStations=saveRoundStations;
+window.addRoundStations=addRoundStations;
+window.toggleRoundStationMode=toggleRoundStationMode;
+window.removeRoundStation=removeRoundStation;
 init();
 </script>
 <script src="/assets/csp-translate.js?v=20260814-3" defer></script>
