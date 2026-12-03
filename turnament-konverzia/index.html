@@ -8,6 +8,7 @@
 <script src="/assets/csp-auth.js"></script>
 <style>
 :root{--bg:#07080a;--card:#11141a;--line:rgba(255,255,255,.1);--text:#f6f7f9;--muted:#969ca8;--gold:#d4a843;--green:#27cf7d;--red:#ef7770}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}.wrap{width:min(850px,calc(100% - 28px));margin:auto;padding:32px 0 60px}.brand{font-weight:900;margin-bottom:34px}.brand b{color:var(--gold)}h1{font-size:clamp(2rem,5vw,3.6rem);letter-spacing:-.05em;margin:8px 0}.muted{color:var(--muted)}.eyebrow{color:var(--green);font-size:.76rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.card{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:7px}.full{grid-column:1/-1}label{font-size:.82rem;font-weight:800}.input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:11px;background:#0b0d12;color:var(--text);padding:10px 12px;font:inherit}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:11px;background:#15181e;color:var(--text);padding:0 15px;font-weight:850;text-decoration:none;cursor:pointer}.btn.green{background:var(--green);border-color:transparent;color:#062216}.btn:disabled{opacity:.5}.rounds{display:grid;gap:10px}.round{display:grid;grid-template-columns:80px 1fr 1fr;gap:10px;align-items:center}.round b{color:var(--gold)}.notice{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;color:var(--muted)}.notice.ok{color:var(--green);border-color:rgba(39,207,125,.4)}.notice.err{color:#ff918a;border-color:rgba(239,119,112,.4)}@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.round{grid-template-columns:55px 1fr}.round .time{grid-column:2}}
+.season-opt{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:8px;border:1px solid var(--line);border-radius:12px;cursor:pointer}.season-opt:has(input:checked){border-color:var(--green);background:rgba(39,207,125,.06)}.season-opt input{margin-top:3px;accent-color:var(--green)}.season-opt b{display:block}.season-opt small{display:block;color:var(--muted);margin-top:4px;line-height:1.45}.hide{display:none!important}
 </style>
 </head>
 <body>
@@ -55,15 +56,27 @@ function renderSeries(){
   $('title').textContent='Vytvoriť sériu z turnaja';
   $('content').innerHTML=`<form id="form" class="grid">
     <div class="field full"><label>Názov série</label><input class="input" name="title" value="${esc(tournament.name)}" required></div>
-    <div class="field"><label>Počet kôl</label><input class="input" id="roundCount" type="number" min="2" max="52" value="2" required></div>
+    <div class="field full"><label>Dĺžka sezóny</label>
+      <label class="season-opt"><input type="radio" name="season_mode" value="open" checked><span><b>Otvorená sezóna</b><small>Napríklad štvrtkové turnaje v klube. Ďalšie kolo pridáš v rebríčku tlačidlom „Spustiť ďalšie kolo“, keď sa hrá. Sezónu ukončíš, kedy chceš.</small></span></label>
+      <label class="season-opt"><input type="radio" name="season_mode" value="fixed"><span><b>Pevný počet kôl s termínmi</b><small>Napríklad Grand Prix s 10 kolami, ktorých termíny poznáš dopredu.</small></span></label>
+    </div>
+    <div class="field fixed-only hide"><label>Počet kôl</label><input class="input" id="roundCount" type="number" min="2" max="52" value="2"></div>
     <div class="field"><label>Viditeľnosť</label><select class="input" name="visibility"><option value="public">Verejná</option><option value="unlisted">Len cez odkaz</option><option value="private">Súkromná</option></select></div>
-    <div class="field full"><label>Termíny kôl</label><div class="rounds" id="rounds"></div><div class="muted" style="margin-top:8px">Prvé kolo je tento turnaj. Ak pri ňom CSP pozná iba dátum, čas zadáš ručne. Ďalšie termíny CSP nevymýšľa.</div></div>
-    <div class="field full"><div class="actions"><button class="btn green" id="save">Vytvoriť sériu</button><a class="btn" href="/turnament/?id=${encodeURIComponent(tournament.id)}">Späť</a></div><div id="notice" class="notice">Aktuálny turnaj zostane zachovaný a bude 1. kolom série.</div></div>
+    <div class="field full fixed-only hide"><label>Termíny kôl</label><div class="rounds" id="rounds"></div><div class="muted" style="margin-top:8px">Prvé kolo je tento turnaj. Ak pri ňom CSP pozná iba dátum, čas zadáš ručne.</div></div>
+    <div class="field full"><div class="actions"><button class="btn green" id="save">Vytvoriť sériu</button><a class="btn" href="/turnament/?id=${encodeURIComponent(tournament.id)}">Späť</a></div><div id="notice" class="notice">Tento turnaj bude 1. kolom série a jeho hráči sa uložia do súpisky.</div></div>
   </form>`;
+  const syncMode=()=>{
+    const fixed=seasonMode()==='fixed';
+    document.querySelectorAll('.fixed-only').forEach(el=>el.classList.toggle('hide',!fixed));
+    $('roundCount').required=fixed;
+    if(fixed)renderRounds();
+  };
+  document.querySelectorAll('input[name="season_mode"]').forEach(el=>el.onchange=syncMode);
   $('roundCount').oninput=renderRounds;
-  renderRounds();
+  syncMode();
   $('form').onsubmit=saveSeries;
 }
+function seasonMode(){return document.querySelector('input[name="season_mode"]:checked')?.value==='fixed'?'fixed':'open'}
 
 function renderRounds(){
   const count=Math.max(2,Math.min(52,Number($('roundCount').value)||2));
@@ -90,7 +103,15 @@ async function saveLeague(e){
 
 async function saveSeries(e){
   e.preventDefault();const btn=$('save');btn.disabled=true;notice('Vytváram sériu…');
-  const f=new FormData(e.target);const starts=[];
+  const f=new FormData(e.target);
+  if(seasonMode()==='open'){
+    const {data,error}=await db.rpc('create_event_series_from_tournament',{p_tournament_id:tournament.id,p_title:f.get('title'),p_round_count:null,p_current_round:1,p_visibility:f.get('visibility')});
+    if(error){notice(error.message,'err');btn.disabled=false;return}
+    notice(data?.created===false?'Turnaj už je zaradený v sérii. Otváram ju…':'Sezóna vytvorená. Tento turnaj je jej 1. kolo.','ok');
+    location.href='/rebricek/?id='+encodeURIComponent(data.series_id);
+    return;
+  }
+  const starts=[];
   for(const r of document.querySelectorAll('.round')){const iso=isoFrom(r.querySelector('.date').value,r.querySelector('.time').value);if(!iso){notice('Pri každom kole zadaj dátum aj čas.','err');btn.disabled=false;return}starts.push(iso)}
   const {data,error}=await db.rpc('create_event_series_from_tournament',{p_tournament_id:tournament.id,p_title:f.get('title'),p_starts_at:starts,p_visibility:f.get('visibility')});
   if(error){notice(error.message,'err');btn.disabled=false;return}
