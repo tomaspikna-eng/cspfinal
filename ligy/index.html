@@ -91,7 +91,7 @@
 
   <div class="tabs">
     <button class="btn tab active" data-tab="standingsTab">Tabuľka</button>
-    <button class="btn tab" data-tab="matchesTab">Kolá</button>
+    <button class="btn tab" data-tab="matchesTab">Zápasy</button>
     <button class="btn tab" data-tab="participantsTab" id="participantsTabButton">Hráči</button>
     <button class="btn tab" data-tab="sheetsTab" id="sheetsTabButton">Ligový zápis</button>
   </div>
@@ -393,21 +393,12 @@ async function saveLineup(matchId,side,teamId){
   lineupFeedback(card,'Zostava uložená.','ok');
 }
 async function loadMatches(){
-  const [matchResult,roundResult]=await Promise.all([
-    db.from('league_matches')
-      .select('*,player1:league_players!league_matches_player1_id_fkey(id,display_name,metadata),player2:league_players!league_matches_player2_id_fkey(id,display_name,metadata)')
-      .eq('league_id',currentLeague.id)
-      .order('round_number')
-      .order('match_number'),
-    db.from('league_rounds')
-      .select('*')
-      .eq('league_id',currentLeague.id)
-      .order('round_number')
-  ]);
-  if(matchResult.error)return msg($('#detailNotice'),matchResult.error.message,'err');
-  if(roundResult.error)return msg($('#detailNotice'),roundResult.error.message,'err');
-  const data=matchResult.data||[];
-  const rounds=roundResult.data||[];
+  const {data,error}=await db.from('league_matches')
+    .select('*,player1:league_players!league_matches_player1_id_fkey(id,display_name,metadata),player2:league_players!league_matches_player2_id_fkey(id,display_name,metadata)')
+    .eq('league_id',currentLeague.id)
+    .order('round_number')
+    .order('match_number');
+  if(error)return msg($('#detailNotice'),error.message,'err');
 
   let sheets=[];
   if(isTeam()&&data.length){
@@ -421,29 +412,25 @@ async function loadMatches(){
   $('#statPlayed').textContent=played;
   $('#statProgress').textContent=data.length?Math.round(played/data.length*100)+' %':'0 %';
 
-  const matchesByRound=new Map();
-  data.forEach(m=>{
-    const key=Number(m.round_number);
-    if(!matchesByRound.has(key))matchesByRound.set(key,[]);
-    matchesByRound.get(key).push(m);
-  });
+  $('#matchList').innerHTML=data.map(m=>{
+    const sheet=sheetMap.get(m.id);
+    const resultControls=isTeam()
+      ? `<div class="actions"><b>${m.score1??'–'} : ${m.score2??'–'}</b><a class="btn ${sheet?'':'green'}" href="/ligy/zapis/?match=${encodeURIComponent(m.id)}">${sheet?'Otvoriť zápis':'Vytvoriť zápis'}</a></div>`
+      : isManager
+        ? `<div><input class="input score" id="s1-${m.id}" type="number" min="0" value="${m.score1??''}"> : <input class="input score" id="s2-${m.id}" type="number" min="0" value="${m.score2??''}"> <button class="btn green" onclick="saveResult('${m.id}','${m.player1_id}','${m.player2_id}')">Uložiť</button></div>`
+        : `<div><b>${m.score1??'–'} : ${m.score2??'–'}</b></div>`;
 
-  $('#matchList').innerHTML=rounds.map(r=>{
-    const matches=matchesByRound.get(Number(r.round_number))||[];
-    const total=matches.length;
-    const finished=matches.filter(m=>['completed','forfeited'].includes(m.status)).length;
-    const completed=total>0&&finished===total;
-    const inProgress=!completed&&finished>0;
-    const stateClass=completed?'completed':(inProgress?'in-progress':'');
-    const stateText=completed?'✓ Ukončené':(inProgress?'Prebieha':'Čaká');
-    const roundName=r.name||('Kolo '+r.round_number);
-    const target=`/ligy/kolo/?league=${encodeURIComponent(currentLeague.id)}&round=${encodeURIComponent(r.round_number)}`;
-    return `<div class="round-card ${stateClass}" onclick="location.href='${target}'">
-      <div class="round-main">
-        <div><div class="round-title">${esc(roundName)}</div></div>
-        <div><div class="round-progress">${finished}/${total} zápasov odohraných</div><div class="round-meta">Klikni pre zápasy kola a stanice</div></div>
-        <div style="display:flex;align-items:center;gap:12px"><span class="round-status ${stateClass}">${stateText}</span><span class="round-open">Otvoriť →</span></div>
+    const sheetHtml=sheet
+      ? `<div class="match-sheet-summary">${(sheet.rubbers||[]).map(r=>`<div class="rubber-summary"><b>#${Number(r.number)||''}</b><span>${esc((r.home_players||[]).join(' + '))}</span><span class="rubber-score">${r.home_score==null?'–':Number(r.home_score)} : ${r.away_score==null?'–':Number(r.away_score)}</span><span class="away">${esc((r.away_players||[]).join(' + '))}</span><span class="discipline">${esc(r.discipline||'')}</span></div>`).join('')}</div>`
+      : '';
+
+    return `<div class="match">
+      <div class="match-head">
+        <div><b>Kolo ${m.round_number}</b></div>
+        <div><b>${esc(m.player1?.display_name||'Účastník 1')}</b> vs <b>${esc(m.player2?.display_name||'Účastník 2')}</b><div class="muted">${esc(m.status)}</div></div>
+        ${resultControls}
       </div>
+      ${sheetHtml}
     </div>`;
   }).join('')||'<div class="empty">Rozpis ešte nebol vytvorený.</div>';
 
@@ -453,7 +440,9 @@ async function loadMatches(){
       const confirmations=sheet?`${sheet.home_captain_confirmed?'✓':'○'} Domáci · ${sheet.away_captain_confirmed?'✓':'○'} Hostia`:'Čaká na nominácie';
       return `<div class="match"><div class="match-head"><div><b>Kolo ${m.round_number}</b></div><div><b>${esc(m.player1?.display_name||'Domáci')}</b> vs <b>${esc(m.player2?.display_name||'Hostia')}</b><div class="muted">${confirmations}${sheet?.status?' · '+esc(sheet.status):''}</div></div><a class="btn ${sheet?'':'green'}" href="/ligy/zapis/?match=${encodeURIComponent(m.id)}">${sheet?'Otvoriť zápis':'Pripraviť zápis'}</a></div></div>`;
     }).join('')||'<div class="empty">Rozpis ešte nebol vytvorený.</div>';
-  }else $('#sheetList').innerHTML='';
+  }else{
+    $('#sheetList').innerHTML='';
+  }
 }
 
 async function saveResult(id,p1,p2){
