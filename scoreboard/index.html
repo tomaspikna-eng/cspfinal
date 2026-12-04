@@ -1066,6 +1066,25 @@ body.sport-racket #matchStatePanel .label2{font-size:.56rem;letter-spacing:.08em
 .racket-point-cell{min-width:38px;background:var(--white);color:#0b0b0b;font-size:1rem}
 @media(max-width:680px){body.sport-racket .top{grid-template-columns:1fr}.racket-strip-row{grid-template-columns:minmax(74px,1fr) auto}.racket-set-cell,.racket-game-cell{min-width:25px}.racket-point-cell{min-width:35px}}
 
+
+/* readability of rule stats (ESO, čistá hra…), break status, editable names */
+.stat span{font-size:.74rem;color:#b9bcc4;letter-spacing:.04em}
+.stat strong{font-size:1.15rem}
+.score-event-title{font-size:.74rem;color:#b9bcc4}
+.player .badge.break-now{font-size:.74rem;background:var(--gold);color:#1a1000;padding:4px 10px}
+.break-status{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.025);font-size:.72rem;font-weight:850;letter-spacing:.07em;color:var(--muted);min-height:20px}
+.break-status.now{border-color:rgba(212,168,67,.6);background:rgba(212,168,67,.1);color:var(--gold)}
+.break-status small{font-weight:650;letter-spacing:.02em;text-transform:none;color:var(--muted)}
+.current-break{display:block;margin-top:2px;font-size:.72rem;font-weight:700;color:var(--muted)}
+.name-btn{all:unset;cursor:pointer;font-weight:700;border-bottom:1px dashed rgba(255,255,255,.28);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name-btn:hover,.name-btn:focus-visible{border-bottom-color:var(--gold);outline:none}
+.name-editor{position:relative;flex:1;min-width:0}
+.name-editor input{width:100%;box-sizing:border-box;min-height:40px;padding:0 10px;border-radius:9px;border:1px solid var(--gold);background:#0d0f12;color:#fff;font:inherit;font-weight:700}
+.name-suggest{position:absolute;left:0;right:0;top:44px;z-index:30;background:#14161b;border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.name-suggest button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;cursor:pointer;font-size:.9rem}
+.name-suggest button:hover,.name-suggest button:focus-visible{background:rgba(212,168,67,.12)}
+.name-suggest img,.name-suggest .ini{width:26px;height:26px;border-radius:50%;object-fit:cover;background:#22252c;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:800;color:var(--gold)}
+.name-suggest small{color:var(--muted);margin-left:auto;font-size:.72rem}
 </style>
 <link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
 <meta name="description" content="Connect Sports Pro — šport, turnaje, výsledky a komunita v jednom systéme.">
@@ -1493,10 +1512,21 @@ function playerInitials(name){
   if(!parts.length)return "CSP";
   return (parts[0][0]+(parts.length>1?parts[parts.length-1][0]:"")).toUpperCase().slice(0,2);
 }
-function playerIdentityMarkup(p){
+function matchStarted(){
+  return state.period>1||activePlayers().some(p=>(Number(p.score)||0)+(Number(p.frames)||0)+(Number(p.framePoints)||0)+(Number(p.legs)||0)+(Number(p.sets)||0)+(Number(p.points)||0)+(Number(p.turns)||0)>0);
+}
+function nextBreakerIndex(){
+  return state.alternateBreak?(state.starter+state.period)%state.playerCount:state.starter;
+}
+function canRenamePlayers(){return !tournamentMatch&&!MATCH_ID;}
+function playerIdentityMarkup(p,i){
   const avatar=String(p.avatarUrl||"").trim();
   const img=avatar?`<img src="${escapeScoreText(avatar)}" alt="" onerror="this.remove()">`:"";
-  return `<div class="player-id"><div class="player-avatar"><span>${escapeScoreText(playerInitials(p.name))}</span>${img}</div><div class="name">${escapeScoreText(p.name)}</div></div>`;
+  const label=escapeScoreText(p.name);
+  const nameEl=(Number.isInteger(i)&&canRenamePlayers()&&!(i===0&&currentUserId))
+    ?`<button type="button" class="name name-btn" data-rename-player="${i}" title="Zmeniť meno alebo vybrať hráča z CSP">${label}</button>`
+    :`<div class="name">${label}</div>`;
+  return `<div class="player-id"><div class="player-avatar"><span>${escapeScoreText(playerInitials(p.name))}</span>${img}</div>${nameEl}</div>`;
 }
 function syncScoreboardLayoutMode(){
   const currentMode=mode();
@@ -1513,9 +1543,11 @@ async function loadProfileAvatarIntoPlayer(playerIndex,userId){
   if(!userId||!state?.players?.[playerIndex])return;
   try{
     const {data,error}=await cspAuth.client.from("profiles")
-      .select("avatar_url").eq("id",userId).maybeSingle();
+      .select("avatar_url,full_name").eq("id",userId).maybeSingle();
     if(error)throw error;
     state.players[playerIndex].avatarUrl=data?.avatar_url||"";
+    if(playerIndex===0&&data?.full_name&&/^Hráč \d+$/.test(state.players[0].name||""))state.players[0].name=data.full_name;
+    if(playerIndex===0)state.players[0].userId=userId;
     render();
   }catch(err){
     console.warn("[scoreboard] Player avatar unavailable:",err);
@@ -1675,7 +1707,7 @@ async function ensureTrainingEventSession(){
   }).select("id").single();
   if(error)throw error;
   TRAINING_SESSION_ID=data.id;
-  const participants=activePlayers().map((p,i)=>({training_session_id:TRAINING_SESSION_ID,player_slot:i+1,player_id:i===0?currentUserId:null,display_name:p.name}));
+  const participants=activePlayers().map((p,i)=>({training_session_id:TRAINING_SESSION_ID,player_slot:i+1,player_id:i===0?currentUserId:(p.userId&&p.userId!==currentUserId?p.userId:null),display_name:p.name}));
   const {error:participantError}=await cspAuth.client.from("training_session_participants").insert(participants);
   if(participantError)throw participantError;
   return TRAINING_SESSION_ID;
@@ -2333,12 +2365,29 @@ const NOT_CHECKOUT=new Set([169,168,166,165,163,162,159]);
 function canCheckout(r){return state.doubleOut?(r<=170&&r>1&&!NOT_CHECKOUT.has(r)):(r<=180&&r>0);}
 
 /* ════════════════════ RENDER ════════════════════ */
+let lastScoreTotal=null;
+function scoreActivityTotal(){
+  return activePlayers().reduce((t,p)=>t+(Number(p.score)||0)+(Number(p.frames)||0)+(Number(p.framePoints)||0)+(Number(p.legs)||0)+(Number(p.sets)||0)+(Number(p.points)||0)+(Number(p.turns)||0),0);
+}
+/* The match clock starts by itself with the first point, unless it was already started or paused by hand. */
+function autoStartTimerOnFirstScore(){
+  const total=scoreActivityTotal();
+  if(lastScoreTotal!==null&&total>lastScoreTotal&&!CLUB_STATION_ID&&!runningSince&&accumulatedSeconds===0)startTimer();
+  lastScoreTotal=total;
+}
 function render(){
   const m=mode();
   syncScoreboardLayoutMode();
+  autoStartTimerOnFirstScore();
   // pills + labels
   $("disciplinePill").textContent = currentDisciplineLabel();
   $("currentPlayer").textContent=activePlayers()[state.currentIndex].name;
+  {
+    const mm=mode();
+    let hb=$("currentBreak");
+    if(!hb){hb=document.createElement("small");hb.id="currentBreak";hb.className="current-break";$("currentPlayer").after(hb);}
+    hb.textContent=(mm==="frame"||mm==="points")?`Rozstrel: ${activePlayers()[breakerIndex()].name}${state.alternateBreak?" · striedavo":""}`:"";
+  }
 
   let periodWord="Frame", fmt=`Race to ${state.raceTo}`, newBtn="Nový frame";
   if(m==="darts"){
@@ -2432,7 +2481,25 @@ function render(){
 function playerCard(p,i,m){
   const card=document.createElement("article");
   card.className="player"+(i===state.currentIndex?" active":"");
-  const starterBadge = (m==="darts"&&i===state.starter)||((m==="frame"||m==="points")&&i===breakerIndex()) ? `<div class="badge">${m==="darts"?"Začína":"Rozstrel"}</div>` : "";
+  const breakSport=m==="frame"||m==="points";
+  const started=matchStarted();
+  const starterBadge = (m==="darts"&&i===state.starter)||(breakSport&&i===breakerIndex()) ? `<div class="badge${breakSport?' break-now':''}">${m==="darts"?"Začína":"Rozstrel"}</div>` : "";
+  let starterRow="";
+  if(breakSport&&started){
+    const now=i===breakerIndex();
+    const next=!now&&state.alternateBreak&&i===nextBreakerIndex();
+    starterRow=now
+      ?`<div class="break-status now"><span>● ROZBÍJA TERAZ</span><small>Frame ${state.period}${state.alternateBreak?" · striedavo":""}</small></div>`
+      :next?`<div class="break-status"><span>ROZBÍJA V ĎALŠOM FRAME</span><small>striedavý rozstrel</small></div>`
+      :`<div class="break-status"><span>&nbsp;</span><small>${state.alternateBreak?"striedavý rozstrel":"rozbíja vždy "+escapeScoreText(activePlayers()[state.starter].name)}</small></div>`;
+  }else{
+    const label=breakSport?"PRVÝ ROZSTREL":"ZAČÍNA HRU";
+    const hint=breakSport&&state.alternateBreak&&i===state.starter?' <small style="font-weight:650;letter-spacing:.02em;color:var(--muted)">· potom striedavo</small>':"";
+    starterRow=`<div class="player-starter-select" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.025)">
+      <span style="font-size:.72rem;font-weight:850;letter-spacing:.08em;color:${i===state.starter?'var(--gold)':'var(--muted)'}">${label}${hint}</span>
+      <label class="switch"><input type="checkbox" aria-label="${label} – ${escapeScoreText(p.name)}" data-starting-player="${i}" ${i===state.starter?'checked':''}/><span class="slider"></span></label>
+    </div>`;
+  }
   let bigVal,bigSub="",controls="",stats="";
 
   if(m==="frame"){
@@ -2529,15 +2596,58 @@ function playerCard(p,i,m){
   const bigClass = (m==="darts"&&p.remaining===0)?"big finish":"big";
   card.classList.toggle("event-busy",scoreActionBusySlot===i);
   card.innerHTML=`
-    <div class="head">${playerIdentityMarkup(p)}${starterBadge}</div>
-    <div class="player-starter-select" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.025)">
-      <span style="font-size:.68rem;font-weight:850;letter-spacing:.08em;color:${i===state.starter?'var(--gold)':'var(--muted)'}">ZAČÍNA HRU</span>
-      <label class="switch"><input type="checkbox" data-starting-player="${i}" ${i===state.starter?'checked':''}/><span class="slider"></span></label>
-    </div>
+    <div class="head">${playerIdentityMarkup(p,i)}${starterBadge}</div>
+    ${starterRow}
     <div class="${bigClass}">${bigVal}</div>
     ${bigSub?`<div class="big-sub">${bigSub}</div>`:""}
     ${controls}${stats}${["tabletennis","racket","darts","darts_variant"].includes(m)?"":scoreEventPanel(i)}`;
   return card;
+}
+
+
+/* ── Inline player name: type a guest name, or pick a CSP player (name + profile photo) ── */
+let nameSearchTimer=null,nameSearchSeq=0;
+function openNameEditor(i,btn){
+  const p=activePlayers()[i];if(!p||!btn)return;
+  const box=document.createElement("div");box.className="name-editor";
+  box.innerHTML=`<input type="text" maxlength="40" aria-label="Meno hráča ${i+1}" value="${escapeScoreText(p.name)}"><div class="name-suggest" hidden></div>`;
+  btn.replaceWith(box);
+  const input=box.querySelector("input"),list=box.querySelector(".name-suggest");
+  let done=false;
+  const finish=(choice)=>{
+    if(done)return;done=true;
+    if(choice){p.name=choice.name;p.userId=choice.id;p.avatarUrl=choice.avatar||"";addLog(`Hráč ${i+1}: ${choice.name} (CSP)`);}
+    else{
+      const v=input.value.trim().replace(/\s+/g," ").slice(0,40);
+      if(v&&v!==p.name){p.name=v;p.userId=null;p.avatarUrl="";addLog(`Hráč ${i+1}: ${v}`);}
+    }
+    render();
+  };
+  const cancel=()=>{if(done)return;done=true;render();};
+  input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();finish(null);}else if(e.key==="Escape"){e.preventDefault();cancel();}});
+  input.addEventListener("blur",()=>setTimeout(()=>{if(!box.contains(document.activeElement))finish(null);},150));
+  input.addEventListener("input",()=>{
+    clearTimeout(nameSearchTimer);
+    const q=input.value.trim();
+    if(!currentUserId||q.length<2){list.hidden=true;list.innerHTML="";return;}
+    nameSearchTimer=setTimeout(async()=>{
+      const my=++nameSearchSeq;
+      try{
+        const {data,error}=await cspAuth.client.rpc("search_public_players",{p_query:q,p_limit:5});
+        if(my!==nameSearchSeq||done)return;
+        if(error)throw error;
+        const rows=(data||[]).filter(r=>r.id&&r.id!==currentUserId);
+        if(!rows.length){list.hidden=true;list.innerHTML="";return;}
+        list.innerHTML=rows.map((r,k)=>`<button type="button" data-k="${k}">${r.avatar_url?`<img src="${escapeScoreText(r.avatar_url)}" alt="">`:`<span class="ini">${escapeScoreText(playerInitials(r.full_name||"?"))}</span>`}<span>${escapeScoreText(r.full_name||"Hráč")}</span><small>CSP profil</small></button>`).join("");
+        list.hidden=false;
+        list.querySelectorAll("button").forEach(b=>{
+          b.addEventListener("mousedown",e=>e.preventDefault());
+          b.addEventListener("click",()=>{const r=rows[+b.dataset.k];finish({id:r.id,name:r.full_name||"Hráč",avatar:r.avatar_url||""});});
+        });
+      }catch(err){console.warn("[scoreboard] player search failed:",err);list.hidden=true;}
+    },250);
+  });
+  input.focus();input.select();
 }
 
 function selectStartingPlayer(i){
@@ -2566,6 +2676,7 @@ function wireCardButtons(m){
     submitRunDarts();
   });
   document.querySelectorAll("[data-starting-player]").forEach(b=>b.onchange=()=>selectStartingPlayer(+b.dataset.startingPlayer));
+  document.querySelectorAll("[data-rename-player]").forEach(b=>b.onclick=()=>openNameEditor(+b.dataset.renamePlayer,b));
   document.querySelectorAll("[data-score-event]").forEach(b=>b.onclick=()=>handleScoreEvent(+b.dataset.i,b.dataset.scoreEvent));
   document.querySelectorAll("[data-score-undo]").forEach(b=>b.onclick=undoLastScoreEvent);
 }
