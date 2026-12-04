@@ -180,6 +180,19 @@ document.getElementById('btnLogin').addEventListener('click', async () => {
   }
 });
 
+// Already signed in (session restored from "Zostať prihlásený"): go straight
+// to the right profile instead of showing the login form again.
+// /login/?switch=1 still shows the form, e.g. to sign in with another account.
+(async()=>{
+  if(new URLSearchParams(location.search).get('switch')==='1') return;
+  try{
+    const session=(await cspAuth.getSession())?.data?.session;
+    if(!session) return;
+    document.getElementById('btnLogin').disabled=true;
+    window.location.replace(await resolveDestination(session.user));
+  }catch(err){ console.error('[login] session check failed:',err); }
+})();
+
 function showMsg(text){
   const el = document.getElementById('msg');
   el.textContent = text;

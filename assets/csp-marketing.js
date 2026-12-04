@@ -16,6 +16,23 @@
   const nav=document.querySelector('.nav');
   const toggle=document.querySelector('.nav-toggle');
   if(toggle&&nav){toggle.addEventListener('click',()=>nav.classList.toggle('open'));}
+
+  // Signed-in visitors: the header used to always show "Prihlásiť", so a
+  // signed-in user clicked it and logged in again. Show their profile instead.
+  function showSignedInNav(){
+    if(!nav||!window.cspAuth||typeof window.cspAuth.getSession!=='function') return;
+    window.cspAuth.getSession().then(function(result){
+      var session=result&&result.data&&result.data.session;
+      if(!session) return;
+      nav.querySelectorAll('a[href="/login/"]').forEach(function(link){
+        link.textContent='Môj profil';
+        link.setAttribute('href','/login/?continue=1');
+        link.classList.add('primary');
+      });
+      nav.querySelectorAll('a[href="/registracia/"]').forEach(function(link){ link.style.display='none'; });
+    }).catch(function(){});
+  }
+  showSignedInNav();
   const body=document.body;
   const section=body.dataset.section;
   const slug=body.dataset.slug;
