@@ -1,0 +1,15 @@
+# Interné súbory – nesmú byť verejne dostupné na webe
+/*.sql
+/*.md
+/GH_DEPLOY_README.txt
+/GITHUB-STRUCTURE.txt
+/README.txt
+/README_ROUTING_FIX.txt
+/supabase
+/scripts
+/docs
+/prototypes
+/package.json
+/package-lock.json
+/translation-test.html
+/CLAUDE.md
