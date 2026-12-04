@@ -237,6 +237,14 @@
     }[c]));
   }
 
+  function stationErrorText(error) {
+    const raw = String(error?.message || error || '');
+    if (raw.includes('STATION_HAS_RUNNING_SESSION')) {
+      return 'Na stanici práve beží hra. Najprv ju ukonči v Live prevádzke, potom stanicu odstráň.';
+    }
+    return raw;
+  }
+
   function showNotice(message, error = false) {
     $('notice').innerHTML = message
       ? `<div class="notice${error ? ' error' : ''}">${escapeHtml(message)}</div>`
@@ -725,7 +733,7 @@
           .eq('venue_id', deleteId)
           .eq('club_id', ctx.club.id);
 
-        if (deleteStations.error) return showNotice(deleteStations.error.message, true);
+        if (deleteStations.error) return showNotice(stationErrorText(deleteStations.error), true);
       }
 
       const result = await A.db.from('venues')
@@ -822,7 +830,7 @@
         .eq('id', deleteId)
         .eq('club_id', ctx.club.id);
 
-      if (result.error) return showNotice(result.error.message, true);
+      if (result.error) return showNotice(stationErrorText(result.error), true);
 
       await load();
       showNotice('Stanica bola odstránená z aktívnej prevádzky. Historické dáta zostali zachované.');
