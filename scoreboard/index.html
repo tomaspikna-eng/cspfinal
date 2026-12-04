@@ -1375,6 +1375,21 @@ let tournamentResultSubmitting=false;
    stays null and the page behaves identically to anonymous use. */
 let currentUserId=null;
 let TRAINING_SESSION_ID=URL_PARAMS.get("training_session_id")||"";
+/* Rozohraný tréning musí prežiť obnovenie stránky: skóre sa obnovuje
+   z localStorage, preto si pamätáme aj ID otvoreného záznamu v DB.
+   Bez toho "Ukončiť" vytvoril nový záznam a pôvodný ostal navždy aktívny. */
+const TRAINING_SESSION_STORAGE_KEY="csp_scoreboard_training_session_v1";
+function setTrainingSessionId(id){
+  TRAINING_SESSION_ID=id||"";
+  try{
+    if(TRAINING_SESSION_ID)localStorage.setItem(TRAINING_SESSION_STORAGE_KEY,TRAINING_SESSION_ID);
+    else localStorage.removeItem(TRAINING_SESSION_STORAGE_KEY);
+  }catch(_e){}
+}
+let restoredTrainingSessionId="";
+if(!TRAINING_SESSION_ID&&!URL_PARAMS.get("match_id")&&!URL_PARAMS.get("device_token")){
+  try{restoredTrainingSessionId=localStorage.getItem(TRAINING_SESSION_STORAGE_KEY)||"";}catch(_e){}
+}
 const CLUB_STATION_ID=URL_PARAMS.get("station_id")||"";
 let clubStationTimer=null;
 let clubStationTimerLoaded=false;
@@ -1388,6 +1403,15 @@ let lastScoreEvent=null;
     const { data: { session } } = await cspAuth.withTimeout(cspAuth.getSession(), 8000, 'getSession()');
     currentUserId = session ? session.user.id : null;
     if(currentUserId) loadProfileAvatarIntoPlayer(0,currentUserId);
+    if(restoredTrainingSessionId&&!TRAINING_SESSION_ID){
+      const candidate=restoredTrainingSessionId;restoredTrainingSessionId="";
+      if(!currentUserId){setTrainingSessionId("");}
+      else{
+        const {data:row}=await cspAuth.client.from("training_sessions").select("id,status,owner_id").eq("id",candidate).maybeSingle();
+        if(row&&row.status==="active"&&row.owner_id===currentUserId&&!TRAINING_SESSION_ID)setTrainingSessionId(candidate);
+        else if(!TRAINING_SESSION_ID)setTrainingSessionId("");
+      }
+    }
   } catch(err){
     console.error('[scoreboard] Silent session check failed or timed out (page continues working anonymously):', err);
   }
@@ -1662,7 +1686,7 @@ function invalidateScoreEventUndo(){lastScoreEvent=null;}
 
 function releaseTrainingEventSession(){
   const sessionId=TRAINING_SESSION_ID;
-  TRAINING_SESSION_ID="";
+  setTrainingSessionId("");
   if(!sessionId||MATCH_ID&&MATCH_TOKEN)return;
   cspAuth.client.from("training_sessions")
     .update({status:"archived",archived_at:new Date().toISOString()})
@@ -1706,7 +1730,7 @@ async function ensureTrainingEventSession(){
     station_id:CLUB_STATION_ID||null
   }).select("id").single();
   if(error)throw error;
-  TRAINING_SESSION_ID=data.id;
+  setTrainingSessionId(data.id);
   const participants=activePlayers().map((p,i)=>({training_session_id:TRAINING_SESSION_ID,player_slot:i+1,player_id:i===0?currentUserId:(p.userId&&p.userId!==currentUserId?p.userId:null),display_name:p.name}));
   const {error:participantError}=await cspAuth.client.from("training_session_participants").insert(participants);
   if(participantError)throw participantError;
@@ -1973,7 +1997,7 @@ async function completeCurrentSetBeforeNextSet(){
     });
     if(error)throw error;
     await refreshTrainingSummarySnapshot(sessionId);
-    TRAINING_SESSION_ID="";
+    setTrainingSessionId("");
     return;
   }
 
@@ -2111,7 +2135,7 @@ async function saveTrainingSession(finalScore, winnerName, durationSeconds){
         p_session_id:sessionId,p_final_score:finalScore,p_winner_name:winnerName
       });
       if(error)throw error;
-      TRAINING_SESSION_ID="";
+      setTrainingSessionId("");
       const summary=await refreshTrainingSummarySnapshot(sessionId);
       console.info('[scoreboard] Active training session completed.');
       return {ok:true,id:sessionId,data,summary};
