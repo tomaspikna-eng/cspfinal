@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Obrazovky — CSP Club Manager</title>
+<link rel="stylesheet" href="/clubmanager/assets/styles.css">
+<style>
+.page-head h1{margin:0}.page-head p{margin:6px 0 0;color:#929292;max-width:720px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.card{padding:18px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:#111}
+.card h3{margin:0 0 6px;font-size:16px}.card p{margin:0 0 12px;color:#9a9a9a;font-size:13px;line-height:1.5}
+.link-box{display:flex;gap:8px;align-items:center}.link-box input{flex:1;min-width:0;font-size:12px}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.timing{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.timing label{display:grid;gap:5px;font-size:11px;color:#999}.timing input{width:110px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:14px}
+.photo{position:relative;border-radius:10px;overflow:hidden;background:#0b0b0b;aspect-ratio:16/10;border:1px solid rgba(255,255,255,.08)}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo button{position:absolute;top:6px;right:6px;min-height:32px;padding:0 10px}
+.empty{color:#888;padding:14px 0}
+.howto{margin:0;padding-left:18px;color:#bdbdbd;font-size:13px;line-height:1.7}
+.qr-modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:18px;z-index:3000}.qr-modal.hidden{display:none}
+.qr-card{background:#111;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px;text-align:center;width:min(360px,100%)}
+.qr-code{width:256px;min-height:256px;margin:12px auto;padding:12px;border-radius:12px;background:#fff;display:grid;place-items:center}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+@media(max-width:760px){.sidebar{display:none}.main{margin-left:0!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">C</div><div><div class="brand-name"><span>Connect</span>Sports<span>Pro</span></div><div class="brand-sub">Club Manager</div></div></div>
+  <nav aria-label="Club Manager">
+    <a class="nav-link " href="/clubmanager/dashboard/"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></svg></span>Dashboard</a>
+    <a class="nav-link " href="/clubmanager/reports/"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7M2 20h22"/></svg></span>Prehľad prevádzky</a>
+    <a class="nav-link" href="/clubmanager/personal/"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="7" r="2.5"/><path d="M2 21v-3a6 6 0 0 1 12 0v3M14 14a5 5 0 0 1 8 4v3"/></svg></span>Personál</a>
+    <a class="nav-link " href="/clubmanager/reservations/"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4v3M19 4v3M4 9h16M5 6h14v14H5Z"/><path d="M8 13h3M13 13h3M8 16h3"/></svg></span>Rezervácie</a>
+    <a class="nav-link " href="/clubmanager/venues/"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="m12 3 2 6M21 12l-6 2M12 21l-2-6M3 12l6-2"/></svg></span>Športoviská</a>
+    <a class="nav-link active" href="/clubmanager/obrazovky/"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg></span>Obrazovky</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar"><div><strong id="clubName">Club Manager</strong> · Obrazovky</div><div style="display:flex;gap:8px;align-items:center"><a class="ghost" href="/profil-ul/">← Späť na profil</a><button class="ghost" id="logout">Odhlásiť</button></div></header>
+<section class="content">
+  <div class="page-head">
+    <h1>Obrazovky v klube</h1>
+    <p>Každá obrazovka dostane jeden stály odkaz. Kým sa nehrá, ukazuje fotky klubu. Keď spustíte turnaj, obrazovka sa sama prepne na živé zápasy, poradie na rade a tabuľku. Po turnaji sa vráti k fotkám.</p>
+  </div>
+  <div id="notice"></div>
+
+  <div class="grid2">
+    <article class="card">
+      <h3>Hlavná obrazovka</h3>
+      <p>Pre TV alebo projektor v herni. Počas turnaja ukazuje len turnaj.</p>
+      <div class="link-box"><input id="mainLink" readonly aria-label="Odkaz na hlavnú obrazovku"></div>
+      <div class="row-actions"><button class="primary" data-open="mainLink">Otvoriť</button><button class="ghost" data-copy="mainLink">Kopírovať odkaz</button><button class="ghost" data-qr="mainLink">QR kód</button></div>
+    </article>
+    <article class="card">
+      <h3>Obrazovka pri bare</h3>
+      <p>Počas turnaja strieda turnaj a fotky klubu. Funguje na šírku aj na výšku.</p>
+      <div class="timing">
+        <label>Turnaj (sekundy)<input type="number" id="tvSeconds" min="5" max="300" value="20"></label>
+        <label>Fotky (sekundy)<input type="number" id="photoSeconds" min="5" max="300" value="10"></label>
+      </div>
+      <div class="link-box"><input id="barLink" readonly aria-label="Odkaz na obrazovku pri bare"></div>
+      <div class="row-actions"><button class="primary" data-open="barLink">Otvoriť</button><button class="ghost" data-copy="barLink">Kopírovať odkaz</button><button class="ghost" data-qr="barLink">QR kód</button></div>
+    </article>
+  </div>
+
+  <article class="card" style="margin-top:12px">
+    <h3>Ako obrazovku nastaviť</h3>
+    <ol class="howto">
+      <li>Na TV alebo počítači pri TV otvorte prehliadač a odkaz vyššie (najrýchlejšie naskenovaním QR kódu).</li>
+      <li>Kliknite na „Celá obrazovka“ alebo dvakrát na plochu.</li>
+      <li>Obrazovku nechajte zapnutú. Prepínanie medzi fotkami a turnajom robí sama.</li>
+    </ol>
+    <p style="margin-top:10px">Na obrazovke sa zobrazujú verejné turnaje vášho klubu. Živé skóre sa zobrazí pri zápasoch, ktoré sa hrajú na scoreboarde.</p>
+  </article>
+
+  <article class="card" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+      <div><h3>Fotky na obrazovky</h3><p>JPG, PNG alebo WEBP do 8 MB. Najlepšie vyzerajú fotky na šírku. Fotky sú verejné, môže ich vidieť ktokoľvek s odkazom na obrazovku.</p></div>
+      <label class="primary" style="display:inline-flex;align-items:center;cursor:pointer;padding:0 16px;min-height:42px;border-radius:9px">Nahrať fotky<input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+    </div>
+    <div class="photos" id="photos"></div>
+  </article>
+</section>
+</main>
+</div>
+
+<div class="qr-modal hidden" id="qrModal"><div class="qr-card"><h3 id="qrTitle">QR kód obrazovky</h3><div class="qr-code" id="qrCode"></div><button class="ghost" id="qrClose">Zavrieť</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<script src="/clubmanager/assets/config.js"></script>
+<script src="/clubmanager/assets/app.js"></script>
+<script>
+(()=>{
+'use strict';
+const A=window.CSPClubManager,db=A.db,$=id=>document.getElementById(id);
+let ctx=null,session=null,gallery=null,images=[];
+function msg(text,error){$('notice').innerHTML=text?`<div class="notice${error?' error':''}">${A.esc(text)}</div>`:'';if(text&&!error)setTimeout(()=>$('notice').innerHTML='',3500)}
+function screenUrl(extra){const u=new URL('/displayview/',location.origin);u.searchParams.set('club',ctx.club.id);Object.entries(extra||{}).forEach(([k,v])=>u.searchParams.set(k,v));return u.toString()}
+function renderLinks(){
+  $('mainLink').value=screenUrl();
+  const tv=Math.min(300,Math.max(5,Number($('tvSeconds').value)||20)),ph=Math.min(300,Math.max(5,Number($('photoSeconds').value)||10));
+  $('barLink').value=screenUrl({tv,photo:ph});
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-open],[data-copy],[data-qr]');if(!b)return;
+  const id=b.dataset.open||b.dataset.copy||b.dataset.qr,url=$(id).value;
+  if(b.dataset.open)window.open(url,'_blank','noopener');
+  else if(b.dataset.copy){try{await navigator.clipboard.writeText(url);msg('Odkaz je skopírovaný.')}catch(_){$(id).select();document.execCommand('copy');msg('Odkaz je skopírovaný.')}}
+  else{$('qrCode').innerHTML='';new QRCode($('qrCode'),{text:url,width:232,height:232,correctLevel:QRCode.CorrectLevel.L});$('qrTitle').textContent=id==='barLink'?'QR kód obrazovky pri bare':'QR kód hlavnej obrazovky';$('qrModal').classList.remove('hidden')}
+});
+$('qrClose').onclick=()=>$('qrModal').classList.add('hidden');
+['tvSeconds','photoSeconds'].forEach(id=>$(id).addEventListener('input',renderLinks));
+
+async function loadGallery(){
+  const {data,error}=await db.from('gallery_collections').select('id,visibility,published_at').eq('entity_type','club').eq('entity_id',ctx.club.id).order('created_at').limit(1);
+  if(error)throw error;gallery=data?.[0]||null;
+  if(gallery){
+    const r=await db.from('gallery_images').select('id,storage_path,caption,sort_order,created_at').eq('gallery_id',gallery.id).order('sort_order').order('created_at');
+    if(r.error)throw r.error;images=r.data||[];
+  }else images=[];
+  await renderPhotos();
+}
+async function ensureGallery(){
+  if(gallery)return gallery;
+  const {data,error}=await db.from('gallery_collections').insert({entity_type:'club',entity_id:ctx.club.id,title:'Fotky na obrazovky v klube',visibility:'public',published_at:new Date().toISOString()}).select('id,visibility,published_at').single();
+  if(error)throw error;gallery=data;return gallery;
+}
+async function renderPhotos(){
+  const root=$('photos');
+  if(!images.length){root.innerHTML='<div class="empty">Zatiaľ tu nie sú žiadne fotky. Bez fotiek obrazovka mimo turnaja ukazuje názov klubu.</div>';return}
+  const paths=images.map(i=>i.storage_path);
+  const {data}=await db.storage.from('gallery-images').createSignedUrls(paths,3600);
+  const urls=new Map((data||[]).map(x=>[x.path,x.signedUrl]));
+  root.innerHTML=images.map(i=>`<figure class="photo" style="margin:0"><img alt="${A.esc(i.caption||'Fotka klubu')}" src="${A.esc(urls.get(i.storage_path)||'')}"><button class="ghost" data-del="${A.esc(i.id)}" aria-label="Odstrániť fotku">Odstrániť</button></figure>`).join('');
+}
+$('photos').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  const img=images.find(i=>i.id===b.dataset.del);if(!img||!confirm('Odstrániť túto fotku z obrazoviek?'))return;
+  b.disabled=true;
+  try{
+    const {error}=await db.from('gallery_images').delete().eq('id',img.id);if(error)throw error;
+    await db.storage.from('gallery-images').remove([img.storage_path]);
+    await loadGallery();msg('Fotka je odstránená.');
+  }catch(err){msg(err.message,true);b.disabled=false}
+});
+function safeName(n){return String(n||'foto').normalize('NFKD').replace(/[^\w.-]+/g,'-').replace(/-+/g,'-').slice(-60)}
+$('photoInput').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  try{
+    const g=await ensureGallery();let order=images.length,done=0;
+    for(const f of files){
+      if(!['image/jpeg','image/png','image/webp'].includes(f.type)){msg(`${f.name}: použite JPG, PNG alebo WEBP.`,true);continue}
+      if(f.size>8*1024*1024){msg(`${f.name}: fotka môže mať najviac 8 MB.`,true);continue}
+      const path=`${session.user.id}/${g.id}/${Date.now()}-${safeName(f.name)}`;
+      const up=await db.storage.from('gallery-images').upload(path,f,{contentType:f.type,upsert:false});if(up.error)throw up.error;
+      const ins=await db.from('gallery_images').insert({gallery_id:g.id,storage_path:path,sort_order:order++,mime_type:f.type,size_bytes:f.size,is_published:true});
+      if(ins.error){await db.storage.from('gallery-images').remove([path]);throw ins.error}
+      done++;
+    }
+    await loadGallery();if(done)msg(done===1?'Fotka je nahraná.':`Nahraných fotiek: ${done}.`);
+  }catch(err){msg(err.message,true)}
+});
+$('logout').onclick=()=>A.logout();
+(async()=>{
+  try{
+    ctx=await A.requireAccess();session=await A.session();
+    if(!ctx.club)throw new Error('Najprv si v Club Manageri vytvorte klub.');
+    $('clubName').textContent=ctx.club.name||'Club Manager';
+    renderLinks();await loadGallery();
+  }catch(err){if(!['LOGIN_REQUIRED','PLAN_REQUIRED'].includes(err.message))msg(err.message,true)}
+})();
+})();
+</script>
+</body>
+</html>
