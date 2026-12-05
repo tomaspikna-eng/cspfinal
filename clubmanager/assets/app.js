@@ -7,7 +7,7 @@ const cfg=window.CSP_CM_CONFIG||{
 if(!window.supabase) throw new Error('Supabase client is missing.');
 const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const parts=location.pathname.split('/').filter(Boolean);
-const routeNames=new Set(['login','dashboard','venues','reservations','reports','dochadzka','personal','bar','rezervacnykalendar','scoreboard']);
+const routeNames=new Set(['login','dashboard','venues','reservations','reports','dochadzka','personal','bar','rezervacnykalendar','scoreboard','obrazovky']);
 if(parts.length&&routeNames.has(parts.at(-1)))parts.pop();
 const rootPath='/'+(parts.length?parts.join('/')+'/':'');
 const route=(name='')=>rootPath+String(name).replace(/^\/+/,'');
