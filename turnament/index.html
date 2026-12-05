@@ -260,7 +260,13 @@ input:focus,select:focus{border-color:var(--gold)}
 .st-head{background:var(--bg-2);font-family:var(--mono);font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
 .st-row{border-top:1px solid var(--line-2)}
 .st-row span:nth-child(2){font-weight:600}
-.st-head2,.st-row2{display:grid;grid-template-columns:30px 1fr 32px 32px 60px 44px 44px;gap:6px;padding:9px 12px;align-items:center;font-size:.82rem}
+.st-head2,.st-row2{display:grid;grid-template-columns:30px minmax(130px,1fr) 64px 52px 52px 56px 56px 56px 72px 48px 112px;gap:6px;padding:9px 12px;align-items:center;font-size:.82rem;min-width:790px}
+.standings-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.st-num{text-align:center;font-variant-numeric:tabular-nums}
+.st-head2 .st-num{text-align:center}
+.st-form{display:flex;gap:4px}
+.form-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:.62rem;font-weight:900;background:rgba(38,208,125,.14);color:var(--green)}
+.form-badge.l{background:rgba(227,81,73,.16);color:#ff6b63}
 .st-head2{background:var(--bg-2);font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
 .st-row2{border-top:1px solid var(--line-2)}
 .st-row2 span:nth-child(2){font-weight:600}
@@ -3781,8 +3787,8 @@ function renderMatchList(t){
     // Rovnaká rozhodovacia logika ako v skupinách kombinovaného formátu.
     const standings=rrTable(Array.isArray(t.players)?t.players:[],rr.matches);
     let html=`<div class="branch-label conv" style="margin-top:0">Výsledková tabuľka</div>
-      <div class="standings"><div class="st-head2"><span>#</span><span>Hráč</span><span>V</span><span>P</span><span>Hry</span><span>%</span><span>Body</span></div>`;
-    standings.forEach((s,i)=>html+=`<div class="st-row2"><span class="mono">${i+1}</span><span>${esc(s.name)}</span><span>${s.w}</span><span>${s.l}</span><span class="mono" style="color:var(--muted)">${s.gw}:${s.gl}</span><span class="mono">${s.pct}%</span><span class="mono" style="color:var(--gold)">${s.p}</span></div>`);
+      <div class="standings standings-scroll">${RR_STANDINGS_HEAD}`;
+    standings.forEach((s,i)=>html+=`<div class="st-row2">${rrStandingCells(s,i,esc(s.name))}</div>`);
     html+=`</div>`;
     html+=`<div class="branch-label win" style="margin-top:18px">Zoznam zápasov · hráčov v kole môžeš prehodiť potiahnutím</div>`;
     let lastRound=0;
@@ -3804,11 +3810,11 @@ function renderComboGroupList(t){
     const st=rrTable(g.players,g.matches);
     const adv=Math.min(grp.advance,g.players.length);
     html+=`<div class="group-head-row"><div class="branch-label conv" style="margin-top:0">Skupina ${esc(g.name)} · ${g.players.length} hráčov</div>${renderGroupResourceControl(gi)}</div>`;
-    html+=`<div class="standings"><div class="st-head2"><span>#</span><span>Hráč</span><span>V</span><span>P</span><span>Hry</span><span>%</span><span>Body</span></div>`;
+    html+=`<div class="standings standings-scroll">${RR_STANDINGS_HEAD}`;
     st.forEach((s,i)=>{
       const gp=g.players.find(p=>p.name===s.name&&Number(p.seed||0)===Number(s.seed||0))||g.players.find(p=>p.name===s.name);
       const movable=canMoveGroups&&gp?.id;
-      html+=`<div class="st-row2 ${i<adv?'adv':''}${movable?' group-player-draggable':''}"${movable?groupAssignmentAttrs(gi,gp.id):''}><span class="mono">${i+1}</span><span>${esc(s.name)}${i<adv?' <span class="adv-tag">postup</span>':''}</span><span>${s.w}</span><span>${s.l}</span><span class="mono" style="color:var(--muted)">${s.gw}:${s.gl}</span><span class="mono">${s.pct}%</span><span class="mono" style="color:var(--gold)">${s.p}</span></div>`;
+      html+=`<div class="st-row2 ${i<adv?'adv':''}${movable?' group-player-draggable':''}"${movable?groupAssignmentAttrs(gi,gp.id):''}>${rrStandingCells(s,i,esc(s.name)+(i<adv?' <span class="adv-tag">postup</span>':''))}</div>`;
     });
     html+=`</div>`;
     html+=`<div class="rr-round-label mono" style="margin-top:10px">Zápasy skupiny ${esc(g.name)} · potiahni hráča na iného hráča v rovnakom kole</div>`;
@@ -4148,15 +4154,22 @@ async function maybeAutoCompleteTournament(t){
 }
 
 /* Pomocná: tabuľka skupiny/RR z hráčov + zápasov */
+const RR_STANDINGS_HEAD=`<div class="st-head2"><span>#</span><span>Hráč</span><span class="st-num">Odohrané</span><span class="st-num">Výhry</span><span class="st-num">Prehry</span><span class="st-num">Skóre +</span><span class="st-num">Skóre −</span><span class="st-num">Rozdiel</span><span class="st-num">Úspešnosť</span><span class="st-num">Body</span><span>Forma</span></div>`;
+function rrStandingCells(s,i,nameHtml){
+  const diff=s.diff>0?`+${s.diff}`:String(s.diff);
+  const form=s.form.length?s.form.map(x=>`<span class="form-badge${x==='L'?' l':''}" title="${x==='L'?'Prehra':'Výhra'}">${x}</span>`).join(''):'<span style="color:var(--muted)">–</span>';
+  return `<span class="mono">${i+1}</span><span>${nameHtml}</span><span class="st-num">${s.gp}</span><span class="st-num">${s.w}</span><span class="st-num">${s.l}</span><span class="st-num">${s.gw}</span><span class="st-num">${s.gl}</span><span class="st-num mono">${diff}</span><span class="st-num mono" style="font-weight:800">${s.winPct}%</span><span class="st-num mono" style="color:var(--gold);font-weight:800">${s.p}</span><span class="st-form">${form}</span>`;
+}
+
 function rrTable(players, matches){
   const tab={};
-  players.forEach((p,i)=>tab[p.name]={name:p.name,seed:p.seed||i+1,w:0,l:0,gw:0,gl:0,p:0});
+  players.forEach((p,i)=>tab[p.name]={name:p.name,seed:p.seed||i+1,w:0,l:0,gw:0,gl:0,p:0,form:[]});
   matches.forEach(m=>{ if(m.winner){ const win=m.winner===1?m.p1:m.p2, lose=m.winner===1?m.p2:m.p1;
     const s1=Number(m.s1)||0,s2=Number(m.s2)||0;
     const wgw=m.winner===1?s1:s2,lgw=m.winner===1?s2:s1;
-    if(tab[win.name]){tab[win.name].w++;tab[win.name].p+=2;tab[win.name].gw+=wgw;tab[win.name].gl+=lgw;}
-    if(tab[lose.name]){tab[lose.name].l++;tab[lose.name].gw+=lgw;tab[lose.name].gl+=wgw;} }});
-  const rows=Object.values(tab).map(s=>({...s,pct:(s.gw+s.gl)?Math.round(100*s.gw/(s.gw+s.gl)):0,h2hPoints:0,h2hScoreFor:0,h2hScoreAgainst:0,h2hDiff:0}));
+    if(tab[win.name]){tab[win.name].w++;tab[win.name].p+=2;tab[win.name].gw+=wgw;tab[win.name].gl+=lgw;tab[win.name].form.push('W');}
+    if(tab[lose.name]){tab[lose.name].l++;tab[lose.name].gw+=lgw;tab[lose.name].gl+=wgw;tab[lose.name].form.push('L');} }});
+  const rows=Object.values(tab).map(s=>({...s,gp:s.w+s.l,diff:s.gw-s.gl,winPct:(s.w+s.l)?Math.round(100*s.w/(s.w+s.l)):0,form:s.form.slice(-5),pct:(s.gw+s.gl)?Math.round(100*s.gw/(s.gw+s.gl)):0,h2hPoints:0,h2hScoreFor:0,h2hScoreAgainst:0,h2hDiff:0}));
 
   // Vzájomné zápasy sa rátajú iba medzi hráčmi, ktorí majú rovnaký
   // počet bodov. Pri troj- a viacčlennej rovnosti tak vznikne minitabuľka.
