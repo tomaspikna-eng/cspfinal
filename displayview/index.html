@@ -7,6 +7,7 @@
 <title>CSP ProjektorTV</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
 <script src="/assets/csp-auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
 <link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
 <meta name="robots" content="noindex,nofollow">
 <style>
@@ -58,6 +59,13 @@ button{font:inherit}
 .next:first-of-type{border-top:0}
 .next .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vs{color:var(--muted);font-size:.9rem;margin:0 .4rem}
+.next.qr{grid-template-columns:auto minmax(0,1fr);gap:1rem;padding:.7rem 0}
+.land .next-qr-row{display:grid;grid-template-columns:1fr 1fr;gap:0 1.2rem}.land .next-qr-row .next.qr{border-top:0}
+.qr-box{width:var(--qr,7.5rem);height:var(--qr,7.5rem);background:#fff;border-radius:.5rem;padding:.35rem}
+.qr-box img{width:100%;height:100%;display:block;image-rendering:pixelated}
+.qr-text{min-width:0;display:grid;gap:.35rem}
+.qr-text .who{font-size:1.35rem;font-weight:800}
+.qr-hint{color:var(--muted);font-size:.85rem}
 .pill{font-size:.75rem;font-weight:900;letter-spacing:.08em;padding:.3rem .6rem;border-radius:999px;background:rgba(212,168,67,.14);color:var(--gold);white-space:nowrap;text-transform:uppercase}
 .pill.wait{background:rgba(255,255,255,.06);color:var(--muted)}
 .res{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.6rem;align-items:center;padding:.55rem 0;border-top:1px solid var(--line);font-size:1.1rem}
@@ -129,6 +137,7 @@ button{font:inherit}
 const params=new URLSearchParams(location.search);
 const TOURNAMENT_PARAM=params.get('id')||params.get('t')||params.get('tournament_id')||'';
 const CLUB_PARAM=params.get('club')||'';
+const SCREEN_KEY=/^[0-9a-f-]{36}$/i.test(params.get('key')||'')?params.get('key'):null;
 // Bar screens: ?tv=20&photo=10 alternates 20 s of the tournament with 10 s of photos.
 const TV_SECONDS=Math.max(0,Number(params.get('tv')||0));
 const PHOTO_SECONDS=Math.max(0,Number(params.get('photo')||0));
@@ -214,6 +223,7 @@ function buildModel(){
   const liveKeys=new Set(live.map(r=>pairKey(r.player1_name,r.player2_name)));
   const busy=new Set(live.flatMap(r=>[r.player1_name,r.player2_name]));
   const calledByKey=new Map(called.map(r=>[pairKey(r.player1_name,r.player2_name),r]));
+  const tokenByKey=new Map(rows.filter(r=>r.token&&!LIVE.has(r.status)).map(r=>[pairKey(r.player1_name,r.player2_name),r]));
   const groupStage=all.filter(m=>m.stage==='rr'||m.group);
   const koStage=all.filter(m=>!(m.stage==='rr'||m.group));
   const koStarted=koStage.some(m=>m.p1&&m.p2);
@@ -221,7 +231,7 @@ function buildModel(){
 
   const pending=activePool.filter(m=>m.p1&&m.p2&&!decided(m)&&!liveKeys.has(pairKey(m.p1,m.p2)))
     .sort((a,b)=>(a.round-b.round)||(a.number-b.number))
-    .map(m=>{const c=calledByKey.get(pairKey(m.p1,m.p2));return {...m,called:!!c,table:c?.table_label||'',busy:busy.has(m.p1)||busy.has(m.p2)}})
+    .map(m=>{const c=calledByKey.get(pairKey(m.p1,m.p2));const tk=tokenByKey.get(pairKey(m.p1,m.p2));return {...m,called:!!c,table:c?.table_label||'',busy:busy.has(m.p1)||busy.has(m.p2),matchId:tk?.id||'',token:tk?.token||''}})
     .sort((a,b)=>(b.called-a.called)||(a.busy-b.busy));
 
   const doneRows=rows.filter(r=>r.completed_at&&r.winner_name).sort((a,b)=>new Date(b.completed_at)-new Date(a.completed_at));
@@ -264,9 +274,28 @@ function liveCard(r,raceTo){
     <div class="row"><div class="name ${s2>s1?'lead':''}">${esc(r.player2_name||'—')}</div><div class="score ${s2>s1?'lead':''}">${s2}</div></div>
     <div class="m-bot"><span>${race?`Hrá sa do ${esc(race)}`:''}</span><span data-clock="${esc(r.id)}">${clockText(r)}</span></div></article>`;
 }
-function nextHtml(list,max){
+const qrCache=new Map();
+function qrData(url){
+  if(qrCache.has(url))return qrCache.get(url);
+  if(!window.QRCode)return '';
+  const host=document.createElement('div');
+  new QRCode(host,{text:url,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
+  const canvas=host.querySelector('canvas');const src=canvas?canvas.toDataURL('image/png'):(host.querySelector('img')?.src||'');
+  if(src)qrCache.set(url,src);return src;
+}
+function scoreboardUrl(m){const u=new URL('/scoreboard-te/',location.origin);u.searchParams.set('match_id',m.matchId);u.searchParams.set('match_token',m.token);return u.toString()}
+function nextHtml(list,max,qrCount){
   if(!list.length)return '<div class="quiet">Všetky zápasy sú rozohrané alebo odohrané.</div>';
-  return list.slice(0,max).map(m=>`<div class="next"><span class="pill ${m.called?'':'wait'}">${m.called?esc(m.table||'K stolu'):'Ďalší'}</span><span class="who">${esc(m.p1)} <span class="vs">vs</span> ${esc(m.p2)}</span>${m.called?'<span class="pill">K stolu</span>':'<span></span>'}</div>`).join('');
+  let shownQr=0;const qrItems=[],rest=[];
+  list.slice(0,max).forEach(m=>{
+    const label=m.called?esc(m.table||'K stolu'):'Na rade';
+    if(m.token&&!m.busy&&shownQr<qrCount){
+      const src=qrData(scoreboardUrl(m));
+      if(src){shownQr++;qrItems.push(`<div class="next qr"><div class="qr-box"><img alt="QR kód scoreboardu zápasu ${esc(m.p1)} proti ${esc(m.p2)}" src="${src}"></div><div class="qr-text"><span><span class="pill ${m.called?'':'wait'}">${label}</span></span><span class="who">${esc(m.p1)} <span class="vs">vs</span> ${esc(m.p2)}</span><span class="qr-hint">Naskenuj, potvrďte pripravenosť a hrajte</span></div></div>`);return}
+    }
+    rest.push(`<div class="next"><span class="pill ${m.called?'':'wait'}">${m.called?label:'Ďalší'}</span><span class="who">${esc(m.p1)} <span class="vs">vs</span> ${esc(m.p2)}</span>${m.called?'<span class="pill">K stolu</span>':'<span></span>'}</div>`);
+  });
+  return (qrItems.length?`<div class="next-qr-row">${qrItems.join('')}</div>`:'')+rest.join('');
 }
 function resultsHtml(list,max){
   if(!list.length)return '<div class="quiet">Zatiaľ žiadny odohraný zápas.</div>';
@@ -303,7 +332,8 @@ function renderTournament(){
   const champ=m.champion?`<div class="champ"><small>VÍŤAZ TURNAJA</small><b>${esc(m.champion)}</b></div>`:'';
   setLive(true,t.status==='completed'?'DOHRANÉ':'LIVE');
   const liveSec=t.status==='completed'?'':`<section><div class="sec-h">Práve sa hrá <span>${n} ${n===1?'zápas':n>=2&&n<=4?'zápasy':'zápasov'}</span></div>${liveBlock}</section>`;
-  const nextSec=`<section class="card"><div class="sec-h">Na rade</div>${nextHtml(m.pending,portrait?3:4)}</section>`;
+  const qrN=payload.qr?(portrait?2:(n>4?1:2)):0;
+  const nextSec=`<section class="card"><div class="sec-h">Na rade ${qrN&&m.pending.some(x=>x.token)?'<span>naskenuj QR a hraj</span>':''}</div>${nextHtml(m.pending,portrait?3:4,qrN)}</section>`;
   const resSec=`<section class="card"><div class="sec-h">${t.status==='completed'?'Výsledky':'Posledné výsledky'}</div>${resultsHtml(m.results,t.status==='completed'?(portrait?14:10):3)}</section>`;
   const tabSec=m.table?`<section class="card grow">${tableHtml(m.table,portrait?12:(t.status==='completed'?14:10))}</section>`:'';
   let html;
@@ -312,8 +342,8 @@ function renderTournament(){
     const showTable=m.table&&(rotateIndex%2===0||!m.results.length);
     html=`${champ}${liveSec}${t.status==='completed'?'':nextSec}${showTable||!m.results.length?tabSec:resSec}`;
   }else{
-    const right=t.status==='completed'?(tabSec||resSec):`${nextSec}${tabSec}`;
-    const left=t.status==='completed'?`${champ}${tabSec?resSec:''}`:`${liveSec}${resSec}`;
+    const right=t.status==='completed'?(tabSec||resSec):`${tabSec}${resSec}`;
+    const left=t.status==='completed'?`${champ}${tabSec?resSec:''}`:`${liveSec}${nextSec}`;
     html=`<div class="col">${left}</div><div class="col">${right}</div>`;
   }
   $('main').innerHTML=html;
@@ -347,7 +377,7 @@ async function loadTournament(){
   const card=await client.rpc('get_card_display_payload',{p_tournament_id:tournamentId});
   if(!card.error&&card.data){cardPayload=card.data;payload=null;errors=0;setLive(true);if(!showingPhotos)renderCards();return}
   cardPayload=null;
-  const {data,error}=await client.rpc('get_tournament_tv_payload',{p_tournament_id:tournamentId});
+  const {data,error}=await client.rpc('get_tournament_tv_payload',{p_tournament_id:tournamentId,p_key:SCREEN_KEY});
   if(error)throw error;
   payload=data;errors=0;
   if(!showingPhotos)renderTournament();

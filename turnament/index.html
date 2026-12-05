@@ -2833,6 +2833,7 @@ async function syncComboPhaseTransition(t){
 function persistT(){
   if(!curT || isPublicReadOnly) return Promise.resolve(true);
   normalizeTournamentMatchIdentity(curT);
+  scheduleTvMatchRows();
   return saveBracketState(curT.id, {
     bracket: curT.bracket, dko: curT.dko, rr: curT.rr, grp: curT.grp,
     phase2:curT.phase2, thirdPlaceMatch:curT.thirdPlaceMatch, protectedSeeds:curT.protectedSeeds,
@@ -2842,7 +2843,36 @@ function persistT(){
 }
 
 
-function mainProjectorTVPath(){return `/displayview/?id=${encodeURIComponent(curT?.id||'')}`}
+let tournamentDisplayKey=null;
+async function loadTournamentDisplayKey(){
+  tournamentDisplayKey=null;
+  if(!curT?.id||isPublicReadOnly)return;
+  try{const {data,error}=await cspAuth.client.rpc('get_my_tournament_display_key',{p_tournament_id:curT.id});if(!error&&data)tournamentDisplayKey=data}catch(_e){}
+}
+function mainProjectorTVPath(){return `/displayview/?id=${encodeURIComponent(curT?.id||'')}${tournamentDisplayKey?`&key=${encodeURIComponent(tournamentDisplayKey)}`:''}`}
+/* The TV shows a scoreboard QR for the next matches. A QR needs a real match
+   row (it carries the match token), so create rows for matches that are ready
+   to be played. Runs only for the organizer, in the background. */
+let tvRowsTimer=null,tvRowsBusy=false;
+function scheduleTvMatchRows(){
+  if(!curT||isPublicReadOnly)return;
+  clearTimeout(tvRowsTimer);tvRowsTimer=setTimeout(()=>ensureTvMatchRows().catch(err=>console.warn('[turnament] tv rows:',err)),1500);
+}
+async function ensureTvMatchRows(){
+  if(tvRowsBusy||!curT||isPublicReadOnly)return;
+  if(!['active','in_progress','live'].includes(String(curT.status||'')))return;
+  tvRowsBusy=true;
+  try{
+    let created=0;
+    for(const {m,loc} of tournamentSmartMatchEntries(curT)){
+      if(created>=12)break;
+      if(!m?.p1||!m?.p2||m.winner!=null||m._walkover)continue;
+      if(rowForMatch(m,loc))continue;
+      try{await ensureRealMatch(loc,m);created++;}catch(err){console.warn('[turnament] tv row',loc,err?.message||err)}
+    }
+    if(created)await reloadRealMatches();
+  }finally{tvRowsBusy=false}
+}
 function openMainProjectorTV(){if(curT?.id)window.open(mainProjectorTVPath(),'_blank','noopener')}
 async function copyProjectorLink(link,successText){
   try{await navigator.clipboard.writeText(link);toast(successText)}
@@ -2978,6 +3008,7 @@ async function viewDetail(id){
       console.warn('[turnament] canonical match identity sync:',err);
     }
   }
+  if(!isPublicReadOnly){loadTournamentDisplayKey();scheduleTvMatchRows();}
   if((curT.format==='rr_sko'||curT.format==='rr_dko') && comboAllGroupsDone(curT) && !curT.knockoutPhaseId){
     syncComboPhaseTransition(curT).then(()=>{
       const area=document.getElementById('matchArea');

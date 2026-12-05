@@ -74,7 +74,7 @@
       <li>Kliknite na „Celá obrazovka“ alebo dvakrát na plochu.</li>
       <li>Obrazovku nechajte zapnutú. Prepínanie medzi fotkami a turnajom robí sama.</li>
     </ol>
-    <p style="margin-top:10px">Na obrazovke sa zobrazujú verejné turnaje vášho klubu. Živé skóre sa zobrazí pri zápasoch, ktoré sa hrajú na scoreboarde.</p>
+    <p style="margin-top:10px">Na obrazovke sa zobrazujú verejné turnaje vášho klubu. Pri zápasoch na rade sú QR kódy scoreboardu: hráči ich naskenujú a skóre sa zobrazuje naživo. Odkazy obsahujú tajný kľúč klubu, preto ich nezdieľajte verejne.</p>
   </article>
 
   <article class="card" style="margin-top:12px">
@@ -98,9 +98,9 @@
 (()=>{
 'use strict';
 const A=window.CSPClubManager,db=A.db,$=id=>document.getElementById(id);
-let ctx=null,session=null,gallery=null,images=[];
+let ctx=null,session=null,gallery=null,images=[],screenKey=null;
 function msg(text,error){$('notice').innerHTML=text?`<div class="notice${error?' error':''}">${A.esc(text)}</div>`:'';if(text&&!error)setTimeout(()=>$('notice').innerHTML='',3500)}
-function screenUrl(extra){const u=new URL('/displayview/',location.origin);u.searchParams.set('club',ctx.club.id);Object.entries(extra||{}).forEach(([k,v])=>u.searchParams.set(k,v));return u.toString()}
+function screenUrl(extra){const u=new URL('/displayview/',location.origin);u.searchParams.set('club',ctx.club.id);if(screenKey)u.searchParams.set('key',screenKey);Object.entries(extra||{}).forEach(([k,v])=>u.searchParams.set(k,v));return u.toString()}
 function renderLinks(){
   $('mainLink').value=screenUrl();
   const tv=Math.min(300,Math.max(5,Number($('tvSeconds').value)||20)),ph=Math.min(300,Math.max(5,Number($('photoSeconds').value)||10));
@@ -171,6 +171,7 @@ $('logout').onclick=()=>A.logout();
     ctx=await A.requireAccess();session=await A.session();
     if(!ctx.club)throw new Error('Najprv si v Club Manageri vytvorte klub.');
     $('clubName').textContent=ctx.club.name||'Club Manager';
+    try{const {data}=await db.rpc('get_my_club_screen_key',{p_club_id:ctx.club.id});screenKey=data||null}catch(_e){}
     renderLinks();await loadGallery();
   }catch(err){if(!['LOGIN_REQUIRED','PLAN_REQUIRED'].includes(err.message))msg(err.message,true)}
 })();
