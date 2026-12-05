@@ -288,12 +288,12 @@ function nextHtml(list,max,qrCount){
   if(!list.length)return '<div class="quiet">Všetky zápasy sú rozohrané alebo odohrané.</div>';
   let shownQr=0;const qrItems=[],rest=[];
   list.slice(0,max).forEach(m=>{
-    const label=m.called?esc(m.table||'K stolu'):'Na rade';
+    const label=m.called?(m.table?esc(m.table):'Vyvolaný'):'Na rade';
     if(m.token&&!m.busy&&shownQr<qrCount){
       const src=qrData(scoreboardUrl(m));
       if(src){shownQr++;qrItems.push(`<div class="next qr"><div class="qr-box"><img alt="QR kód scoreboardu zápasu ${esc(m.p1)} proti ${esc(m.p2)}" src="${src}"></div><div class="qr-text"><span><span class="pill ${m.called?'':'wait'}">${label}</span></span><span class="who">${esc(m.p1)} <span class="vs">vs</span> ${esc(m.p2)}</span><span class="qr-hint">Naskenuj, potvrďte pripravenosť a hrajte</span></div></div>`);return}
     }
-    rest.push(`<div class="next"><span class="pill ${m.called?'':'wait'}">${m.called?label:'Ďalší'}</span><span class="who">${esc(m.p1)} <span class="vs">vs</span> ${esc(m.p2)}</span>${m.called?'<span class="pill">K stolu</span>':'<span></span>'}</div>`);
+    rest.push(`<div class="next"><span class="pill ${m.called?'':'wait'}">${m.called?label:(m.busy?'Čaká':'Ďalší')}</span><span class="who">${esc(m.p1)} <span class="vs">vs</span> ${esc(m.p2)}</span>${m.called?'<span class="pill">K stolu</span>':'<span></span>'}</div>`);
   });
   return (qrItems.length?`<div class="next-qr-row">${qrItems.join('')}</div>`:'')+rest.join('');
 }
