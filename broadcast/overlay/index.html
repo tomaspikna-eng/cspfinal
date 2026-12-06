@@ -11,6 +11,9 @@
 :root{--gold:#d4a843;--green:#26d07d;--fg:#fff;--muted:#a8b0b2;--glass:rgba(7,9,10,.94);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent!important;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--fg)}
 body{display:flex;align-items:flex-end;justify-content:center;padding:4.5vh 3vw}
+body.layout-scorebug{align-items:flex-start;justify-content:flex-start}
+body.layout-scorebug #root{justify-content:flex-start}
+body.layout-center{align-items:center;justify-content:center}
 #root{width:100%;display:flex;justify-content:center;transition:.2s opacity,.2s transform}
 #root.loading{opacity:0;transform:translateY(10px)}
 .overlay{position:relative;background:var(--glass);border:1px solid var(--line);box-shadow:0 20px 55px rgba(0,0,0,.42);overflow:hidden}
@@ -70,6 +73,9 @@ async function load(){
     if(r.error)throw r.error;
     const payload=r.data;
     if(!payload){root.innerHTML='';root.classList.remove('loading');return}
+    const cfg=payload?.config||{},layout=['lower-third','scorebug','center'].includes(cfg.layout)?cfg.layout:'lower-third';
+    document.body.classList.remove('layout-lower-third','layout-scorebug','layout-center');
+    document.body.classList.add('layout-'+layout);
     const sig=JSON.stringify(payload);
     if(sig!==lastSig){root.innerHTML=html(payload);lastSig=sig;requestAnimationFrame(()=>root.classList.remove('loading'))}
     failures=0;
