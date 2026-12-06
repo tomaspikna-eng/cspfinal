@@ -52,12 +52,19 @@ body{
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .msg{padding:9px 12px;border-radius:8px;font-size:.78rem;font-weight:600;display:none;text-align:center}
 .msg.err{background:rgba(217,79,79,.1);border:1px solid rgba(217,79,79,.25);color:#ffd0d0;display:block;text-align:left}
+.forgot{align-self:flex-end;margin-top:-10px;background:none;border:0;color:var(--gold);font:700 .74rem var(--font);cursor:pointer;padding:2px 0}
+.forgot:hover{text-decoration:underline}
+.msg.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.28);color:#c9f5d6;display:block;text-align:left}
+.back{background:none;border:0;color:var(--muted2);font:600 .78rem var(--font);cursor:pointer}
+.back:hover{color:var(--text)}
+.hidden{display:none!important}
 .foot{text-align:center;font-size:.78rem;color:var(--muted2);margin-top:20px}
 .foot a{color:var(--gold);text-decoration:none;font-weight:700}
 .foot a:hover{text-decoration:underline}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
-<script src="/assets/csp-auth.js?v=20261012-remember-tabs-1"></script>
+<script src="/assets/csp-auth.js?v=20261206-password-reset-1"></script>
+<script src="/assets/csp-password-toggle.js?v=20261206-1" defer></script>
 <link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
 <meta name="description" content="Connect Sports Pro — šport, turnaje, výsledky a komunita v jednom systéme.">
 <meta name="robots" content="noindex,nofollow">
@@ -70,7 +77,7 @@ body{
     <div class="logo-text"><span class="gold">Connect</span><span class="white">Sports</span> <span class="gold">Pro</span></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="loginCard">
     <div class="hello">
       <h1>Vitaj späť</h1>
       <p>Prihlás sa do svojho profilu</p>
@@ -85,10 +92,22 @@ body{
 
     <div class="field"><label>E-mail</label><input id="email" type="email" placeholder="vas@email.sk" autocomplete="email"/></div>
     <div class="field"><label>Heslo</label><input id="password" type="password" placeholder="••••••••" autocomplete="current-password"/></div>
+    <button class="forgot" id="btnForgot" type="button">Zabudnuté heslo?</button>
     <label class="remember" for="rememberMe"><input id="rememberMe" type="checkbox" checked><span>Zostať prihlásený</span></label>
 
     <div class="msg" id="msg"></div>
     <button class="btn btn-gold" id="btnLogin">Prihlásiť sa →</button>
+  </div>
+
+  <div class="card hidden" id="resetCard">
+    <div class="hello">
+      <h1>Zabudnuté heslo</h1>
+      <p>Pošleme ti e-mail s odkazom na nastavenie nového hesla.</p>
+    </div>
+    <div class="field"><label>E-mail</label><input id="resetEmail" type="email" placeholder="vas@email.sk" autocomplete="email"/></div>
+    <div class="msg" id="resetMsg"></div>
+    <button class="btn btn-gold" id="btnSendReset">Poslať odkaz</button>
+    <button class="back" id="btnBack" type="button">← Späť na prihlásenie</button>
   </div>
 
   <div class="foot">
@@ -192,6 +211,30 @@ document.getElementById('btnLogin').addEventListener('click', async () => {
     window.location.replace(await resolveDestination(session.user));
   }catch(err){ console.error('[login] session check failed:',err); }
 })();
+
+const loginCard=document.getElementById('loginCard');
+const resetCard=document.getElementById('resetCard');
+document.getElementById('btnForgot').addEventListener('click',()=>{
+  document.getElementById('resetEmail').value=document.getElementById('email').value.trim();
+  document.getElementById('resetMsg').className='msg';
+  loginCard.classList.add('hidden'); resetCard.classList.remove('hidden');
+  document.getElementById('resetEmail').focus();
+});
+document.getElementById('btnBack').addEventListener('click',()=>{
+  resetCard.classList.add('hidden'); loginCard.classList.remove('hidden');
+});
+document.getElementById('btnSendReset').addEventListener('click', async () => {
+  const email=document.getElementById('resetEmail').value.trim();
+  const msg=document.getElementById('resetMsg');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent='Zadaj platný e-mail.'; msg.className='msg err'; return; }
+  const btn=document.getElementById('btnSendReset');
+  btn.disabled=true; btn.textContent='Posielam...';
+  const { error } = await cspAuth.sendPasswordReset(email, window.location.origin + '/obnova-hesla/');
+  btn.disabled=false; btn.textContent='Poslať odkaz';
+  if(error){ msg.textContent=cspAuth.friendlyError(error); msg.className='msg err'; return; }
+  msg.textContent='Ak k tomuto e-mailu existuje účet, poslali sme naň odkaz na zmenu hesla. Skontroluj aj priečinok spam.';
+  msg.className='msg ok';
+});
 
 function showMsg(text){
   const el = document.getElementById('msg');

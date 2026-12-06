@@ -49,6 +49,17 @@
     tournament_resources: SAFE_RESOURCE_COLUMNS
   };
 
+  // A password-recovery link may land on the Site URL instead of /obnova-hesla/
+  // when that path is not on the Supabase redirect allow-list. Send it on with
+  // its token before the client consumes the hash.
+  try {
+    var recoveryHash = global.location.hash || '';
+    if (/[#&]type=recovery(&|$)/.test(recoveryHash) && !/^\/obnova-hesla\/?$/.test(global.location.pathname)) {
+      global.location.replace('/obnova-hesla/' + recoveryHash);
+      return;
+    }
+  } catch (_e) {}
+
   if (!global.supabase || typeof global.supabase.createClient !== 'function') {
     console.error('[csp-auth] @supabase/supabase-js was not found on window.supabase — make sure the CDN script tag is included BEFORE csp-auth.js.');
     return;
@@ -207,6 +218,16 @@
     return client.auth.signInWithPassword({ email: email, password: password });
   }
 
+  function sendPasswordReset(email, redirectTo) {
+    return client.auth.resetPasswordForEmail(email, {
+      redirectTo: redirectTo || (global.location.origin + '/obnova-hesla/')
+    });
+  }
+
+  function updatePassword(password) {
+    return client.auth.updateUser({ password: password });
+  }
+
   function signInWithGoogle(redirectTo) {
     return client.auth.signInWithOAuth({
       provider: 'google',
@@ -295,6 +316,8 @@
     signUp: signUp,
     signIn: signIn,
     signInWithGoogle: signInWithGoogle,
+    sendPasswordReset: sendPasswordReset,
+    updatePassword: updatePassword,
     signOut: signOut,
     getSession: getSession,
     setRememberMe: setRememberMe,

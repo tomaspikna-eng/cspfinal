@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Nové heslo – Connect Sports Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#050507;--bg2:#0e0e13;--bg3:#161620;
+  --line:rgba(255,255,255,.08);
+  --text:#eeeef2;--muted:#55556a;--muted2:#80809a;
+  --gold:#d4a843;--gold-bright:#e8b94f;
+  --gold-dim:rgba(212,168,67,.09);--gold-b:rgba(212,168,67,.25);
+  --red:#d94f4f;
+  --font:'Syne',sans-serif;--display:'Bebas Neue',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;
+  display:flex;align-items:center;justify-content:center;padding:24px 16px;
+  background:
+    radial-gradient(circle at 20% 30%,rgba(212,168,67,.04),transparent 40%),
+    radial-gradient(circle at 80% 70%,rgba(74,130,204,.03),transparent 40%),
+    var(--bg);
+}
+.wrap{max-width:380px;width:100%}
+.logo-line{display:flex;align-items:center;gap:8px;justify-content:center;margin-bottom:36px}
+.logo-dot{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--gold),#a8862e);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:1.2rem;color:#1a1000;letter-spacing:.04em}
+.logo-text{font-size:1.15rem;font-weight:800;letter-spacing:-.02em}
+.logo-text .gold{color:var(--gold)}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:32px 28px;display:flex;flex-direction:column;gap:18px}
+.hello{text-align:center}
+.hello h1{font-family:var(--display);font-size:1.9rem;color:var(--gold);letter-spacing:.05em;line-height:1.1;margin-bottom:6px}
+.hello p{font-size:.82rem;color:var(--muted2)}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:var(--text);font-family:var(--font);font-size:.88rem;font-weight:700;cursor:pointer;transition:.15s}
+.google-btn:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18)}
+.google-btn:disabled{opacity:.5;cursor:not-allowed}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.7rem;letter-spacing:.06em}
+.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted2)}
+.field input{background:var(--bg3);border:1px solid var(--line);border-radius:9px;color:var(--text);font-family:var(--font);font-size:.92rem;padding:11px 13px;outline:none;transition:.12s}
+.field input:focus{border-color:var(--gold-b);background:rgba(212,168,67,.03)}
+.remember{display:flex;align-items:center;gap:9px;color:var(--muted2);font-size:.75rem;cursor:pointer;user-select:none}
+.remember input{appearance:none;width:17px;height:17px;flex:0 0 17px;border:1px solid rgba(255,255,255,.2);border-radius:4px;background:var(--bg3);display:grid;place-items:center;cursor:pointer}
+.remember input:checked{background:var(--gold);border-color:var(--gold)}
+.remember input:checked:after{content:'✓';color:#1a1000;font-size:.72rem;font-weight:900;line-height:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:13px 20px;border-radius:10px;font:700 .92rem/1 var(--font);cursor:pointer;border:none;width:100%;transition:.15s}
+.btn-gold{background:var(--gold);color:#1a1000}
+.btn-gold:hover{background:var(--gold-bright)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.msg{padding:9px 12px;border-radius:8px;font-size:.78rem;font-weight:600;display:none;text-align:center}
+.msg.err{background:rgba(217,79,79,.1);border:1px solid rgba(217,79,79,.25);color:#ffd0d0;display:block;text-align:left}
+.forgot{align-self:flex-end;margin-top:-10px;background:none;border:0;color:var(--gold);font:700 .74rem var(--font);cursor:pointer;padding:2px 0}
+.forgot:hover{text-decoration:underline}
+.msg.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.28);color:#c9f5d6;display:block;text-align:left}
+.back{background:none;border:0;color:var(--muted2);font:600 .78rem var(--font);cursor:pointer}
+.back:hover{color:var(--text)}
+.hidden{display:none!important}
+.foot{text-align:center;font-size:.78rem;color:var(--muted2);margin-top:20px}
+.foot a{color:var(--gold);text-decoration:none;font-weight:700}
+.foot a:hover{text-decoration:underline}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
+<script src="/assets/csp-auth.js?v=20261206-password-reset-1"></script>
+<script src="/assets/csp-password-toggle.js?v=20261206-1" defer></script>
+<link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
+<meta name="description" content="Connect Sports Pro — šport, turnaje, výsledky a komunita v jednom systéme.">
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+<div class="wrap">
+  <div class="logo-line">
+    <div class="logo-dot">C</div>
+    <div class="logo-text"><span class="gold">Connect</span><span class="white">Sports</span> <span class="gold">Pro</span></div>
+  </div>
+
+  <div class="card" id="pwCard">
+    <div class="hello">
+      <h1>Nové heslo</h1>
+      <p id="pwIntro">Overujem odkaz z e-mailu...</p>
+    </div>
+    <div id="pwForm" class="hidden" style="display:flex;flex-direction:column;gap:18px">
+      <div class="field"><label>Nové heslo (min. 8 znakov)</label><input id="pw1" type="password" placeholder="••••••••" autocomplete="new-password"/></div>
+      <div class="field"><label>Zopakuj heslo</label><input id="pw2" type="password" placeholder="••••••••" autocomplete="new-password"/></div>
+      <div class="msg" id="pwMsg"></div>
+      <button class="btn btn-gold" id="btnSave">Uložiť heslo</button>
+    </div>
+    <div class="msg" id="linkMsg"></div>
+  </div>
+
+  <div class="foot"><a href="/login/">← Späť na prihlásenie</a></div>
+</div>
+
+<script>
+const form=document.getElementById('pwForm');
+const intro=document.getElementById('pwIntro');
+const linkMsg=document.getElementById('linkMsg');
+let ready=false;
+
+function showForm(){
+  if(ready) return; ready=true;
+  intro.textContent='Zadaj nové heslo k svojmu účtu.';
+  form.classList.remove('hidden');
+  document.getElementById('pw1').focus();
+}
+function showLinkError(text){
+  intro.textContent='';
+  linkMsg.textContent=text;
+  linkMsg.className='msg err';
+}
+
+const hashParams=new URLSearchParams(window.location.hash.slice(1));
+const urlError=hashParams.get('error_description')||new URLSearchParams(window.location.search).get('error_description');
+
+cspAuth.client.auth.onAuthStateChange((event, session)=>{
+  if(event==='PASSWORD_RECOVERY' || (session && (event==='SIGNED_IN' || event==='INITIAL_SESSION'))) showForm();
+});
+
+(async()=>{
+  if(urlError){
+    showLinkError('Odkaz na zmenu hesla je neplatný alebo mu vypršala platnosť. Požiadaj o nový na stránke prihlásenia.');
+    return;
+  }
+  for(let i=0;i<20 && !ready;i++){
+    const session=(await cspAuth.getSession())?.data?.session;
+    if(session){ showForm(); break; }
+    await new Promise(r=>setTimeout(r,250));
+  }
+  if(!ready) showLinkError('Odkaz na zmenu hesla je neplatný alebo mu vypršala platnosť. Požiadaj o nový na stránke prihlásenia.');
+})();
+
+document.getElementById('btnSave').addEventListener('click', async ()=>{
+  const pw1=document.getElementById('pw1').value;
+  const pw2=document.getElementById('pw2').value;
+  const msg=document.getElementById('pwMsg');
+  if(pw1.length<8){ msg.textContent='Heslo musí mať aspoň 8 znakov.'; msg.className='msg err'; return; }
+  if(pw1!==pw2){ msg.textContent='Heslá sa nezhodujú.'; msg.className='msg err'; return; }
+  const btn=document.getElementById('btnSave');
+  btn.disabled=true; btn.textContent='Ukladám...';
+  const { error } = await cspAuth.updatePassword(pw1);
+  btn.disabled=false; btn.textContent='Uložiť heslo';
+  if(error){ msg.textContent=cspAuth.friendlyError(error); msg.className='msg err'; return; }
+  if(window.location.hash) history.replaceState(null,'',window.location.pathname);
+  msg.textContent='Heslo je zmenené. Presmerujem ťa do profilu...';
+  msg.className='msg ok';
+  setTimeout(()=>{ window.location.href='/login/'; },1500);
+});
+</script>
+<script src="/assets/csp-translate.js?v=20261102-i18n-1" defer></script>
+</body>
+</html>
