@@ -24,6 +24,7 @@
 .payment-row{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:12px}.payment-row span{color:var(--muted)}.price-line{margin-top:8px;display:grid;gap:6px}.price-line label{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.05em}.price-line input{font-size:21px;font-weight:850;color:var(--gold2)}
 .gateway{padding:12px;border:1px solid var(--line);border-radius:8px;background:#0d1112;display:flex;justify-content:space-between;gap:12px;align-items:center}.gateway small{display:block;color:var(--muted);margin-top:3px}
 .history{display:grid;gap:8px;margin-top:12px}.history-item{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#0c1011;display:grid;grid-template-columns:1fr auto;gap:10px}.history-item small{color:var(--muted)}
+.profile-link{margin:14px 0;padding:13px;border:1px solid var(--line);border-radius:9px;background:#0c1011}.profile-link h3{margin:0 0 9px;font-size:13px}.profile-search-row{display:flex;gap:8px;align-items:center}.profile-search-row input{flex:1;min-width:0}.profile-results{display:grid;gap:7px;margin-top:9px}.profile-result{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#111718;color:#f2f2f2;text-align:left;cursor:pointer}.profile-result:hover{border-color:rgba(228,187,98,.38)}.profile-result .avatar{width:32px;height:32px;flex-basis:32px}.profile-result b{display:block}.profile-result small{display:block;color:var(--muted);margin-top:2px}.profile-empty{color:var(--muted);font-size:11px;padding:8px 0}.profile-link-actions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
 .notice.ok{color:var(--green);border-color:rgba(88,223,138,.3);background:var(--green-dim)}.notice.err{color:var(--red);border-color:rgba(255,107,114,.3);background:rgba(255,107,114,.08)}
 .bottom-nav{display:none}
 @media(max-width:1100px){.pass-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -118,6 +119,13 @@
     <div class="payment-row"><span>E-mail</span><b id="detailEmail">—</b></div>
     <div class="payment-row"><span>Telefón</span><b id="detailPhone">—</b></div>
     <div class="payment-row"><span>CSP profil</span><b id="detailProfile">Nepriradený</b></div>
+  </div>
+  <div class="profile-link">
+    <h3>Priradiť CSP profil</h3>
+    <div class="profile-search-row"><input id="profileSearch" placeholder="Meno alebo presný e-mail"><button class="ghost" id="profileSearchBtn">Hľadať</button></div>
+    <div id="profileResults" class="profile-results"></div>
+    <div id="profileError"></div>
+    <div class="profile-link-actions"><button class="ghost" id="profileUnlinkBtn" hidden>Odpojiť CSP profil</button></div>
   </div>
   <h3>História permanentiek</h3><div class="history" id="detailHistory"></div>
   <div class="modal-actions"><button class="ghost" id="removeCustomerBtn" style="margin-right:auto;border-color:rgba(255,107,114,.35);color:var(--red)">Odstrániť zákazníka</button><button class="ghost" data-close="detailModal">Zavrieť</button></div>
@@ -242,11 +250,78 @@ function openDetail(id){
   const c=r.customer;
   $('#detailName').textContent=c.full_name;$('#detailMeta').textContent=r.status;
   $('#detailCode').textContent=c.customer_code;$('#detailEmail').textContent=c.email||'—';$('#detailPhone').textContent=c.phone||'—';$('#detailProfile').textContent=c.csp_profile_id?'Pripojený':'Nepriradený';
+  $('#profileSearch').value=c.email||c.full_name||'';
+  $('#profileResults').innerHTML='';
+  setError('#profileError','');
+  $('#profileUnlinkBtn').hidden=!c.csp_profile_id;
   const hist=[...r.passes].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
   $('#detailHistory').innerHTML=hist.length?hist.map(p=>'<div class="history-item"><div><b>'+formatDate(p.valid_from)+' – '+formatDate(p.valid_until)+'</b><small>'+esc(p.payment_status==='paid'?'Uhradené':p.payment_status==='pending'?'Čaká na platbu':p.payment_status==='refunded'?'Refundované':'Neúspešné')+'</small></div><b>'+money(p.amount_cents)+'</b></div>').join(''):'<div class="empty">Bez histórie permanentiek.</div>';
   selectedCustomer=r;
   modal('detailModal',true);
+  if(!c.csp_profile_id&&c.email)searchProfiles();
 }
+function profileRoleLabel(role){
+  return role==='player'?'Hráč':role==='club'?'Klub':role==='organization'?'Organizácia':'CSP profil';
+}
+async function searchProfiles(){
+  if(!selectedCustomer)return;
+  const q=$('#profileSearch').value.trim();
+  if(q.length<2){setError('#profileError','Zadaj aspoň 2 znaky.');$('#profileResults').innerHTML='';return}
+  const btn=$('#profileSearchBtn');btn.disabled=true;const original=btn.textContent;btn.textContent='Hľadám…';
+  setError('#profileError','');
+  try{
+    const {data,error}=await db.rpc('search_club_manager_profiles',{p_query:q,p_limit:10});
+    if(error)throw error;
+    const list=data||[];
+    $('#profileResults').innerHTML=list.length?list.map(p=>
+      '<button type="button" class="profile-result" data-profile-id="'+esc(p.id)+'" data-profile-name="'+esc(p.full_name||'CSP profil')+'">'+
+        '<span class="avatar">'+esc(initials(p.full_name||'CSP'))+'</span>'+
+        '<span><b>'+esc(p.full_name||'CSP profil')+'</b><small>'+esc(profileRoleLabel(p.role))+(p.city?' · '+esc(p.city):'')+'</small></span>'+
+      '</button>'
+    ).join(''):'<div class="profile-empty">Žiadny CSP profil nenájdený.</div>';
+    $('#profileResults').querySelectorAll('[data-profile-id]').forEach(el=>{
+      el.onclick=()=>linkProfile(el.dataset.profileId,el.dataset.profileName);
+    });
+  }catch(e){setError('#profileError',e?.message||'Vyhľadávanie profilu zlyhalo.')}
+  finally{btn.disabled=false;btn.textContent=original}
+}
+async function linkProfile(profileId,profileName){
+  if(!selectedCustomer)return;
+  setError('#profileError','');
+  try{
+    const {error}=await db.from('club_customers')
+      .update({csp_profile_id:profileId,updated_at:new Date().toISOString()})
+      .eq('id',selectedCustomer.customer.id)
+      .eq('club_id',clubId);
+    if(error){
+      if(error.code==='23505')throw new Error('Tento CSP profil je už priradený inému zákazníkovi.');
+      throw error;
+    }
+    selectedCustomer.customer.csp_profile_id=profileId;
+    const local=customers.find(x=>x.id===selectedCustomer.customer.id);if(local)local.csp_profile_id=profileId;
+    $('#detailProfile').textContent='Pripojený: '+profileName;
+    $('#profileUnlinkBtn').hidden=false;
+    $('#profileResults').innerHTML='';
+    render();
+  }catch(e){setError('#profileError',e?.message||'Profil sa nepodarilo priradiť.')}
+}
+async function unlinkProfile(){
+  if(!selectedCustomer?.customer?.csp_profile_id)return;
+  const btn=$('#profileUnlinkBtn');btn.disabled=true;const original=btn.textContent;btn.textContent='Odpájam…';
+  setError('#profileError','');
+  try{
+    const {error}=await db.from('club_customers')
+      .update({csp_profile_id:null,updated_at:new Date().toISOString()})
+      .eq('id',selectedCustomer.customer.id)
+      .eq('club_id',clubId);
+    if(error)throw error;
+    selectedCustomer.customer.csp_profile_id=null;
+    const local=customers.find(x=>x.id===selectedCustomer.customer.id);if(local)local.csp_profile_id=null;
+    $('#detailProfile').textContent='Nepriradený';
+    $('#profileUnlinkBtn').hidden=true;
+    render();
+  }catch(e){setError('#profileError',e?.message||'Profil sa nepodarilo odpojiť.')}
+  finally{btn.disabled=false;btn.textContent=original}
 async function removeCustomer(){
   if(!selectedCustomer)return;
   const c=selectedCustomer.customer;
@@ -272,6 +347,9 @@ window.openRenew=openRenew;window.openDetail=openDetail;
 
 $('#newPassBtn').onclick=()=>{['#newName','#newEmail','#newPhone','#newPrice'].forEach(id=>$(id).value='');setError('#newError','');modal('newModal',true)};
 $('#removeCustomerBtn').onclick=removeCustomer;
+$('#profileSearchBtn').onclick=searchProfiles;
+$('#profileSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchProfiles()}});
+$('#profileUnlinkBtn').onclick=unlinkProfile;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>modal(b.dataset.close,false));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)modal(m.id,false)}));
 $('#search').oninput=render;$('#statusFilter').onchange=render;
