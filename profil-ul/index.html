@@ -179,7 +179,8 @@ body .sidebar .nav .plan-create:hover{background:rgba(88,223,138,.07)}
 
 </style>
 <script src="/assets/csp-notifications.js" defer></script>
-<script src="/assets/csp-ultra-profile.js?v=20261029-booking-2" defer></script>
+<script src="/assets/csp-ultra-profile.js?v=20261206-flags" defer></script>
+<script src="/assets/csp-flags.js?v=20261206-1"></script>
 </head>
 <body>
   <div class="page-state" id="pageState">Načítavam klubový profil…</div>
@@ -310,7 +311,7 @@ body .sidebar .nav .plan-create:hover{background:rgba(88,223,138,.07)}
     <div class="settings-field settings-span"><label>Adresa</label><input id="settingsAddress" placeholder="Ulica a číslo"></div>
     <div class="settings-field"><label>PSČ</label><input id="settingsPostalCode"></div>
     <div class="settings-field"><label>Mesto</label><input id="settingsCity"></div>
-    <div class="settings-field settings-span"><label>Krajina</label><input id="settingsCountry" placeholder="Slovensko"></div>
+    <div class="settings-field settings-span"><label>Krajina</label><select id="settingsCountry"></select><script>CSPFlags.fillSelect(document.getElementById("settingsCountry"))</script></div>
   </div>
   <h3 class="settings-section-title">Otváracie hodiny</h3>
   <div class="opening-hours-grid"><div class="opening-row"><label>Po</label><input id="settingsMon" placeholder="18:00-01:00 alebo zatvorené"></div><div class="opening-row"><label>Ut</label><input id="settingsTue" placeholder="18:00-01:00 alebo zatvorené"></div><div class="opening-row"><label>St</label><input id="settingsWed" placeholder="18:00-01:00 alebo zatvorené"></div><div class="opening-row"><label>Št</label><input id="settingsThu" placeholder="18:00-01:00 alebo zatvorené"></div><div class="opening-row"><label>Pi</label><input id="settingsFri" placeholder="18:00-01:00 alebo zatvorené"></div><div class="opening-row"><label>So</label><input id="settingsSat" placeholder="18:00-01:00 alebo zatvorené"></div><div class="opening-row"><label>Ne</label><input id="settingsSun" placeholder="18:00-01:00 alebo zatvorené"></div></div>

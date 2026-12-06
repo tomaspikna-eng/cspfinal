@@ -74,6 +74,7 @@ button{cursor:pointer}
 <link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
 <meta name="description" content="Connect Sports Pro — šport, turnaje, výsledky a komunita v jednom systéme.">
 <meta name="robots" content="noindex,nofollow">
+<script src="/assets/csp-flags.js?v=20261206-1"></script>
 </head>
 <body>
 <div id="loading" class="state"><div><div class="spinner"></div><div>Načítavam profil…</div></div></div>
@@ -141,7 +142,7 @@ button{cursor:pointer}
         </div>
         <div class="field">
           <label for="countryCode">Štát</label>
-          <input id="countryCode" maxlength="2" autocomplete="country" placeholder="SK">
+          <select id="countryCode" autocomplete="country" class=""></select><script>CSPFlags.fillSelect(document.getElementById("countryCode"))</script>
         </div>
       </div>
       <div class="field">

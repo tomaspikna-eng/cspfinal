@@ -65,7 +65,8 @@ function renderIdentity(){
   $('memberSince').textContent=fmtDate(club?.created_at||profile?.created_at);
   $('profileQuote').textContent=profile?.bio ? '„'+profile.bio+'“' : '';
   const location=[club?.address_line1,club?.postal_code,club?.city,club?.country].filter(Boolean).join(', ');
-  $('profileLocationLine').textContent=club?.city||club?.country||'Klubový účet';
+  $('profileLocationLine').textContent=[club?.city,club?.country&&window.CSPFlags?CSPFlags.name(club.country):club?.country].filter(Boolean).join(', ')||'Klubový účet';
+  { const f=window.CSPFlags&&CSPFlags.img(club?.country,{h:13}); if(f)$('profileLocationLine').prepend(f); }
   $('profileLocation').textContent=location||'Adresa nie je nastavená';
   if(profile?.avatar_url){
     $('profileAvatar').src=profile.avatar_url;
@@ -602,7 +603,7 @@ $('settingsSave')?.addEventListener('click',async()=>{
       address_line1:$('settingsAddress').value.trim()||null,
       postal_code:$('settingsPostalCode').value.trim()||null,
       city:$('settingsCity').value.trim()||null,
-      country:$('settingsCountry').value.trim()||null,
+      country:(window.CSPFlags?CSPFlags.name($('settingsCountry').value):$('settingsCountry').value.trim())||null,
       opening_hours
     };
     const {data:updated,error:clubError}=await auth.client.from('clubs').update(clubPatch).eq('id',club.id).select('id,name,created_at,address_line1,postal_code,city,country,opening_hours').single();

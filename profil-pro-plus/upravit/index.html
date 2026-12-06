@@ -17,6 +17,7 @@
   <script src="/assets/csp-auth.js?v=20260917-pro-plus-1" defer></script>
   <script src="/assets/csp-pro-plus-edit.js?v=20260917-2" defer></script>
   <script src="/assets/csp-avatar-crop.js?v=20260923-avatar-upload-1" defer></script>
+<script src="/assets/csp-flags.js?v=20261206-1"></script>
 </head>
 <body>
   <div class="page-state" id="pageState"><span class="spinner"></span>Načítavam profil…</div>
@@ -81,10 +82,10 @@
           <h2>Mesto a štát</h2>
           <div class="split">
             <label class="field"><span>Mesto</span><input id="city" maxlength="100" autocomplete="address-level2" placeholder="Prievidza"></label>
-            <label class="field"><span>Štát</span><input id="countryCode" maxlength="2" autocomplete="country" placeholder="SK"></label>
+            <label class="field"><span>Štát</span><select id="countryCode" autocomplete="country" class=""></select><script>CSPFlags.fillSelect(document.getElementById("countryCode"))</script></label>
           </div>
           <label class="field"><span>Klub</span><input id="clubName" maxlength="120" placeholder="Názov klubu"></label>
-          <p class="help">Štát zadaj dvojpísmenovým kódom, napríklad SK, CZ, DE alebo PL.</p>
+          <p class="help">Štát vyber zo zoznamu. Vlajka sa zobrazí pri tvojom mene.</p>
         </section>
 
         <section class="panel">
