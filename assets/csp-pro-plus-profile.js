@@ -89,8 +89,13 @@
     ensureAccountMenu();
 
     text("profileName",name);text("accountName",name);text("profileInitials",short);text("accountAvatar",short);
-    const flag=countryFlag(profile.country_code),place=[profile.city,countryName(profile.country_code)].filter(Boolean).join(", ");
-    text("profileLocationLine",[flag,place||"Mesto a štát nie sú nastavené"].filter(Boolean).join(" "));
+    const place=[profile.city,countryName(profile.country_code)].filter(Boolean).join(", ");
+    const locNode=$("profileLocationLine");
+    if(locNode){
+      locNode.textContent=place||"Mesto a štát nie sú nastavené";
+      const flagImg=window.CSPFlags&&CSPFlags.img(profile.country_code,{h:13});
+      if(flagImg)locNode.prepend(flagImg);
+    }
     text("memberSince",profile.created_at?`Člen od ${dateLabel(profile.created_at)}`:"Člen CSP");
     text("profileQuote",profile.bio?`„${profile.bio}“`:"„Lepší šport. Lepšie ja.“");
     text("profileLocation",[primary.sport,primary.discipline].filter(Boolean).join(" · ")||"Connect Sports Pro");
