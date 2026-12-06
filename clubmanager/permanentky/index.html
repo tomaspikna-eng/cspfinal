@@ -93,8 +93,9 @@
     <label>Telefón<input id="newPhone" autocomplete="tel"></label>
     <label class="full">Cena mesačnej permanentky (€)<input id="newPrice" type="number" min="1" step="0.01" inputmode="decimal"></label>
   </div>
+  <div class="gateway" style="margin-top:14px"><div><b>Online platba</b><small>Karta / Apple Pay / Google Pay</small></div><span class="status pending">Platobná brána</span></div>
   <div id="newError"></div>
-  <div class="modal-actions"><button class="ghost" data-close="newModal">Zrušiť</button><button class="primary" id="createAndPay">Vytvoriť a pokračovať k platbe</button></div>
+  <div class="modal-actions"><button class="ghost" data-close="newModal">Zrušiť</button><button class="primary" id="createAndPay">Vytvoriť permanentku</button></div>
 </div></div>
 
 <div class="modal hidden" id="renewModal"><div class="modal-card">
@@ -107,7 +108,7 @@
   </div>
   <div class="gateway"><div><b>Online platba</b><small>Karta / Apple Pay / Google Pay</small></div><span class="status pending">Platobná brána</span></div>
   <div id="renewError"></div>
-  <div class="modal-actions"><button class="ghost" data-close="renewModal">Zrušiť</button><button class="primary" id="renewPay">Pokračovať k platbe</button></div>
+  <div class="modal-actions"><button class="ghost" data-close="renewModal">Zrušiť</button><button class="primary" id="renewPay">Predĺžiť o mesiac</button></div>
 </div></div>
 
 <div class="modal hidden" id="detailModal"><div class="modal-card">
@@ -206,13 +207,23 @@ function render(){
     '</tr>'
   }).join(''):'<tr><td colspan="8" class="empty">Zatiaľ bez permanentkárov.</td></tr>';
 }
-async function checkout(customerId,amountCents,button){
-  button.disabled=true;const original=button.textContent;button.textContent='Otváram platbu…';
-  const {data,error}=await db.functions.invoke('club-pass-checkout',{body:{action:'checkout',customerId,amountCents}});
-  button.disabled=false;button.textContent=original;
-  if(error||!data?.url)throw new Error(data?.error||error?.message||'Platobnú bránu sa nepodarilo otvoriť.');
-  location.href=data.url;
+async function savePaidPass(customerId,amountCents,latestUntil=null){
+  const range=nextRange(latestUntil);
+  const {error}=await db.from('club_monthly_passes').insert({
+    club_id:clubId,
+    customer_id:customerId,
+    valid_from:dateKey(range.from),
+    valid_until:dateKey(range.until),
+    amount_cents:amountCents,
+    currency:'EUR',
+    payment_provider:'manual',
+    payment_status:'paid',
+    paid_at:new Date().toISOString()
+  });
+  if(error)throw error;
+  return range;
 }
+
 function priceToCents(value){const n=Number(String(value||'').replace(',','.'));return Number.isFinite(n)?Math.round(n*100):0}
 
 function openRenew(id){
@@ -245,16 +256,29 @@ $('#renewPay').onclick=async()=>{
   if(!selectedCustomer)return;
   const cents=priceToCents($('#renewPrice').value);if(cents<100)return setError('#renewError','Zadaj platnú cenu permanentky.');
   setError('#renewError','');
-  try{await checkout(selectedCustomer.customer.id,cents,$('#renewPay'))}catch(e){setError('#renewError',e.message)}
+  const btn=$('#renewPay');btn.disabled=true;const original=btn.textContent;btn.textContent='Ukladám…';
+  try{
+    await savePaidPass(selectedCustomer.customer.id,cents,selectedCustomer.latestPaid?.valid_until||null);
+    modal('renewModal',false);
+    showNotice('Permanentka bola predĺžená o mesiac.','ok');
+    await loadData();
+  }catch(e){setError('#renewError',e.message)}
+  finally{btn.disabled=false;btn.textContent=original}
 };
 $('#createAndPay').onclick=async()=>{
   const name=$('#newName').value.trim(),email=$('#newEmail').value.trim(),phone=$('#newPhone').value.trim(),cents=priceToCents($('#newPrice').value);
   if(!name)return setError('#newError','Zadaj meno zákazníka.');
   if(cents<100)return setError('#newError','Zadaj platnú cenu permanentky.');
-  setError('#newError','');const btn=$('#createAndPay');btn.disabled=true;btn.textContent='Vytváram zákazníka…';
-  const {data,error}=await db.from('club_customers').insert({club_id:clubId,full_name:name,email:email||null,phone:phone||null}).select().single();
-  if(error){btn.disabled=false;btn.textContent='Vytvoriť a pokračovať k platbe';return setError('#newError',error.message)}
-  try{btn.textContent='Otváram platbu…';await checkout(data.id,cents,btn)}catch(e){btn.disabled=false;btn.textContent='Vytvoriť a pokračovať k platbe';setError('#newError',e.message);await loadData()}
+  setError('#newError','');const btn=$('#createAndPay');btn.disabled=true;const original=btn.textContent;btn.textContent='Vytváram…';
+  try{
+    const {data,error}=await db.from('club_customers').insert({club_id:clubId,full_name:name,email:email||null,phone:phone||null}).select().single();
+    if(error)throw error;
+    await savePaidPass(data.id,cents,null);
+    modal('newModal',false);
+    showNotice('Permanentka bola vytvorená.','ok');
+    await loadData();
+  }catch(e){setError('#newError',e.message)}
+  finally{btn.disabled=false;btn.textContent=original}
 };
 
 (async()=>{
@@ -262,9 +286,6 @@ $('#createAndPay').onclick=async()=>{
     access=await cm.requireAccess();if(!access?.club){showNotice('Najprv nastav klub v Club Manageri.','err');return}
     clubId=access.club.id;$('#clubName').textContent=access.club.name||'Club Manager';
     $('#logout').onclick=()=>cm.logout();$('#logoutMobile').onclick=e=>{e.preventDefault();cm.logout()};
-    const qs=new URLSearchParams(location.search);
-    if(qs.get('stripe')==='success')showNotice('Platba bola odoslaná na spracovanie. Po potvrdení platby sa permanentka automaticky aktivuje.','ok');
-    if(qs.get('stripe')==='cancelled')showNotice('Platba bola zrušená. Permanentka nebola aktivovaná.','err');
     await loadData();
   }catch(e){if(!['LOGIN_REQUIRED','PLAN_REQUIRED'].includes(e?.message))showNotice(e?.message||'Permanentky sa nepodarilo načítať.','err')}
 })();
