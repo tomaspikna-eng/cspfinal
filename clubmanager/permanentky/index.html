@@ -8,6 +8,7 @@
 <style>
 .pass-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:18px}
 .pass-head .page-head{margin:0}.pass-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pass-settings{display:flex;align-items:end;justify-content:space-between;gap:14px;padding:14px 16px;margin-bottom:16px}.pass-settings-copy b{display:block;font-size:13px}.pass-settings-copy span{display:block;color:var(--muted);font-size:11px;margin-top:3px}.pass-settings-control{display:flex;gap:8px;align-items:end}.pass-settings-control label{display:grid;gap:5px;font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.pass-settings-control input{width:120px}
 .table-wrap{overflow:auto}.pass-table{min-width:1020px}
 .person{display:flex;align-items:center;gap:10px}.avatar{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:#171d1e;border:1px solid var(--line);color:var(--gold);font-weight:850;flex:0 0 36px}
 .person-name{font-weight:750}.meta{font-size:10px;color:var(--muted);margin-top:3px}.customer-id{font:700 11px var(--mono);color:#c9cdce}
@@ -28,7 +29,7 @@
 .notice.ok{color:var(--green);border-color:rgba(88,223,138,.3);background:var(--green-dim)}.notice.err{color:var(--red);border-color:rgba(255,107,114,.3);background:rgba(255,107,114,.08)}
 .bottom-nav{display:none}
 @media(max-width:1100px){.pass-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:900px){.pass-head{flex-direction:column}.pass-head .primary{width:100%}.bottom-nav{position:fixed;display:grid;grid-template-columns:repeat(5,1fr);left:0;right:0;bottom:0;background:#0b0f10;border-top:1px solid var(--line);z-index:1000}.bottom-nav a{padding:11px 5px;text-align:center;font-size:11px;text-decoration:none}.content{padding-bottom:85px}}
+@media(max-width:900px){.pass-head{flex-direction:column}.pass-head .primary{width:100%}.pass-settings{align-items:stretch;flex-direction:column}.pass-settings-control{align-items:end}.bottom-nav{position:fixed;display:grid;grid-template-columns:repeat(5,1fr);left:0;right:0;bottom:0;background:#0b0f10;border-top:1px solid var(--line);z-index:1000}.bottom-nav a{padding:11px 5px;text-align:center;font-size:11px;text-decoration:none}.content{padding-bottom:85px}}
 @media(max-width:560px){.pass-stats,.modal-grid{grid-template-columns:1fr}.modal-grid label.full{grid-column:auto}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
@@ -57,6 +58,13 @@
       <button class="primary" id="newPassBtn">+ Nová permanentka</button>
     </div>
     <div id="notice"></div>
+    <div class="panel pass-settings">
+      <div class="pass-settings-copy"><b>Cena mesačnej permanentky</b><span>Táto cena sa použije pri každej novej permanentke aj predĺžení.</span></div>
+      <div class="pass-settings-control">
+        <label>Cena (€)<input id="passPrice" type="number" min="1" step="0.01" inputmode="decimal"></label>
+        <button class="primary" id="savePassPrice">Uložiť cenu</button>
+      </div>
+    </div>
     <div class="stats pass-stats">
       <div class="stat"><b id="statActive">0</b><span>Aktívne permanentky</span></div>
       <div class="stat"><b id="statSoon">0</b><span>Končia do 7 dní</span></div>
@@ -92,8 +100,8 @@
     <label class="full">Meno a priezvisko<input id="newName" autocomplete="name"></label>
     <label>E-mail<input id="newEmail" type="email" autocomplete="email"></label>
     <label>Telefón<input id="newPhone" autocomplete="tel"></label>
-    <label class="full">Cena mesačnej permanentky (€)<input id="newPrice" type="number" min="1" step="0.01" inputmode="decimal"></label>
   </div>
+  <div class="payment-card"><div class="payment-row"><span>Cena mesačnej permanentky</span><b id="newPriceDisplay">—</b></div></div>
   <div class="gateway" style="margin-top:14px"><div><b>Online platba</b><small>Karta / Apple Pay / Google Pay</small></div><span class="status pending">Platobná brána</span></div>
   <div id="newError"></div>
   <div class="modal-actions"><button class="ghost" data-close="newModal">Zrušiť</button><button class="primary" id="createAndPay">Vytvoriť permanentku</button></div>
@@ -105,7 +113,7 @@
     <div class="payment-row"><span>Customer ID</span><b id="renewCode">—</b></div>
     <div class="payment-row"><span>Aktuálna platnosť do</span><b id="renewOldDate">—</b></div>
     <div class="payment-row"><span>Nová platnosť</span><b id="renewNewRange">—</b></div>
-    <div class="price-line"><label>Cena (€)</label><input id="renewPrice" type="number" min="1" step="0.01" inputmode="decimal"></div>
+    <div class="payment-row"><span>Cena</span><b id="renewPriceDisplay">—</b></div>
   </div>
   <div class="gateway"><div><b>Online platba</b><small>Karta / Apple Pay / Google Pay</small></div><span class="status pending">Platobná brána</span></div>
   <div id="renewError"></div>
@@ -134,7 +142,7 @@
 <script>
 const cm=window.CSPClubManager;
 const db=cm.db;
-let access=null,clubId=null,customers=[],passes=[],visits=[],rows=[],selectedCustomer=null;
+let access=null,clubId=null,customers=[],passes=[],visits=[],rows=[],selectedCustomer=null,monthlyPassPriceCents=5000;
 
 const $=s=>document.querySelector(s);
 const esc=cm.esc;
@@ -163,6 +171,29 @@ function showNotice(text,type=''){const el=$('#notice');el.innerHTML=text?'<div 
 function modal(id,show){$('#'+id).classList.toggle('hidden',!show)}
 function setError(id,text){const el=$(id);el.innerHTML=text?'<div class="notice err" style="margin-top:12px">'+esc(text)+'</div>':''}
 
+async function loadClubPassPrice(){
+  const {data,error}=await db.from('clubs').select('monthly_pass_price_cents').eq('id',clubId).single();
+  if(error)throw error;
+  monthlyPassPriceCents=Number(data?.monthly_pass_price_cents||5000);
+  $('#passPrice').value=(monthlyPassPriceCents/100).toFixed(2);
+}
+async function saveClubPassPrice(){
+  const cents=priceToCents($('#passPrice').value);
+  if(cents<100)return showNotice('Zadaj platnú cenu permanentky.','err');
+  const btn=$('#savePassPrice');btn.disabled=true;const original=btn.textContent;btn.textContent='Ukladám…';
+  try{
+    const {data,error}=await db.from('clubs')
+      .update({monthly_pass_price_cents:cents,updated_at:new Date().toISOString()})
+      .eq('id',clubId)
+      .select('monthly_pass_price_cents')
+      .single();
+    if(error)throw error;
+    monthlyPassPriceCents=Number(data.monthly_pass_price_cents);
+    $('#passPrice').value=(monthlyPassPriceCents/100).toFixed(2);
+    showNotice('Cena mesačnej permanentky bola uložená.','ok');
+  }catch(e){showNotice(e?.message||'Cenu permanentky sa nepodarilo uložiť.','err')}
+  finally{btn.disabled=false;btn.textContent=original}
+}
 async function loadData(){
   showNotice('');
   const [cr,pr,vr]=await Promise.all([
@@ -215,14 +246,14 @@ function render(){
     '</tr>'
   }).join(''):'<tr><td colspan="8" class="empty">Zatiaľ bez permanentkárov.</td></tr>';
 }
-async function savePaidPass(customerId,amountCents,latestUntil=null){
+async function savePaidPass(customerId,latestUntil=null){
   const range=nextRange(latestUntil);
   const {error}=await db.from('club_monthly_passes').insert({
     club_id:clubId,
     customer_id:customerId,
     valid_from:dateKey(range.from),
     valid_until:dateKey(range.until),
-    amount_cents:amountCents,
+    amount_cents:monthlyPassPriceCents,
     currency:'EUR',
     payment_provider:'manual',
     payment_status:'paid',
@@ -242,7 +273,7 @@ function openRenew(id){
   $('#renewCode').textContent=r.customer.customer_code;
   $('#renewOldDate').textContent=r.latestPaid?formatDate(r.latestPaid.valid_until):'—';
   $('#renewNewRange').textContent=formatDate(range.from)+' – '+formatDate(range.until);
-  $('#renewPrice').value=r.latestPaid?(Number(r.latestPaid.amount_cents)/100).toFixed(2):'';
+  $('#renewPriceDisplay').textContent=money(monthlyPassPriceCents);
   setError('#renewError','');modal('renewModal',true);
 }
 function openDetail(id){
@@ -346,7 +377,8 @@ async function removeCustomer(){
 }
 window.openRenew=openRenew;window.openDetail=openDetail;
 
-$('#newPassBtn').onclick=()=>{['#newName','#newEmail','#newPhone','#newPrice'].forEach(id=>$(id).value='');setError('#newError','');modal('newModal',true)};
+$('#newPassBtn').onclick=()=>{['#newName','#newEmail','#newPhone'].forEach(id=>$(id).value='');$('#newPriceDisplay').textContent=money(monthlyPassPriceCents);setError('#newError','');modal('newModal',true)};
+$('#savePassPrice').onclick=saveClubPassPrice;
 $('#removeCustomerBtn').onclick=removeCustomer;
 $('#profileSearchBtn').onclick=searchProfiles;
 $('#profileSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchProfiles()}});
@@ -356,11 +388,10 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 $('#search').oninput=render;$('#statusFilter').onchange=render;
 $('#renewPay').onclick=async()=>{
   if(!selectedCustomer)return;
-  const cents=priceToCents($('#renewPrice').value);if(cents<100)return setError('#renewError','Zadaj platnú cenu permanentky.');
   setError('#renewError','');
   const btn=$('#renewPay');btn.disabled=true;const original=btn.textContent;btn.textContent='Ukladám…';
   try{
-    await savePaidPass(selectedCustomer.customer.id,cents,selectedCustomer.latestPaid?.valid_until||null);
+    await savePaidPass(selectedCustomer.customer.id,selectedCustomer.latestPaid?.valid_until||null);
     modal('renewModal',false);
     showNotice('Permanentka bola predĺžená o mesiac.','ok');
     await loadData();
@@ -368,14 +399,13 @@ $('#renewPay').onclick=async()=>{
   finally{btn.disabled=false;btn.textContent=original}
 };
 $('#createAndPay').onclick=async()=>{
-  const name=$('#newName').value.trim(),email=$('#newEmail').value.trim(),phone=$('#newPhone').value.trim(),cents=priceToCents($('#newPrice').value);
+  const name=$('#newName').value.trim(),email=$('#newEmail').value.trim(),phone=$('#newPhone').value.trim();
   if(!name)return setError('#newError','Zadaj meno zákazníka.');
-  if(cents<100)return setError('#newError','Zadaj platnú cenu permanentky.');
   setError('#newError','');const btn=$('#createAndPay');btn.disabled=true;const original=btn.textContent;btn.textContent='Vytváram…';
   try{
     const {data,error}=await db.from('club_customers').insert({club_id:clubId,full_name:name,email:email||null,phone:phone||null}).select().single();
     if(error)throw error;
-    await savePaidPass(data.id,cents,null);
+    await savePaidPass(data.id,null);
     modal('newModal',false);
     showNotice('Permanentka bola vytvorená.','ok');
     await loadData();
@@ -388,6 +418,7 @@ $('#createAndPay').onclick=async()=>{
     access=await cm.requireAccess();if(!access?.club){showNotice('Najprv nastav klub v Club Manageri.','err');return}
     clubId=access.club.id;$('#clubName').textContent=access.club.name||'Club Manager';
     $('#logout').onclick=()=>cm.logout();$('#logoutMobile').onclick=e=>{e.preventDefault();cm.logout()};
+    await loadClubPassPrice();
     await loadData();
   }catch(e){if(!['LOGIN_REQUIRED','PLAN_REQUIRED'].includes(e?.message))showNotice(e?.message||'Permanentky sa nepodarilo načítať.','err')}
 })();
