@@ -4565,7 +4565,17 @@ async function stopLiveMatch(loc){
   }
   try{
     const elapsed=liveMatchElapsed(row),now=new Date().toISOString();
-    const {error}=await cspAuth.client.from('matches').update({status:'ready',match_clock_elapsed_seconds:elapsed,match_clock_started_at:null,match_clock_paused_at:null,match_clock_stopped_at:now})
+    const {error}=await cspAuth.client.from('matches').update({
+      status:'ready',
+      started_at:null,
+      player1_ready_at:null,
+      player2_ready_at:null,
+      match_call_status:'called',
+      match_clock_elapsed_seconds:elapsed,
+      match_clock_started_at:null,
+      match_clock_paused_at:null,
+      match_clock_stopped_at:now
+    })
       .eq('id',row.id).in('status',['live','in_progress']).is('winner_id',null).is('completed_at',null);
     if(error)throw error;await refreshRealMatch(loc);
   }catch(err){console.error('[turnament] stop match:',err);toast('Zápas sa nepodarilo zastaviť.',true);}
