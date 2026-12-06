@@ -55,7 +55,7 @@
     <section class="panel">
       <h2>Náhľad</h2><div class="panel-sub">Orientačný vzhľad. Grafický výstup pre OBS má transparentné pozadie.</div>
       <div class="preview layout-lower-third" id="previewStage">
-        <div class="lower-third" id="previewCard"><div class="lt-top"></div><div class="lt-event" id="previewEvent">CONNECT SPORTS PRO · NAŽIVO</div><div class="lt-main"><div class="lt-side"><div class="lt-name" id="previewHome">DOMÁCI</div><div class="lt-sub" id="previewHomeSub">HRÁČ / TÍM</div></div><div class="lt-score" id="previewScore">0 : 0</div><div class="lt-side away"><div class="lt-name" id="previewAway">HOSTIA</div><div class="lt-sub" id="previewAwaySub">HRÁČ / TÍM</div></div></div></div>
+        <div class="lower-third" id="previewCard"><div class="lt-top"></div><div class="lt-event" id="previewEvent">CONNECT SPORTS PRO · NAŽIVO</div><div class="lt-main"><div class="lt-side"><div class="lt-name" id="previewHome">DOMÁCI</div><div class="lt-sub" id="previewHomeSub">HRÁČ / TÍM</div></div><div class="lt-score" id="previewScore">0 – 0</div><div class="lt-side away"><div class="lt-name" id="previewAway">HOSTIA</div><div class="lt-sub" id="previewAwaySub">HRÁČ / TÍM</div></div></div></div>
       </div>
       <h2 style="margin-top:22px">Moje streamy</h2>
       <div class="outputs" id="outputs"><div class="empty">Načítavam streamy…</div></div>
@@ -202,7 +202,7 @@ async function loadMatches(){
     rows=rows.map(x=>({...x,player1_name:map.get(x.player1_id)||'—',player2_name:map.get(x.player2_id)||'—'}));
   }
   $('matchSelect').dataset.rows=JSON.stringify(rows);
-  $('matchSelect').innerHTML='<option value="">Vyber zápas</option>'+rows.map(m=>'<option value="'+m.id+'">'+esc(formatMatch(m))+' · '+Number(m.score1||0)+':'+Number(m.score2||0)+'</option>').join('');
+  $('matchSelect').innerHTML='<option value="">Vyber zápas</option>'+rows.map(m=>'<option value="'+m.id+'">'+esc(formatMatch(m))+' · '+Number(m.score1||0)+' – '+Number(m.score2||0)+'</option>').join('');
   renderPreview();
 }
 async function loadMeetings(){
@@ -215,18 +215,18 @@ async function loadMeetings(){
   const tr=tids.length?await cspAuth.client.from('teams').select('id,name,short_name').in('id',tids):{data:[]};
   const teams=new Map((tr.data||[]).map(x=>[x.id,x])),cm=new Map(comps.map(x=>[x.id,x]));
   meetings=(mr.data||[]).map(m=>({...m,competition:cm.get(m.competition_id),home:teams.get(m.home_team_id),away:teams.get(m.away_team_id)}));
-  $('meetingSelect').innerHTML='<option value="">Vyber tímové stretnutie</option>'+meetings.map(m=>'<option value="'+m.id+'">'+esc(m.competition?.name||'Tímová súťaž')+' · '+esc(m.home?.name||'Domáci')+' '+m.home_score+':'+m.away_score+' '+esc(m.away?.name||'Hostia')+'</option>').join('');
+  $('meetingSelect').innerHTML='<option value="">Vyber tímové stretnutie</option>'+meetings.map(m=>'<option value="'+m.id+'">'+esc(m.competition?.name||'Tímová súťaž')+' · '+esc(m.home?.name||'Domáci')+' '+m.home_score+' – '+m.away_score+' '+esc(m.away?.name||'Hostia')+'</option>').join('');
 }
 function selectedMatch(){try{return JSON.parse($('matchSelect').dataset.rows||'[]').find(x=>x.id===$('matchSelect').value)}catch{return null}}
 function renderPreview(){
-  let home='DOMÁCI',away='HOSTIA',score='0 : 0',event='CONNECT SPORTS PRO · NAŽIVO',hs='HRÁČ / TÍM',as='HRÁČ / TÍM';
+  let home='DOMÁCI',away='HOSTIA',score='0 – 0',event='CONNECT SPORTS PRO · NAŽIVO',hs='HRÁČ / TÍM',as='HRÁČ / TÍM';
   if(type==='tournament_match'){
     const t=tournaments.find(x=>x.id===$('tournamentSelect').value),m=selectedMatch();
     if(t&&$('showCompetition').checked)event=t.name;
-    if(m){home=m.player1_name||m.player1?.name||'HRÁČ 1';away=m.player2_name||m.player2?.name||'HRÁČ 2';score=Number(m.score1||0)+' : '+Number(m.score2||0);hs=as=[t?.discipline,m.race_to?'Do '+m.race_to:null].filter(Boolean).join(' · ')||'ZÁPAS'}
+    if(m){home=m.player1_name||m.player1?.name||'HRÁČ 1';away=m.player2_name||m.player2?.name||'HRÁČ 2';score=Number(m.score1||0)+' – '+Number(m.score2||0);hs=as=[t?.discipline,m.race_to?'Do '+m.race_to:null].filter(Boolean).join(' · ')||'ZÁPAS'}
   }else{
     const m=meetings.find(x=>x.id===$('meetingSelect').value);
-    if(m){home=m.home?.short_name||m.home?.name||'DOMÁCI';away=m.away?.short_name||m.away?.name||'HOSTIA';score=m.home_score+' : '+m.away_score;if($('showCompetition').checked)event=m.competition?.name||'TÍMOVÁ SÚŤAŽ';hs=m.home?.name||'DOMÁCI';as=m.away?.name||'HOSTIA'}
+    if(m){home=m.home?.short_name||m.home?.name||'DOMÁCI';away=m.away?.short_name||m.away?.name||'HOSTIA';score=m.home_score+' – '+m.away_score;if($('showCompetition').checked)event=m.competition?.name||'TÍMOVÁ SÚŤAŽ';hs=m.home?.name||'DOMÁCI';as=m.away?.name||'HOSTIA'}
   }
   $('previewEvent').textContent=event;$('previewHome').textContent=home;$('previewAway').textContent=away;$('previewScore').textContent=score;$('previewHomeSub').textContent=hs;$('previewAwaySub').textContent=as;
   const layout=['lower-third','scorebug','center'].includes($('layoutSelect').value)?$('layoutSelect').value:'lower-third';
