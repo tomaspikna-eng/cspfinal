@@ -56,7 +56,7 @@ function html(payload){
     home=m.home_short||m.home_team||'HOME';away=m.away_short||m.away_team||'AWAY';hs=Number(m.home_score||0);as=Number(m.away_score||0);
     homeMeta=cfg.show_meta===false?'':(m.home_team||'');awayMeta=cfg.show_meta===false?'':(m.away_team||'');
     if(g){
-      duel='<div class="duel"><div><div class="duel-name">'+esc(g.home_name||'—')+'</div></div><div><div class="duel-score">'+Number(g.home_score||0)+' : '+Number(g.away_score||0)+'</div><div class="duel-meta">'+esc(cfg.show_meta===false?'':teamGameMeta(g))+'</div></div><div class="away"><div class="duel-name">'+esc(g.away_name||'—')+'</div></div></div>';
+      duel='<div class="duel"><div><div class="duel-name">'+esc(g.home_name||'—')+'</div></div><div><div class="duel-score">'+Number(g.home_score||0)+' – '+Number(g.away_score||0)+'</div><div class="duel-meta">'+esc(cfg.show_meta===false?'':teamGameMeta(g))+'</div></div><div class="away"><div class="duel-name">'+esc(g.away_name||'—')+'</div></div></div>';
     }
   }else{
     const c=payload.competition||{},m=payload.match||{};
@@ -64,7 +64,7 @@ function html(payload){
     live=statusLive(m.status);home=m.home_name||'PLAYER 1';away=m.away_name||'PLAYER 2';hs=Number(m.home_score||0);as=Number(m.away_score||0);
     const meta=cfg.show_meta===false?'':matchMeta(c,m);homeMeta=meta;awayMeta=meta;
   }
-  return '<section class="overlay '+layout+'"><div class="accent"></div><div class="event"><span>'+esc(event)+'</span><span class="live '+(live?'':'hidden')+'"><i></i>LIVE</span></div><div class="scoreline"><div class="side"><div class="name">'+esc(home)+'</div><div class="meta">'+esc(homeMeta)+'</div></div><div class="score">'+hs+' : '+as+'</div><div class="side away"><div class="name">'+esc(away)+'</div><div class="meta">'+esc(awayMeta)+'</div></div></div>'+duel+'</section>';
+  return '<section class="overlay '+layout+'"><div class="accent"></div><div class="event"><span>'+esc(event)+'</span><span class="live '+(live?'':'hidden')+'"><i></i>LIVE</span></div><div class="scoreline"><div class="side"><div class="name">'+esc(home)+'</div><div class="meta">'+esc(homeMeta)+'</div></div><div class="score">'+hs+' – '+as+'</div><div class="side away"><div class="name">'+esc(away)+'</div><div class="meta">'+esc(awayMeta)+'</div></div></div>'+duel+'</section>';
 }
 async function load(){
   if(!token){root.innerHTML='';return}
