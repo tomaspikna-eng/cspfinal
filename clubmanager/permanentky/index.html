@@ -322,6 +322,7 @@ async function unlinkProfile(){
     render();
   }catch(e){setError('#profileError',e?.message||'Profil sa nepodarilo odpojiť.')}
   finally{btn.disabled=false;btn.textContent=original}
+}
 async function removeCustomer(){
   if(!selectedCustomer)return;
   const c=selectedCustomer.customer;
