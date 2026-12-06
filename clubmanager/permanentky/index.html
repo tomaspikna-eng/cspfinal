@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Permanentky — CSP Club Manager</title>
+<link rel="stylesheet" href="/clubmanager/assets/styles.css">
+<style>
+.pass-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:18px}
+.pass-head .page-head{margin:0}.pass-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.table-wrap{overflow:auto}.pass-table{min-width:1020px}
+.person{display:flex;align-items:center;gap:10px}.avatar{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:#171d1e;border:1px solid var(--line);color:var(--gold);font-weight:850;flex:0 0 36px}
+.person-name{font-weight:750}.meta{font-size:10px;color:var(--muted);margin-top:3px}.customer-id{font:700 11px var(--mono);color:#c9cdce}
+.status{display:inline-flex;align-items:center;padding:5px 8px;border-radius:999px;border:1px solid var(--line);font-size:10px;font-weight:800;white-space:nowrap}
+.status.active{color:var(--green);border-color:rgba(88,223,138,.30);background:var(--green-dim)}
+.status.soon{color:var(--gold2);border-color:rgba(228,187,98,.32);background:var(--gold-dim)}
+.status.expired{color:var(--red);border-color:rgba(255,107,114,.28);background:rgba(255,107,114,.08)}
+.status.pending{color:#8cb5ff;border-color:rgba(92,143,246,.3);background:rgba(92,143,246,.08)}
+.status.none{color:var(--muted2)}
+.row-actions{display:flex;gap:7px;flex-wrap:wrap;margin:0}.row-actions .primary,.row-actions .ghost{padding:8px 10px;font-size:11px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:18px;z-index:3000}.modal.hidden{display:none}.modal-card{width:min(540px,100%);max-height:92vh;overflow:auto;padding:20px}.modal-card h2{margin:0 0 4px}.modal-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.modal-grid label{display:grid;gap:6px;color:#d9dcdd;font-size:11px;font-weight:700}.modal-grid label.full{grid-column:1/-1}.modal-grid input{width:100%}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.payment-card{padding:14px;border:1px solid rgba(228,187,98,.28);border-radius:9px;background:var(--gold-dim);margin:14px 0}
+.payment-row{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:12px}.payment-row span{color:var(--muted)}.price-line{margin-top:8px;display:grid;gap:6px}.price-line label{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.05em}.price-line input{font-size:21px;font-weight:850;color:var(--gold2)}
+.gateway{padding:12px;border:1px solid var(--line);border-radius:8px;background:#0d1112;display:flex;justify-content:space-between;gap:12px;align-items:center}.gateway small{display:block;color:var(--muted);margin-top:3px}
+.history{display:grid;gap:8px;margin-top:12px}.history-item{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#0c1011;display:grid;grid-template-columns:1fr auto;gap:10px}.history-item small{color:var(--muted)}
+.notice.ok{color:var(--green);border-color:rgba(88,223,138,.3);background:var(--green-dim)}.notice.err{color:var(--red);border-color:rgba(255,107,114,.3);background:rgba(255,107,114,.08)}
+.bottom-nav{display:none}
+@media(max-width:1100px){.pass-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.pass-head{flex-direction:column}.pass-head .primary{width:100%}.bottom-nav{position:fixed;display:grid;grid-template-columns:repeat(5,1fr);left:0;right:0;bottom:0;background:#0b0f10;border-top:1px solid var(--line);z-index:1000}.bottom-nav a{padding:11px 5px;text-align:center;font-size:11px;text-decoration:none}.content{padding-bottom:85px}}
+@media(max-width:560px){.pass-stats,.modal-grid{grid-template-columns:1fr}.modal-grid label.full{grid-column:auto}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
+<script src="/clubmanager/assets/config.js"></script>
+<script src="/clubmanager/assets/app.js"></script>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">C</div><div><div class="brand-name"><span>Connect</span>Sports<span>Pro</span></div><div class="brand-sub">Club Manager</div></div></div>
+  <nav aria-label="Club Manager">
+    <a class="nav-link" href="/clubmanager/dashboard/"><span class="nav-icon">▦</span>Dashboard</a>
+    <a class="nav-link" href="/clubmanager/reports/"><span class="nav-icon">▥</span>Prehľad prevádzky</a>
+    <a class="nav-link active" href="/clubmanager/permanentky/"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 14h4"/></svg></span>Permanentky</a>
+    <a class="nav-link" href="/clubmanager/personal/"><span class="nav-icon">♟</span>Personál</a>
+    <a class="nav-link" href="/clubmanager/reservations/"><span class="nav-icon">▣</span>Rezervácie</a>
+    <a class="nav-link" href="/clubmanager/venues/"><span class="nav-icon">◎</span>Športoviská</a>
+    <a class="nav-link" href="/clubmanager/obrazovky/"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg></span>Obrazovky</a>
+  </nav>
+</aside>
+<main class="main">
+  <header class="topbar"><div><strong id="clubName">Club Manager</strong> · Permanentky</div><div style="display:flex;gap:8px;align-items:center"><a class="ghost" href="/profil-ul/">← Späť na profil</a><button class="ghost" id="logout">Odhlásiť</button></div></header>
+  <section class="content">
+    <div class="pass-head">
+      <div class="page-head"><h1>Permanentky</h1><p>Mesačné permanentky zákazníkov klubu.</p></div>
+      <button class="primary" id="newPassBtn">+ Nová permanentka</button>
+    </div>
+    <div id="notice"></div>
+    <div class="stats pass-stats">
+      <div class="stat"><b id="statActive">0</b><span>Aktívne permanentky</span></div>
+      <div class="stat"><b id="statSoon">0</b><span>Končia do 7 dní</span></div>
+      <div class="stat"><b id="statExpired">0</b><span>Expirované</span></div>
+      <div class="stat"><b id="statRevenue">0,00 €</b><span>Tržby tento mesiac</span></div>
+    </div>
+    <div class="toolbar">
+      <input id="search" placeholder="Hľadať podľa mena alebo Customer ID…">
+      <select id="statusFilter">
+        <option value="all">Všetky stavy</option>
+        <option value="Aktívna">Aktívna</option>
+        <option value="Končí čoskoro">Končí čoskoro</option>
+        <option value="Expirovaná">Expirovaná</option>
+        <option value="Čaká na platbu">Čaká na platbu</option>
+        <option value="Bez permanentky">Bez permanentky</option>
+      </select>
+    </div>
+    <div class="panel table-wrap">
+      <table class="table pass-table">
+        <thead><tr><th>Zákazník</th><th>Customer ID</th><th>Platnosť</th><th>Stav</th><th>Návštevy</th><th>Posledná návšteva</th><th>Platba</th><th></th></tr></thead>
+        <tbody id="customerRows"><tr><td colspan="8" class="empty">Načítavam…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</div>
+
+<nav class="bottom-nav"><a href="/clubmanager/dashboard/">Dashboard</a><a href="/clubmanager/reports/">Prehľad</a><a href="/clubmanager/permanentky/" style="color:var(--gold)">Permanentky</a><a href="/clubmanager/reservations/">Rezervácie</a><a href="#" id="logoutMobile">Odhlásiť</a></nav>
+
+<div class="modal hidden" id="newModal"><div class="modal-card">
+  <h2>Nová permanentka</h2><div class="modal-sub">Zákazník dostane vlastné Customer ID. CSP profil nie je potrebný.</div>
+  <div class="modal-grid">
+    <label class="full">Meno a priezvisko<input id="newName" autocomplete="name"></label>
+    <label>E-mail<input id="newEmail" type="email" autocomplete="email"></label>
+    <label>Telefón<input id="newPhone" autocomplete="tel"></label>
+    <label class="full">Cena mesačnej permanentky (€)<input id="newPrice" type="number" min="1" step="0.01" inputmode="decimal"></label>
+  </div>
+  <div id="newError"></div>
+  <div class="modal-actions"><button class="ghost" data-close="newModal">Zrušiť</button><button class="primary" id="createAndPay">Vytvoriť a pokračovať k platbe</button></div>
+</div></div>
+
+<div class="modal hidden" id="renewModal"><div class="modal-card">
+  <h2 id="renewTitle">Predĺžiť o mesiac</h2><div class="modal-sub" id="renewCustomer"></div>
+  <div class="payment-card">
+    <div class="payment-row"><span>Customer ID</span><b id="renewCode">—</b></div>
+    <div class="payment-row"><span>Aktuálna platnosť do</span><b id="renewOldDate">—</b></div>
+    <div class="payment-row"><span>Nová platnosť</span><b id="renewNewRange">—</b></div>
+    <div class="price-line"><label>Cena (€)</label><input id="renewPrice" type="number" min="1" step="0.01" inputmode="decimal"></div>
+  </div>
+  <div class="gateway"><div><b>Online platba</b><small>Karta / Apple Pay / Google Pay</small></div><span class="status pending">Platobná brána</span></div>
+  <div id="renewError"></div>
+  <div class="modal-actions"><button class="ghost" data-close="renewModal">Zrušiť</button><button class="primary" id="renewPay">Pokračovať k platbe</button></div>
+</div></div>
+
+<div class="modal hidden" id="detailModal"><div class="modal-card">
+  <h2 id="detailName">Zákazník</h2><div class="modal-sub" id="detailMeta"></div>
+  <div class="payment-card">
+    <div class="payment-row"><span>Customer ID</span><b id="detailCode">—</b></div>
+    <div class="payment-row"><span>E-mail</span><b id="detailEmail">—</b></div>
+    <div class="payment-row"><span>Telefón</span><b id="detailPhone">—</b></div>
+    <div class="payment-row"><span>CSP profil</span><b id="detailProfile">Nepriradený</b></div>
+  </div>
+  <h3>História permanentiek</h3><div class="history" id="detailHistory"></div>
+  <div class="modal-actions"><button class="ghost" data-close="detailModal">Zavrieť</button></div>
+</div></div>
+
+<script>
+const cm=window.CSPClubManager;
+const db=cm.db;
+let access=null,clubId=null,customers=[],passes=[],visits=[],rows=[],selectedCustomer=null;
+
+const $=s=>document.querySelector(s);
+const esc=cm.esc;
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const dateKey=d=>d.toISOString().slice(0,10);
+function parseDate(v){if(!v)return null;const [y,m,d]=String(v).split('-').map(Number);return new Date(y,m-1,d)}
+function formatDate(v){const d=typeof v==='string'?parseDate(v):v;if(!d||Number.isNaN(d.getTime()))return '—';return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
+function money(cents){return (Number(cents||0)/100).toLocaleString('sk-SK',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
+function initials(name){return String(name||'?').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase()}
+function addCalendarMonth(d){const y=d.getFullYear(),m=d.getMonth(),day=d.getDate();const max=new Date(y,m+2,0).getDate();return new Date(y,m+1,Math.min(day,max))}
+function nextRange(latestUntil){
+  const now=today();let start=new Date(now);
+  if(latestUntil){const last=parseDate(latestUntil);if(last&&last>=now)start=new Date(last.getFullYear(),last.getMonth(),last.getDate()+1)}
+  const next=addCalendarMonth(start);const end=new Date(next.getFullYear(),next.getMonth(),next.getDate()-1);
+  return {from:start,until:end}
+}
+function statusFor(latestPaid,pending){
+  if(!latestPaid)return pending?'Čaká na platbu':'Bez permanentky';
+  const end=parseDate(latestPaid.valid_until),now=today();
+  if(end<now)return 'Expirovaná';
+  const seven=new Date(now);seven.setDate(seven.getDate()+7);
+  return end<=seven?'Končí čoskoro':'Aktívna';
+}
+function statusClass(v){return v==='Aktívna'?'active':v==='Končí čoskoro'?'soon':v==='Expirovaná'?'expired':v==='Čaká na platbu'?'pending':'none'}
+function showNotice(text,type=''){const el=$('#notice');el.innerHTML=text?'<div class="notice '+type+'">'+esc(text)+'</div>':''}
+function modal(id,show){$('#'+id).classList.toggle('hidden',!show)}
+function setError(id,text){const el=$(id);el.innerHTML=text?'<div class="notice err" style="margin-top:12px">'+esc(text)+'</div>':''}
+
+async function loadData(){
+  showNotice('');
+  const [cr,pr,vr]=await Promise.all([
+    db.from('club_customers').select('*').eq('club_id',clubId).order('full_name'),
+    db.from('club_monthly_passes').select('*').eq('club_id',clubId).order('created_at',{ascending:false}),
+    db.from('club_customer_visits').select('customer_id,checked_in_at').eq('club_id',clubId).order('checked_in_at',{ascending:false})
+  ]);
+  if(cr.error||pr.error||vr.error){showNotice((cr.error||pr.error||vr.error).message,'err');return}
+  customers=cr.data||[];passes=pr.data||[];visits=vr.data||[];
+  buildRows();render();
+}
+function buildRows(){
+  const passMap=new Map(),visitMap=new Map();
+  passes.forEach(p=>{if(!passMap.has(p.customer_id))passMap.set(p.customer_id,[]);passMap.get(p.customer_id).push(p)});
+  visits.forEach(v=>{const x=visitMap.get(v.customer_id)||{count:0,last:null};x.count++;if(!x.last)x.last=v.checked_in_at;visitMap.set(v.customer_id,x)});
+  rows=customers.map(c=>{
+    const ps=passMap.get(c.id)||[];
+    const paid=ps.filter(p=>p.payment_status==='paid').sort((a,b)=>String(b.valid_until).localeCompare(String(a.valid_until)));
+    const pending=ps.find(p=>p.payment_status==='pending')||null;
+    const latestPaid=paid[0]||null;
+    const visit=visitMap.get(c.id)||{count:0,last:null};
+    return {customer:c,passes:ps,latestPaid,pending,status:statusFor(latestPaid,pending),visit}
+  });
+  const active=rows.filter(r=>r.status==='Aktívna'||r.status==='Končí čoskoro').length;
+  const soon=rows.filter(r=>r.status==='Končí čoskoro').length;
+  const expired=rows.filter(r=>r.status==='Expirovaná').length;
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  const revenue=passes.filter(p=>p.payment_status==='paid'&&p.paid_at&&(()=>{const d=new Date(p.paid_at);return d.getFullYear()===y&&d.getMonth()===m})()).reduce((s,p)=>s+Number(p.amount_cents||0),0);
+  $('#statActive').textContent=active;$('#statSoon').textContent=soon;$('#statExpired').textContent=expired;$('#statRevenue').textContent=money(revenue);
+}
+function filteredRows(){
+  const q=$('#search').value.trim().toLowerCase(),st=$('#statusFilter').value;
+  return rows.filter(r=>(!q||r.customer.full_name.toLowerCase().includes(q)||r.customer.customer_code.toLowerCase().includes(q))&&(st==='all'||r.status===st));
+}
+function render(){
+  const list=filteredRows();
+  $('#customerRows').innerHTML=list.length?list.map(r=>{
+    const c=r.customer,p=r.latestPaid;
+    const payment=r.pending?'Čaká':p?'Uhradené':'—';
+    const paymentClass=r.pending?'pending':p?'active':'none';
+    return '<tr>'+
+      '<td><div class="person"><div class="avatar">'+esc(initials(c.full_name))+'</div><div><div class="person-name">'+esc(c.full_name)+'</div><div class="meta">'+(c.csp_profile_id?'CSP profil pripojený':'bez CSP profilu')+'</div></div></div></td>'+
+      '<td><span class="customer-id">'+esc(c.customer_code)+'</span></td>'+
+      '<td>'+(p?'<b>'+formatDate(p.valid_from)+'</b><div class="meta">do '+formatDate(p.valid_until)+'</div>':'—')+'</td>'+
+      '<td><span class="status '+statusClass(r.status)+'">'+esc(r.status)+'</span></td>'+
+      '<td><b>'+r.visit.count+'</b></td>'+
+      '<td>'+(r.visit.last?new Date(r.visit.last).toLocaleDateString('sk-SK'):'—')+'</td>'+
+      '<td><span class="status '+paymentClass+'">'+payment+'</span></td>'+
+      '<td><div class="row-actions"><button class="primary" onclick="openRenew(\''+c.id+'\')">'+(p?'Predĺžiť o mesiac':'Aktivovať')+'</button><button class="ghost" onclick="openDetail(\''+c.id+'\')">Detail</button></div></td>'+
+    '</tr>'
+  }).join(''):'<tr><td colspan="8" class="empty">Zatiaľ bez permanentkárov.</td></tr>';
+}
+async function checkout(customerId,amountCents,button){
+  button.disabled=true;const original=button.textContent;button.textContent='Otváram platbu…';
+  const {data,error}=await db.functions.invoke('club-pass-checkout',{body:{action:'checkout',customerId,amountCents}});
+  button.disabled=false;button.textContent=original;
+  if(error||!data?.url)throw new Error(data?.error||error?.message||'Platobnú bránu sa nepodarilo otvoriť.');
+  location.href=data.url;
+}
+function priceToCents(value){const n=Number(String(value||'').replace(',','.'));return Number.isFinite(n)?Math.round(n*100):0}
+
+function openRenew(id){
+  const r=rows.find(x=>x.customer.id===id);if(!r)return;
+  selectedCustomer=r;const range=nextRange(r.latestPaid?.valid_until||null);
+  $('#renewTitle').textContent=r.latestPaid?'Predĺžiť o mesiac':'Aktivovať permanentku';
+  $('#renewCustomer').textContent=r.customer.full_name;
+  $('#renewCode').textContent=r.customer.customer_code;
+  $('#renewOldDate').textContent=r.latestPaid?formatDate(r.latestPaid.valid_until):'—';
+  $('#renewNewRange').textContent=formatDate(range.from)+' – '+formatDate(range.until);
+  $('#renewPrice').value=r.latestPaid?(Number(r.latestPaid.amount_cents)/100).toFixed(2):'';
+  setError('#renewError','');modal('renewModal',true);
+}
+function openDetail(id){
+  const r=rows.find(x=>x.customer.id===id);if(!r)return;
+  const c=r.customer;
+  $('#detailName').textContent=c.full_name;$('#detailMeta').textContent=r.status;
+  $('#detailCode').textContent=c.customer_code;$('#detailEmail').textContent=c.email||'—';$('#detailPhone').textContent=c.phone||'—';$('#detailProfile').textContent=c.csp_profile_id?'Pripojený':'Nepriradený';
+  const hist=[...r.passes].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  $('#detailHistory').innerHTML=hist.length?hist.map(p=>'<div class="history-item"><div><b>'+formatDate(p.valid_from)+' – '+formatDate(p.valid_until)+'</b><small>'+esc(p.payment_status==='paid'?'Uhradené':p.payment_status==='pending'?'Čaká na platbu':p.payment_status==='refunded'?'Refundované':'Neúspešné')+'</small></div><b>'+money(p.amount_cents)+'</b></div>').join(''):'<div class="empty">Bez histórie permanentiek.</div>';
+  modal('detailModal',true);
+}
+window.openRenew=openRenew;window.openDetail=openDetail;
+
+$('#newPassBtn').onclick=()=>{['#newName','#newEmail','#newPhone','#newPrice'].forEach(id=>$(id).value='');setError('#newError','');modal('newModal',true)};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>modal(b.dataset.close,false));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)modal(m.id,false)}));
+$('#search').oninput=render;$('#statusFilter').onchange=render;
+$('#renewPay').onclick=async()=>{
+  if(!selectedCustomer)return;
+  const cents=priceToCents($('#renewPrice').value);if(cents<100)return setError('#renewError','Zadaj platnú cenu permanentky.');
+  setError('#renewError','');
+  try{await checkout(selectedCustomer.customer.id,cents,$('#renewPay'))}catch(e){setError('#renewError',e.message)}
+};
+$('#createAndPay').onclick=async()=>{
+  const name=$('#newName').value.trim(),email=$('#newEmail').value.trim(),phone=$('#newPhone').value.trim(),cents=priceToCents($('#newPrice').value);
+  if(!name)return setError('#newError','Zadaj meno zákazníka.');
+  if(cents<100)return setError('#newError','Zadaj platnú cenu permanentky.');
+  setError('#newError','');const btn=$('#createAndPay');btn.disabled=true;btn.textContent='Vytváram zákazníka…';
+  const {data,error}=await db.from('club_customers').insert({club_id:clubId,full_name:name,email:email||null,phone:phone||null}).select().single();
+  if(error){btn.disabled=false;btn.textContent='Vytvoriť a pokračovať k platbe';return setError('#newError',error.message)}
+  try{btn.textContent='Otváram platbu…';await checkout(data.id,cents,btn)}catch(e){btn.disabled=false;btn.textContent='Vytvoriť a pokračovať k platbe';setError('#newError',e.message);await loadData()}
+};
+
+(async()=>{
+  try{
+    access=await cm.requireAccess();if(!access?.club){showNotice('Najprv nastav klub v Club Manageri.','err');return}
+    clubId=access.club.id;$('#clubName').textContent=access.club.name||'Club Manager';
+    $('#logout').onclick=()=>cm.logout();$('#logoutMobile').onclick=e=>{e.preventDefault();cm.logout()};
+    const qs=new URLSearchParams(location.search);
+    if(qs.get('stripe')==='success')showNotice('Platba bola odoslaná na spracovanie. Po potvrdení platby sa permanentka automaticky aktivuje.','ok');
+    if(qs.get('stripe')==='cancelled')showNotice('Platba bola zrušená. Permanentka nebola aktivovaná.','err');
+    await loadData();
+  }catch(e){if(!['LOGIN_REQUIRED','PLAN_REQUIRED'].includes(e?.message))showNotice(e?.message||'Permanentky sa nepodarilo načítať.','err')}
+})();
+</script>
+</body>
+</html>

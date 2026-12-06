@@ -7,7 +7,7 @@ const cfg=window.CSP_CM_CONFIG||{
 if(!window.supabase) throw new Error('Supabase client is missing.');
 const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const parts=location.pathname.split('/').filter(Boolean);
-const routeNames=new Set(['login','dashboard','venues','reservations','reports','dochadzka','personal','bar','rezervacnykalendar','scoreboard','obrazovky']);
+const routeNames=new Set(['login','dashboard','venues','reservations','reports','dochadzka','personal','bar','rezervacnykalendar','scoreboard','obrazovky','permanentky']);
 if(parts.length&&routeNames.has(parts.at(-1)))parts.pop();
 const rootPath='/'+(parts.length?parts.join('/')+'/':'');
 const route=(name='')=>rootPath+String(name).replace(/^\/+/,'');
@@ -63,8 +63,34 @@ function injectLanguageControl(){
   select.addEventListener('change',()=>changeLanguage(select.value));
   document.querySelectorAll('.brand,.brand-name,.brand-sub,#clubName').forEach(el=>{el.classList.add('notranslate');el.setAttribute('translate','no')});
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',injectLanguageControl,{once:true});
-else injectLanguageControl();
+function injectPermanentkyNavigation(){
+  const href=route('permanentky/');
+  const active=location.pathname.includes('/permanentky/');
+  const nav=document.querySelector('nav[aria-label="Club Manager"]');
+  if(nav&&!nav.querySelector('a[href="'+href+'"]')){
+    const link=document.createElement('a');
+    link.className='nav-link'+(active?' active':'');
+    link.href=href;
+    link.innerHTML='<span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 14h4"/></svg></span>Permanentky';
+    const reports=nav.querySelector('a[href="'+route('reports/')+'"]');
+    if(reports)reports.insertAdjacentElement('afterend',link);else nav.appendChild(link);
+  }
+  const bottom=document.querySelector('.bottom-nav');
+  if(bottom&&!bottom.querySelector('a[href="'+href+'"]')){
+    const link=document.createElement('a');
+    link.href=href;
+    link.textContent='Permanentky';
+    if(active)link.style.color='var(--gold)';
+    bottom.appendChild(link);
+    bottom.style.gridTemplateColumns='repeat('+bottom.children.length+',1fr)';
+  }
+}
+function initShell(){
+  injectLanguageControl();
+  injectPermanentkyNavigation();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initShell,{once:true});
+else initShell();
 
 const api={
  db,route,esc,
