@@ -120,7 +120,7 @@
     <div class="payment-row"><span>CSP profil</span><b id="detailProfile">Nepriradený</b></div>
   </div>
   <h3>História permanentiek</h3><div class="history" id="detailHistory"></div>
-  <div class="modal-actions"><button class="ghost" data-close="detailModal">Zavrieť</button></div>
+  <div class="modal-actions"><button class="ghost" id="removeCustomerBtn" style="margin-right:auto;border-color:rgba(255,107,114,.35);color:var(--red)">Odstrániť zákazníka</button><button class="ghost" data-close="detailModal">Zavrieť</button></div>
 </div></div>
 
 <script>
@@ -158,7 +158,7 @@ function setError(id,text){const el=$(id);el.innerHTML=text?'<div class="notice 
 async function loadData(){
   showNotice('');
   const [cr,pr,vr]=await Promise.all([
-    db.from('club_customers').select('*').eq('club_id',clubId).order('full_name'),
+    db.from('club_customers').select('*').eq('club_id',clubId).eq('is_active',true).order('full_name'),
     db.from('club_monthly_passes').select('*').eq('club_id',clubId).order('created_at',{ascending:false}),
     db.from('club_customer_visits').select('customer_id,checked_in_at').eq('club_id',clubId).order('checked_in_at',{ascending:false})
   ]);
@@ -244,11 +244,34 @@ function openDetail(id){
   $('#detailCode').textContent=c.customer_code;$('#detailEmail').textContent=c.email||'—';$('#detailPhone').textContent=c.phone||'—';$('#detailProfile').textContent=c.csp_profile_id?'Pripojený':'Nepriradený';
   const hist=[...r.passes].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
   $('#detailHistory').innerHTML=hist.length?hist.map(p=>'<div class="history-item"><div><b>'+formatDate(p.valid_from)+' – '+formatDate(p.valid_until)+'</b><small>'+esc(p.payment_status==='paid'?'Uhradené':p.payment_status==='pending'?'Čaká na platbu':p.payment_status==='refunded'?'Refundované':'Neúspešné')+'</small></div><b>'+money(p.amount_cents)+'</b></div>').join(''):'<div class="empty">Bez histórie permanentiek.</div>';
+  selectedCustomer=r;
   modal('detailModal',true);
+}
+async function removeCustomer(){
+  if(!selectedCustomer)return;
+  const c=selectedCustomer.customer;
+  if(!confirm('Odstrániť zákazníka '+c.full_name+' z evidencie permanentkárov?'))return;
+  const btn=$('#removeCustomerBtn');btn.disabled=true;const original=btn.textContent;btn.textContent='Odstraňujem…';
+  try{
+    const {error}=await db.from('club_customers')
+      .update({is_active:false,updated_at:new Date().toISOString()})
+      .eq('id',c.id)
+      .eq('club_id',clubId);
+    if(error)throw error;
+    modal('detailModal',false);
+    selectedCustomer=null;
+    showNotice('Zákazník bol odstránený z evidencie permanentkárov.','ok');
+    await loadData();
+  }catch(e){
+    showNotice(e?.message||'Zákazníka sa nepodarilo odstrániť.','err');
+  }finally{
+    btn.disabled=false;btn.textContent=original;
+  }
 }
 window.openRenew=openRenew;window.openDetail=openDetail;
 
 $('#newPassBtn').onclick=()=>{['#newName','#newEmail','#newPhone','#newPrice'].forEach(id=>$(id).value='');setError('#newError','');modal('newModal',true)};
+$('#removeCustomerBtn').onclick=removeCustomer;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>modal(b.dataset.close,false));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)modal(m.id,false)}));
 $('#search').oninput=render;$('#statusFilter').onchange=render;
