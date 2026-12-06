@@ -182,15 +182,15 @@ async function saveClubPassPrice(){
   if(cents<100)return showNotice('Zadaj platnú cenu permanentky.','err');
   const btn=$('#savePassPrice');btn.disabled=true;const original=btn.textContent;btn.textContent='Ukladám…';
   try{
-    const {data,error}=await db.from('clubs')
-      .update({monthly_pass_price_cents:cents,updated_at:new Date().toISOString()})
-      .eq('id',clubId)
-      .select('monthly_pass_price_cents')
-      .single();
+    const {error}=await db.rpc('set_club_monthly_pass_price',{
+      p_club_id:clubId,
+      p_amount_cents:cents
+    });
     if(error)throw error;
-    monthlyPassPriceCents=Number(data.monthly_pass_price_cents);
+    monthlyPassPriceCents=cents;
     $('#passPrice').value=(monthlyPassPriceCents/100).toFixed(2);
-    showNotice('Cena mesačnej permanentky bola uložená.','ok');
+    await loadData();
+    showNotice('Cena mesačnej permanentky bola uložená a tržby prepočítané.','ok');
   }catch(e){showNotice(e?.message||'Cenu permanentky sa nepodarilo uložiť.','err')}
   finally{btn.disabled=false;btn.textContent=original}
 }
