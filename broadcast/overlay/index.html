@@ -36,7 +36,7 @@ const root=document.getElementById('root');
 const token=new URLSearchParams(location.search).get('token')||'';
 let lastSig='',timer=null,failures=0;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function statusLive(status){return ['active','live','in_progress','ready'].includes(String(status||'').toLowerCase())}
+function statusLive(status){return ['active','live','in_progress'].includes(String(status||'').toLowerCase())}
 function matchMeta(c,m){
   return [c?.discipline,m?.round_key,m?.match_number?'Match #'+m.match_number:null,m?.race_to?'Race to '+m.race_to:null,m?.station].filter(Boolean).join(' · ');
 }
