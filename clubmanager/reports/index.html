@@ -139,6 +139,7 @@ function render(){
     ['Priemerná hra',duration(s.avg_session_seconds),'priemer na session'],
     ['Rezervácie',Number(s.reservations||0),Number(s.cancelled_reservations||0)+' zrušených'],
     ['Aktívne stanice',Number(s.active_stations||0),'v prevádzke'],
+    ['Predané permanentky',Number(s.monthly_passes_sold||0),money(Number(s.monthly_pass_revenue||0)/100)+' tržba z permanentiek'],
     ['Korekcie',money(s.adjustments_total),'súčet cenových korekcií']
   ].map(x=>'<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+x[2]+'</span></div>').join('');
 
