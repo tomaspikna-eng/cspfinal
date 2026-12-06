@@ -105,7 +105,7 @@
     <div class="payment-row"><span>Nová platnosť</span><b id="renewNewRange">—</b></div>
     <div class="price-line"><label>Cena (€)</label><input id="renewPrice" type="number" min="1" step="0.01" inputmode="decimal"></div>
   </div>
-  <div class="gateway"><div><b>Online platba</b><small>Karta / Apple Pay / Google Pay</small></div><span class="status pending">Stripe</span></div>
+  <div class="gateway"><div><b>Online platba</b><small>Karta / Apple Pay / Google Pay</small></div><span class="status pending">Platobná brána</span></div>
   <div id="renewError"></div>
   <div class="modal-actions"><button class="ghost" data-close="renewModal">Zrušiť</button><button class="primary" id="renewPay">Pokračovať k platbe</button></div>
 </div></div>
@@ -263,7 +263,7 @@ $('#createAndPay').onclick=async()=>{
     clubId=access.club.id;$('#clubName').textContent=access.club.name||'Club Manager';
     $('#logout').onclick=()=>cm.logout();$('#logoutMobile').onclick=e=>{e.preventDefault();cm.logout()};
     const qs=new URLSearchParams(location.search);
-    if(qs.get('stripe')==='success')showNotice('Platba bola odoslaná na spracovanie. Po potvrdení Stripe sa permanentka automaticky aktivuje.','ok');
+    if(qs.get('stripe')==='success')showNotice('Platba bola odoslaná na spracovanie. Po potvrdení platby sa permanentka automaticky aktivuje.','ok');
     if(qs.get('stripe')==='cancelled')showNotice('Platba bola zrušená. Permanentka nebola aktivovaná.','err');
     await loadData();
   }catch(e){if(!['LOGIN_REQUIRED','PLAN_REQUIRED'].includes(e?.message))showNotice(e?.message||'Permanentky sa nepodarilo načítať.','err')}
