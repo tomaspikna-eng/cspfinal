@@ -1386,7 +1386,8 @@
     "Kopírovať URL pre OBS": "OBS-URL kopieren",
     "Otvoriť grafiku": "Grafik öffnen",
     "Vysielanie": "Broadcast",
-    "Centrum vysielania je dostupné iba v pláne ULTRA.": "Die Broadcast-Zentrale ist nur im ULTRA-Tarif verfügbar."
+    "Centrum vysielania je dostupné iba v pláne ULTRA.": "Die Broadcast-Zentrale ist nur im ULTRA-Tarif verfügbar.",
+    "Sprievodca": "Leitfaden"
   },
   "patterns": [
     {
