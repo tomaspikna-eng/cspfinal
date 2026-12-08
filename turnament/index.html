@@ -3163,6 +3163,7 @@ async function editTournament(id){
       originalFormat:t.format,
       structureLocked,
       formatLocked,
+      originalPlayersKey:playersKey(dbPlayers),
       resumeStep:Number.isInteger(draftSnap?.step)?draftSnap.step:0
     });
   } catch(err){
@@ -5596,6 +5597,9 @@ async function cancelWizard(){
   go('dashboard');
 }
 
+function playersKey(list){return JSON.stringify((list||[]).map(p=>[String(p.name||'').trim(),p.user_id||null]))}
+function playersLocked(){return !!(wiz&&wiz.structureLocked&&wiz.formatLocked)}
+function playersRedrawPending(){return !!(wiz&&wiz.editId&&wiz.structureLocked&&!wiz.formatLocked&&wiz.originalPlayersKey!=null&&playersKey(wizardParticipants())!==wiz.originalPlayersKey)}
 function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null, createSeries:false, seriesRoundCount:null}; }
 function isCombo(){ return wiz.format==='rr_sko'||wiz.format==='rr_dko'; }
 function rrGroupMatchCount(totalPlayers,groups=1){
@@ -5685,9 +5689,9 @@ function renderWiz(){
     const N=TM.nextPow2(Math.max(2,wiz.players.length));
     const presentCount=wiz.players.filter(pl=>pl.present).length;
     p.innerHTML=`
-      <h2>Hráči · prezenčná listina</h2><div class="sub">${wiz.structureLocked?'Zloženie turnaja je po spustení uzamknuté. Prítomnosť hráčov môžeš ďalej upravovať.':'Pridaj hráčov, nastav seedovanie a parametre formátu. Pri príchode potvrď ich fyzickú prítomnosť prepínačom Prítomný.'}</div>
+      <h2>Hráči · prezenčná listina</h2><div class="sub">${playersLocked()?'Zloženie turnaja je uzamknuté, lebo sa už začal prvý zápas. Prítomnosť hráčov môžeš ďalej upravovať.':playersLocked()?'Žiadny zápas sa ešte nezačal. Hráčov môžeš pridať aj odobrať. Ak ich zmeníš, rozpis sa pri uložení vylosuje nanovo.':'Pridaj hráčov, nastav seedovanie a parametre formátu. Pri príchode potvrď ich fyzickú prítomnosť prepínačom Prítomný.'}</div>
       ${wiz.seriesRosterMode?`<div class="note-box" style="margin-bottom:14px"><b>Stála súpiska série${wiz.series_round_number?` · ${wiz.series_round_number}. kolo`:``}:</b> označ hráčov, ktorí sú prítomní. Do turnaja sa zaradia iba prítomní; ostatní zostanú uložení pre ďalšie kolá.</div>`:''}
-      ${wiz.structureLocked?'':`<div class="player-add">
+      ${playersLocked()?'':`<div class="player-add">
         <input id="wPlayerName" placeholder="Meno a priezvisko hráča" onkeydown="if(event.key==='Enter')addPlayer()"/>
         <button class="btn btn-primary" onclick="addPlayer()">＋ Pridať</button></div>
       <span class="bulk-toggle" onclick="wiz.showBulk=!wiz.showBulk;renderWiz()">${wiz.showBulk?'− Skryť hromadné pridanie':'＋ Hromadné pridanie (vložiť zoznam)'}</span>
@@ -5696,9 +5700,9 @@ function renderWiz(){
         <button class="btn btn-ghost" style="margin-top:8px" onclick="addBulk()">Pridať všetkých zo zoznamu</button></div>`:''}` }
       <div class="player-stats">
         <span class="player-count"><b>${presentCount}/${wiz.players.length}</b> prítomných</span>
-        ${wiz.players.length&&!wiz.structureLocked?`<span class="player-bracket">${wiz.players.length>=2?`pavúk ${N}${N>wiz.players.length?` · ${N-wiz.players.length} W.O.`:''} · `:''}<button class="clear-all" onclick="clearPlayers()">vymazať všetkých</button></span>`:''}
+        ${wiz.players.length&&!playersLocked()?`<span class="player-bracket">${wiz.players.length>=2?`pavúk ${N}${N>wiz.players.length?` · ${N-wiz.players.length} W.O.`:''} · `:''}<button class="clear-all" onclick="clearPlayers()">vymazať všetkých</button></span>`:''}
       </div>
-      ${wiz.players.length&&!wiz.structureLocked?`<div class="seed-control">
+      ${wiz.players.length&&!playersLocked()?`<div class="seed-control">
         <div class="field"><label>Počet seedovaných hráčov</label><input type="number" id="wSeedCount" min="0" max="${wiz.players.length}" value="${Math.min(wiz.seedCount,wiz.players.length)}" oninput="setSeedCount(this.value)"/></div>
         <div class="seed-info">Prvých <b>${Math.min(wiz.seedCount,wiz.players.length)}</b> hráčov v zozname bude nasadených. Poradie zmeníš potiahnutím alebo šípkami. Ostatní zostanú bez seedu.</div>
       </div>
@@ -5720,17 +5724,17 @@ function renderWiz(){
           </select>
         </div>`:`<div class="field"><label>Režim</label><div class="note-box">Double KO až do finále.</div></div>`}
       </div>`:''}
-      <div class="player-list" id="seedPlayerList">${wiz.players.map((pl,i)=>`<div class="pl-item" ${wiz.structureLocked?'':'draggable="true"'} data-player-index="${i}" ${wiz.structureLocked?'':`ondragstart="playerDragStart(event,${i})" ondragover="playerDragOver(event,${i})" ondragleave="playerDragLeave(event)" ondrop="playerDrop(event,${i})" ondragend="playerDragEnd(event)"`}>
-        ${wiz.structureLocked?'':'<span class="pl-drag" title="Potiahni pre zmenu poradia">☰</span>'}
+      <div class="player-list" id="seedPlayerList">${wiz.players.map((pl,i)=>`<div class="pl-item" ${playersLocked()?'':'draggable="true"'} data-player-index="${i}" ${playersLocked()?'':`ondragstart="playerDragStart(event,${i})" ondragover="playerDragOver(event,${i})" ondragleave="playerDragLeave(event)" ondrop="playerDrop(event,${i})" ondragend="playerDragEnd(event)"`}>
+        ${playersLocked()?'':'<span class="pl-drag" title="Potiahni pre zmenu poradia">☰</span>'}
         <span class="pl-seed ${i<wiz.seedCount?'':'unseeded'}">${i<wiz.seedCount?`Seed ${i+1}`:'bez seedu'}</span>
         <span class="pl-name">${esc(pl.name)}${cspWizardBadge(pl)}</span>
         <button type="button" class="presence-toggle ${pl.present?'is-present':''}" role="switch" aria-checked="${pl.present?'true':'false'}" title="Potvrdiť prítomnosť hráča" onclick="setPlayerPresent(${i},!wiz.players[${i}].present,this)"><span class="presence-switch" aria-hidden="true"></span><span class="presence-label">Prítomný</span></button>
-        ${wiz.structureLocked?'':`<span class="pl-move"><button type="button" title="Posunúť vyššie" onclick="movePlayer(${i},-1)">▲</button><button type="button" title="Posunúť nižšie" onclick="movePlayer(${i},1)">▼</button></span>
+        ${playersLocked()?'':`<span class="pl-move"><button type="button" title="Posunúť vyššie" onclick="movePlayer(${i},-1)">▲</button><button type="button" title="Posunúť nižšie" onclick="movePlayer(${i},1)">▼</button></span>
         <button class="pl-del" onclick="removePlayer(${i})">✕</button>`}
       </div>`).join('')}</div>`
         : `<div class="player-empty">Zatiaľ žiadni hráči. Pridaj prvého vyššie.</div>`}
       <div class="wiz-nav"><button class="btn btn-ghost" onclick="prevStep()">← Späť</button><button class="btn btn-primary" onclick="nextStep()">Ďalej →</button></div>`;
-    setTimeout(()=>{const e=document.getElementById('wPlayerName'); if(e&&!wiz.showBulk&&!wiz.structureLocked) e.focus();},30);
+    setTimeout(()=>{const e=document.getElementById('wPlayerName'); if(e&&!wiz.showBulk&&!playersLocked()) e.focus();},30);
   }
   else if(wiz.step===2){
     if(isKarty()) wiz.format='karty';
@@ -5953,6 +5957,10 @@ async function createTournament(){
   if(formatChanged && wiz.structureLocked && !confirm('Zmeniť formát turnaja? Existujúce neodohrané zápasy sa zrušia a vygenerujú nanovo.')){
     return;
   }
+  if(!formatChanged && playersRedrawPending() && !confirm('Zmeniť hráčov? Žiadny zápas sa ešte nezačal, preto sa všetky zápasy vylosujú nanovo.')){
+    return;
+  }
+  let tournamentRedrawn=false;
   await loadCspPlayerDirectory();
   const blocked=participants.filter(p=>p.user_id&&!playerIhsEligible(p));
   if(blocked.length){
@@ -5993,6 +6001,19 @@ async function createTournament(){
       if(existingErr)throw existingErr;
       let {count:matchCount,error:matchCountErr}=await cspAuth.client.from('matches').select('id',{count:'exact',head:true}).eq('tournament_id',wiz.editId);
       if(matchCountErr)throw matchCountErr;
+
+      const playersChanged=playersRedrawPending();
+      if(playersChanged && (matchCount||0)>0 && !formatChanged){
+        const {error:redrawErr}=await cspAuth.client.rpc('reset_tournament_structure_for_format_change',{
+          p_tournament_id:wiz.editId,
+          p_new_format:wiz.format,
+          p_groups_count:isCombo()?wiz.groups:null,
+          p_advance_count:isCombo()?wiz.advance:null
+        });
+        if(redrawErr)throw redrawErr;
+        matchCount=0;
+        tournamentRedrawn=true;
+      }
 
       if(formatChanged && (matchCount||0)>0){
         const {error:resetFormatErr}=await cspAuth.client.rpc('reset_tournament_structure_for_format_change',{
@@ -6110,7 +6131,7 @@ async function createTournament(){
       if(startErr) throw startErr;
       finalTournament = { ...startedTournament, players: insertedPlayers.map(p => ({ name: p.name, seed: p.seed })) };
       pendingTournamentWrite=false;
-      toast('Turnaj bol spustený ✓');
+      toast(tournamentRedrawn?'Hráči zmenení · zápasy vylosované nanovo ✓':'Turnaj bol spustený ✓');
       setTimeout(() => go('detail', tournamentId), 500);
     }
   } catch(err){
