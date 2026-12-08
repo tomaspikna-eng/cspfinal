@@ -473,32 +473,35 @@ async function uploadGalleryFiles(i,input){
   else toast(`Nahrané ${uploaded} z ${files.length} obrázkov.`, uploaded===0);
 }
 
-/* Blocks -> plain text, matching the real `content` column's shape.
-   Images use ![caption](url) markdown-image syntax rather than a custom
-   bracket format, so the article detail page can reliably detect and
-   render them as real <img> tags/galleries instead of literal text.
-   A gallery's photos are joined with single newlines (not blank lines)
-   so they land in the same paragraph chunk and render as one grid. */
-function blocksToText(){
-  return blocks.map(b=>{
-    if(b.type==='image') return b.url ? `![${b.caption||''}](${b.url})` : '';
-    if(b.type==='gallery') return (b.images||[]).filter(g=>g.url).map(g=>`![${g.caption||''}](${g.url})`).join('\n');
-    if(b.type==='heading') return '## '+(b.text||'');
-    if(b.type==='quote') return '> '+(b.text||'');
-    if(b.type==='list') return (b.text||'').split('\n')
-      .map(line=>line.trim()).filter(Boolean)
-      .map(line=>'- '+line.replace(/^[-*]\s+/,''))
-      .join('\n');
-    return (b.text||'');
-  }).filter(t=>t.trim()).join('\n\n');
+/* Article content is stored as structured CSP blocks, never as Markdown.
+   This permanently prevents editor formatting markers such as ##, **, >,
+   list dashes and markdown image syntax from being written into article text. */
+const CSP_CONTENT_VERSION=1;
+
+function cleanLegacyMarkdownText(value){
+  return String(value||'')
+    .replace(/^#{1,6}\s+/gm,'')
+    .replace(/\*\*([^*]+)\*\*/g,'$1')
+    .replace(/__([^_]+)__/g,'$1')
+    .replace(/^>\s?/gm,'')
+    .replace(/^[-*+]\s+/gm,'')
+    .replace(/\`{1,3}([^\`]+)\`{1,3}/g,'$1');
 }
 
-/* Plain text -> blocks, when loading an existing article back into the
-   editor. A chunk made entirely of ![](url) lines becomes one image
-   block (single line) or one gallery block (multiple lines) — everything
-   else becomes a plain paragraph. Heading/quote markers are not
-   recovered (disclosed limitation, same as before). */
-function textToBlocks(text){
+function blocksToText(){
+  const cleanBlocks=blocks.map(b=>{
+    if(b.type==='image') return {type:'image',url:String(b.url||'').trim(),caption:cleanLegacyMarkdownText(b.caption||'')};
+    if(b.type==='gallery') return {type:'gallery',images:(b.images||[]).filter(g=>g.url).map(g=>({url:String(g.url||'').trim(),caption:cleanLegacyMarkdownText(g.caption||'')}))};
+    return {type:b.type,text:cleanLegacyMarkdownText(b.text||'')};
+  }).filter(b=>{
+    if(b.type==='image') return !!b.url;
+    if(b.type==='gallery') return b.images.length>0;
+    return !!String(b.text||'').trim();
+  });
+  return JSON.stringify({format:'csp-blocks',version:CSP_CONTENT_VERSION,blocks:cleanBlocks});
+}
+
+function legacyTextToBlocks(text){
   const parts=(text||'').split(/\n{2,}/).map(t=>t.trim()).filter(Boolean);
   if(parts.length===0) return [{type:'paragraph',text:''}];
   const imgLineRe=/^!\[([^\]]*)\]\(([^)]+)\)$/;
@@ -506,20 +509,37 @@ function textToBlocks(text){
     const lines=chunk.split('\n').map(l=>l.trim()).filter(Boolean);
     const imgMatches=lines.map(l=>l.match(imgLineRe));
     if(imgMatches.length && imgMatches.every(Boolean)){
-      if(imgMatches.length===1) return {type:'image', caption:imgMatches[0][1], url:imgMatches[0][2]};
-      return {type:'gallery', images: imgMatches.map(m=>({caption:m[1], url:m[2]}))};
+      if(imgMatches.length===1) return {type:'image',caption:cleanLegacyMarkdownText(imgMatches[0][1]),url:imgMatches[0][2]};
+      return {type:'gallery',images:imgMatches.map(m=>({caption:cleanLegacyMarkdownText(m[1]),url:m[2]}))};
     }
-    if(lines.length===1 && lines[0].startsWith('## ')){
-      return {type:'heading', text:lines[0].slice(3).trim()};
+    if(lines.length===1 && /^#{1,6}\s+/.test(lines[0])){
+      return {type:'heading',text:cleanLegacyMarkdownText(lines[0])};
     }
     if(lines.length && lines.every(line=>line.startsWith('> '))){
-      return {type:'quote', text:lines.map(line=>line.slice(2)).join('\n')};
+      return {type:'quote',text:cleanLegacyMarkdownText(lines.join('\n'))};
     }
-    if(lines.length && lines.every(line=>/^[-*]\s+/.test(line))){
-      return {type:'list', text:lines.map(line=>line.replace(/^[-*]\s+/, '')).join('\n')};
+    if(lines.length && lines.every(line=>/^[-*+]\s+/.test(line))){
+      return {type:'list',text:lines.map(line=>cleanLegacyMarkdownText(line)).join('\n')};
     }
-    return {type:'paragraph', text:chunk};
+    return {type:'paragraph',text:cleanLegacyMarkdownText(chunk)};
   });
+}
+
+function textToBlocks(text){
+  const raw=String(text||'').trim();
+  if(!raw) return [{type:'paragraph',text:''}];
+  try{
+    const parsed=JSON.parse(raw);
+    if(parsed?.format==='csp-blocks' && Array.isArray(parsed.blocks)){
+      return parsed.blocks.map(b=>{
+        if(b?.type==='image') return {type:'image',url:String(b.url||''),caption:String(b.caption||'')};
+        if(b?.type==='gallery') return {type:'gallery',images:Array.isArray(b.images)?b.images.map(g=>({url:String(g.url||''),caption:String(g.caption||'')})) : []};
+        const type=['paragraph','heading','quote','list'].includes(b?.type)?b.type:'paragraph';
+        return {type,text:cleanLegacyMarkdownText(b?.text||'')};
+      });
+    }
+  }catch(_){}
+  return legacyTextToBlocks(raw);
 }
 
 /* ════════ NAČÍTANIE existujúceho ════════ */
