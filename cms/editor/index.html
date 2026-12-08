@@ -235,16 +235,27 @@ async function uploadToStorage(file){
   const ext = (file.name.split('.').pop()||'jpg').toLowerCase();
   const path = `editor/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
   try{
-    const { error } = await cspAuth.withTimeout(
-      cspAuth.client.storage.from('article-covers').upload(path, file, { upsert:false }),
-      15000, 'upload image'
-    );
-    if(error){ console.error('[cms-editor] Upload failed:', error); toast('Nahrávanie zlyhalo.', true); return null; }
-    const { data } = cspAuth.client.storage.from('article-covers').getPublicUrl(path);
-    return data.publicUrl;
+    const { data: { session } } = await cspAuth.client.auth.getSession();
+    if(!session?.access_token){ toast('Prihlásenie vypršalo. Prihlás sa znova.', true); return null; }
+    const response = await cspAuth.withTimeout(fetch('/api/cms-upload?path='+encodeURIComponent(path),{
+      method:'POST',
+      headers:{
+        'Authorization':'Bearer '+session.access_token,
+        'Content-Type':file.type||'application/octet-stream'
+      },
+      body:file
+    }),20000,'upload image');
+    let payload={};
+    try{ payload=await response.json(); }catch(_){}
+    if(!response.ok){
+      console.error('[cms-editor] Upload failed:',response.status,payload);
+      toast(payload?.error||'Nahrávanie zlyhalo.',true);
+      return null;
+    }
+    return payload.publicUrl||null;
   }catch(err){
-    console.error('[cms-editor] Upload timed out:', err);
-    toast('Nahrávanie zlyhalo (časový limit).', true);
+    console.error('[cms-editor] Upload failed:',err);
+    toast('Nahrávanie zlyhalo.', true);
     return null;
   }
 }
