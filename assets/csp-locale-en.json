@@ -1397,7 +1397,8 @@
     "Kopírovať URL pre OBS": "Copy OBS URL",
     "Otvoriť grafiku": "Open graphics",
     "Vysielanie": "Broadcast",
-    "Centrum vysielania je dostupné iba v pláne ULTRA.": "Broadcast Center is available only on the ULTRA plan."
+    "Centrum vysielania je dostupné iba v pláne ULTRA.": "Broadcast Center is available only on the ULTRA plan.",
+    "Sprievodca": "Guide"
   },
   "patterns": [
     {

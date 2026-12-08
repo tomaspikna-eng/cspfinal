@@ -1435,7 +1435,8 @@
     "Kopírovať URL pre OBS": "OBS URL másolása",
     "Otvoriť grafiku": "Grafika megnyitása",
     "Vysielanie": "Közvetítés",
-    "Centrum vysielania je dostupné iba v pláne ULTRA.": "A Közvetítési központ csak ULTRA csomagban érhető el."
+    "Centrum vysielania je dostupné iba v pláne ULTRA.": "A Közvetítési központ csak ULTRA csomagban érhető el.",
+    "Sprievodca": "Útmutató"
   },
   "patterns": [
     {
