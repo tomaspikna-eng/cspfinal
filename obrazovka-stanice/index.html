@@ -32,6 +32,15 @@ body{font-size:clamp(10px,0.92vw,22px)}
 .score .l{color:var(--gold);text-shadow:0 0 .2em rgba(212,168,67,.35)}.score em{font-style:normal;color:#5a5f5a;font-size:.58em}
 .score.muted{color:#3d423e}
 .bot{display:flex;justify-content:space-between;gap:1em;color:var(--muted);font-size:1.25em;border-top:1px solid var(--line);padding-top:.8em}.bot b{color:#fff}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:1.4em;margin:1.3em 0;min-height:0}
+.pl{border-radius:1.1em;background:#111513;border:1px solid rgba(255,255,255,.08);padding:1.4em 1.6em;display:flex;flex-direction:column;min-width:0;min-height:0}
+.pl.turn{border:2px solid var(--gold);background:linear-gradient(180deg,rgba(212,168,67,.14),rgba(212,168,67,.03))}
+.pl .nm{font-size:2.5em}
+.rem{font-size:15em;font-weight:900;line-height:.95;font-variant-numeric:tabular-nums;margin-top:.08em}
+.pl.turn .rem{color:var(--gold);text-shadow:0 0 .15em rgba(212,168,67,.35)}
+.lastv{display:inline-flex;gap:.5em;align-items:center;margin-top:.8em;font-size:1.2em;color:var(--muted)}.lastv b{background:#1b201d;border-radius:.4em;padding:.25em .7em;color:#fff;font-size:1.25em}
+.co{margin-top:.6em;font-size:1.15em;color:var(--green);font-weight:800;letter-spacing:.03em;min-height:1.4em}
+.stats{display:flex;gap:1.8em;margin-top:auto;padding-top:.8em;font-size:1.1em;color:var(--muted)}.stats b{display:block;color:#fff;font-size:1.6em;font-weight:900;margin-top:.1em}
 .idle-box{display:grid;place-items:center;text-align:center;gap:.6em}
 .idle-box h2{font-size:3.4em;font-weight:900}.idle-box p{font-size:1.5em;color:var(--muted)}
 .side{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:.95em;min-height:0}
@@ -136,6 +145,16 @@ function phaseLabel(state,cur){
   if(m.side==='L')return 'Pavúk porazených';
   return 'Pavúk';
 }
+const CO=(()=>{const seg=[];for(let i=1;i<=20;i++){seg.push(['S'+i,i]);seg.push(['T'+i,3*i])}seg.push(['25',25]);
+  const dbl=[];for(let i=1;i<=20;i++)dbl.push(['D'+i,2*i]);dbl.push(['Bull',50]);
+  const all=[...seg,...dbl].sort((a,b)=>b[1]-a[1]);const map=new Map();
+  for(let n=2;n<=170;n++){
+    let best=null;
+    for(const d of dbl){if(d[1]===n){best=[d[0]];break}}
+    if(!best)for(const a of all){const r=n-a[1];if(r<=0)continue;const d=dbl.find(x=>x[1]===r);if(d){best=[a[0],d[0]];break}}
+    if(!best)outer:for(const a of all)for(const b2 of all){const r=n-a[1]-b2[1];if(r<=0)continue;const d=dbl.find(x=>x[1]===r);if(d){best=[a[0],b2[0],d[0]];break outer}}
+    if(best)map.set(n,best.map(x=>x.replace(/^S/,'')));
+  }return map})();
 function clockText(m){
   let s=Number(m.clock_elapsed||0);
   if(m.clock_started_at&&!m.clock_paused_at)s+=Math.max(0,Math.floor((Date.now()-new Date(m.clock_started_at).getTime())/1000));
@@ -159,7 +178,22 @@ function render(){
   const nxt=rows.find(r=>String(r.id)===String(data.next_match_id))||null;
   const curPair=cur?{p1:cur.player1_name,p2:cur.player2_name}:null;
   let mainHtml;
-  if(cur){
+  const det=data.current_detail&&data.current_detail.sport==='darts'&&Array.isArray(data.current_detail.players)?data.current_detail:null;
+  if(cur&&darts&&det){
+    const race=Number(cur.race_to||t.race_to||0)||0;
+    const ph=[phaseLabel(tv.state,curPair),`${det.start||501}`,race?`do ${race} ${race===1?'legu':'legov'}`:''].filter(Boolean).join(' · ');
+    const legs=[Number(cur.score1||0),Number(cur.score2||0)];
+    const panel=(i,name)=>{const p=det.players[i]||{};const rem=Number(p.remaining??det.start??501);
+      const co=det.double_out!==false&&rem<=170?CO.get(rem):null;
+      const dots=race&&race<=15?`<div class="dots"><small>Legy</small>${Array.from({length:race},(_,k)=>`<i class="${k<legs[i]?'on':''}"></i>`).join('')}</div>`:'';
+      return `<div class="pl ${det.turn===i?'turn':''}"><div class="nm lead">${esc(name||'—')}</div>${dots}<div class="rem">${rem}</div>
+        ${p.last!=null?`<div class="lastv">Posledný hod <b>${Number(p.last)}</b></div>`:'<div class="lastv">&nbsp;</div>'}
+        <div class="co">${co?`Zatvorenie: ${esc(co.join(' · '))}`:''}</div>
+        <div class="stats"><div>Priemer<b>${Number(p.avg||0).toFixed(1).replace('.',',')}</b></div><div>Šípky<b>${Number(p.darts||0)}</b></div></div></div>`};
+    mainHtml=`<div class="top"><span class="st">${esc(label)}</span><span class="ph">${esc(ph)}</span><span class="live">LIVE</span></div>
+      <div class="players">${panel(0,cur.player1_name)}${panel(1,cur.player2_name)}</div>
+      <div class="bot"><span>Hádže: <b>${esc((det.turn===1?cur.player2_name:cur.player1_name)||'—')}</b></span><span>Čas zápasu <b data-clock="1">${clockText(cur)}</b></span></div>`;
+  }else if(cur){
     const s1=Number(cur.score1||0),s2=Number(cur.score2||0),race=Number(cur.race_to||t.race_to||0)||0;
     const dots=v=>race&&race<=15?`<div class="dots"><small>${unit}</small>${Array.from({length:race},(_,i)=>`<i class="${i<v?'on':''}"></i>`).join('')}</div>`:'';
     const ph=[phaseLabel(tv.state,curPair),t.discipline].filter(Boolean).join(' · ');
