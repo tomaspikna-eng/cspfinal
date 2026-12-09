@@ -52,6 +52,46 @@ button{font:inherit}
 .score{font-size:var(--score,3.1rem);font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
 .score.lead{color:var(--gold)}
 .m-bot{display:flex;justify-content:space-between;gap:.6rem;color:var(--muted);font-size:.85rem;margin-top:.55rem;white-space:nowrap}
+.stage{grid-column:1/-1;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1rem;min-height:0;height:100%;overflow:hidden}
+.stage-title{margin:0;text-align:center;font-size:clamp(2.6rem,6.5vw,6rem);font-weight:900;letter-spacing:.08em;text-transform:uppercase;line-height:1;background:linear-gradient(180deg,#fff,#c9cdca);-webkit-background-clip:text;color:transparent}
+.stage.final .stage-title{background:linear-gradient(180deg,#f3d98d,#d4a843 60%,#a57f25);-webkit-background-clip:text;color:transparent}
+.stage-grid{display:grid;gap:1.2rem;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));min-height:0;align-content:center}
+.stage-card{border:1px solid rgba(24,201,100,.3);border-radius:1.4rem;background:radial-gradient(circle at 50% -30%,rgba(24,201,100,.12),transparent 55%),var(--panel);padding:1.6rem 2rem;--name:2.6rem;--score:5.5rem;min-width:0}
+.stage-card.wait{border-color:rgba(212,168,67,.35);background:radial-gradient(circle at 50% -30%,rgba(212,168,67,.10),transparent 55%),var(--panel)}
+.stage-card.wait .badge{color:var(--gold);border-color:rgba(212,168,67,.4)}
+.stage-card.done{border-color:var(--line)}.stage-card.done .badge{color:var(--muted);border-color:var(--line)}
+.stage-card.big{--name:clamp(2.4rem,4vw,4rem);--score:clamp(4.5rem,8vw,7.5rem);padding:1.8rem 3rem;max-width:1400px;width:100%;margin:0 auto;border-color:rgba(212,168,67,.5);background:radial-gradient(circle at 50% -40%,rgba(212,168,67,.16),transparent 55%),var(--panel)}
+.stage-card .m-top{font-size:1.15rem}.stage-card .badge{font-size:.9rem;padding:.3rem .8rem}
+.stage-card .m-bot{font-size:1.1rem;align-items:center}.stage-card .m-bot .rt{margin-left:auto;display:flex;align-items:center;gap:1rem}
+.stage-card .score.muted{color:#4a504b}
+.vsl{color:var(--muted);font-weight:800;letter-spacing:.2em;text-transform:uppercase;font-size:.9rem;margin:.2rem 0}
+.adv-tag{display:inline-block;margin-left:.8rem;vertical-align:middle;font-size:.85rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--green);border:1px solid rgba(24,201,100,.4);border-radius:999px;padding:.25rem .7rem}
+.mini-qr{width:5.5rem;height:5.5rem;background:#fff;border-radius:.4rem;padding:.25rem}
+.stage.final{background:radial-gradient(ellipse 60% 55% at 50% 45%,rgba(212,168,67,.16),transparent 70%)}
+.stage.final .stage-title{display:flex;align-items:center;justify-content:center;gap:1.4rem}
+.stage.final .stage-title span{background:linear-gradient(180deg,#f6df9a,#d4a843 55%,#a57f25);-webkit-background-clip:text;color:transparent}
+.stage.final .stage-title:before,.stage.final .stage-title:after{content:'';flex:0 1 14rem;height:2px;background:linear-gradient(90deg,transparent,#d4a843)}
+.stage.final .stage-title:after{background:linear-gradient(270deg,transparent,#d4a843)}
+.stage.final .stage-title{flex-wrap:wrap;row-gap:.2rem}.trophy{flex:0 0 100%;height:clamp(3rem,5vw,4.6rem);filter:drop-shadow(0 0 18px rgba(212,168,67,.55));order:-1}
+.final-card{max-width:1500px;width:100%;margin:0 auto;border:2px solid rgba(212,168,67,.55);border-radius:1.6rem;padding:1.6rem 2.6rem;background:linear-gradient(180deg,rgba(212,168,67,.10),rgba(212,168,67,.02) 40%),var(--panel);box-shadow:0 0 60px rgba(212,168,67,.18),inset 0 1px 0 rgba(255,255,255,.06)}
+.fc-top{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.15rem}.fc-top .tbl{color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
+.fc-top .badge{font-size:.95rem;padding:.35rem .9rem}
+.final-card.wait .badge{color:var(--gold);border-color:rgba(212,168,67,.4)}
+.fc-main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2.5rem;margin:1.4rem 0 1rem}
+.fc-name{font-size:clamp(2.2rem,3.8vw,3.8rem);font-weight:900;line-height:1.05;color:#c9cec9;overflow-wrap:anywhere}
+.fc-p.lead .fc-name{color:#fff}.fc-p.r{text-align:right}
+.fc-score{display:flex;align-items:center;gap:1.2rem;font-variant-numeric:tabular-nums;line-height:1}
+.fc-score b{font-size:clamp(5rem,10vw,9.5rem);font-weight:900;color:#fff;min-width:1ch;text-align:center}
+.fc-score b.lead{color:var(--gold);text-shadow:0 0 30px rgba(212,168,67,.45)}
+.fc-score span{font-size:clamp(3rem,6vw,6rem);font-weight:900;color:#5a5f5a}
+.race-dots{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem}.fc-p.r .race-dots{justify-content:flex-end}
+.race-dots i{width:1.15rem;height:1.15rem;border-radius:50%;border:2px solid rgba(212,168,67,.45)}
+.race-dots i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 10px rgba(212,168,67,.6)}
+.fc-win{display:inline-block;margin-top:.9rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#0b0d0e;background:var(--gold);border-radius:999px;padding:.35rem .9rem;font-size:.95rem}
+.fc-bot{display:flex;justify-content:center;align-items:center;gap:2.5rem;color:var(--muted);font-size:1.25rem;border-top:1px solid var(--line);padding-top:1rem}
+.fc-bot b{color:#fff}.fc-clock{font-variant-numeric:tabular-nums;color:#fff;font-weight:800}
+@media (prefers-reduced-motion:no-preference){.final-card:not(.done){animation:fcglow 3.2s ease-in-out infinite}@keyframes fcglow{50%{box-shadow:0 0 90px rgba(212,168,67,.30),inset 0 1px 0 rgba(255,255,255,.06)}}}
+.third{max-width:1400px;width:100%;margin:0 auto}.third .sec-h{margin-bottom:.4rem}.third-line{display:grid;grid-template-columns:1fr auto auto auto 1fr auto;align-items:center;gap:1.2rem;--name:1.7rem;--score:2.6rem;padding:.8rem 1.6rem}.third-line .name.r{text-align:right}.third-line .vsl{margin:0}
 .card{border:1px solid var(--line);border-radius:1rem;background:var(--panel);padding:.9rem 1.1rem;min-width:0;min-height:0;overflow:hidden}
 .card.grow{flex:1}
 .quiet{color:var(--muted);font-size:1.1rem;padding:.4rem 0}
@@ -177,17 +217,21 @@ const CALLED=new Set(['called','player_arriving','ready']);
 function collectMatches(state){
   const out=[];
   function walk(node,ctx){
-    if(Array.isArray(node)){node.forEach(n=>walk(n,ctx));return}
+    if(Array.isArray(node)){
+      if(node.some(Array.isArray))node.forEach((n,i)=>walk(n,{...ctx,ri:i,rn:node.length}));
+      else node.forEach(n=>walk(n,ctx));
+      return}
     if(!node||typeof node!=='object')return;
     if('p1' in node&&'p2' in node&&('key' in node||'number' in node)){
       out.push({p1:node.p1?.name||'',p2:node.p2?.name||'',s1:node.s1,s2:node.s2,winner:node.winner,
-        number:Number(node.number||0),round:Number(node.round||0),group:ctx.group,stage:ctx.stage});
+        number:Number(node.number||0),round:Number(node.round||0),group:ctx.group,stage:ctx.stage,side:ctx.side,ri:ctx.ri,rn:ctx.rn});
       return;
     }
     Object.entries(node).forEach(([k,v])=>{
       if(k==='pairingOverrides'||k==='protectedSeeds')return;
       const next={...ctx};
       if(ctx.stage===undefined)next.stage=k;
+      next.side=k;
       if(k==='groups'&&Array.isArray(v)){v.forEach(g=>walk(g?.matches||[],{...next,group:g?.name||''}));return}
       walk(v,next);
     });
@@ -262,7 +306,31 @@ function buildModel(){
     else if(table?.rows?.length)champion=table.rows[0].name;
     if(table?.kind==='ko')table=null; // nobody is "still in" a finished knockout
   }
-  return {t,live,pending,results,table,champion};
+  const phase=t.status==='completed'||activePool!==koStage?null:finalPhase(koStage);
+  return {t,live,pending,results,table,champion,phase,rows};
+}
+/* Semifinal / final: which knockout matches are on screen. */
+function finalPhase(ko){
+  const main=ko.filter(m=>m.stage!=='thirdPlaceMatch');
+  const third=ko.filter(m=>m.stage==='thirdPlaceMatch'&&m.p1&&m.p2);
+  const both=m=>m.p1&&m.p2;
+  const F=main.filter(m=>m.side==='F');
+  if(F.length){ // double elimination
+    if(F.some(both))return {kind:'final',matches:F.filter(both),third};
+    const W=main.filter(m=>m.side==='W'),L=main.filter(m=>m.side==='L');
+    const wLast=W.filter(m=>m.ri===m.rn-1),lLast=L.filter(m=>m.ri===m.rn-1);
+    const earlier=[...W.filter(m=>m.ri<m.rn-1),...L.filter(m=>m.ri<m.rn-2)];
+    if(wLast.some(both)&&earlier.every(m=>decided(m)||!both(m)))return {kind:'semi',matches:[...wLast,...L.filter(m=>m.ri>=m.rn-2)].filter(both),third:[]};
+    return null;
+  }
+  const R=main.filter(m=>Number.isFinite(m.rn)&&m.rn>=2);
+  if(!R.length)return null;
+  const rn=Math.max(...R.map(m=>m.rn));
+  const fin=R.filter(m=>m.ri===rn-1),semi=R.filter(m=>m.ri===rn-2);
+  if(fin.some(both))return {kind:'final',matches:fin.filter(both),third};
+  const before=R.filter(m=>m.ri<rn-2);
+  if(semi.some(both)&&before.every(m=>decided(m)||!both(m)))return {kind:'semi',matches:semi.filter(both),third:[]};
+  return null;
 }
 
 /* ---------- render ---------- */
@@ -318,8 +386,64 @@ function tableHtml(table,maxRows){
     ${table.rows.length>rows.length?`<div class="quiet" style="font-size:.9rem">a ďalší ${table.rows.length-rows.length}</div>`:''}
     <div class="progress"><i style="width:${pct}%"></i></div>`;
 }
+function stageCard(mm,rows,raceTo,kind,big){
+  const r=rows.find(x=>pairKey(x.player1_name,x.player2_name)===pairKey(mm.p1,mm.p2)&&!x.completed_at)||null;
+  const isLive=r&&LIVE.has(r.status);
+  const flip=r&&pairKey(r.player1_name,'')!==pairKey(mm.p1,'');
+  let s1=Number(mm.s1)||0,s2=Number(mm.s2)||0;
+  if(isLive){s1=Number(flip?r.score2:r.score1)||0;s2=Number(flip?r.score1:r.score2)||0}
+  const done=decided(mm);
+  const lead1=done?mm.winner===1:s1>s2,lead2=done?mm.winner===2:s2>s1;
+  const race=(r&&r.race_to)||raceTo;
+  const table=r?.table_label||'';
+  let badge,cls='';
+  if(done){badge=kind==='semi'?'Dohrané':'Dohrané';cls='done'}
+  else if(isLive){badge='LIVE'}
+  else if(r&&CALLED.has(r.status)){badge=table?`K stolu ${table}`:'Vyvolaný';cls='wait'}
+  else{badge='Čaká na začiatok';cls='wait'}
+  const adv=t=>kind==='semi'?'<span class="adv-tag">Postupuje do finále</span>':'';
+  const tok=!done&&!isLive&&payload.qr&&r?.token?qrData(scoreboardUrl({matchId:r.id,token:r.token})):'';
+  const scoreHtml=(v,lead)=>(isLive||done)?`<div class="score ${lead?'lead':''}">${v}</div>`:'<div class="score muted">–</div>';
+  if(kind==='final'){
+    const n=Number(race)||0;
+    const dots=v=>n&&n<=15?`<div class="race-dots">${Array.from({length:n},(_,i)=>`<i class="${i<v?'on':''}"></i>`).join('')}</div>`:'';
+    const sc=v=>(isLive||done)?v:'–';
+    return `<article class="final-card ${cls}">
+      <div class="fc-top"><span class="tbl">${esc(table||'Finále')}</span><span class="badge">${esc(badge)}</span></div>
+      <div class="fc-main">
+        <div class="fc-p ${lead1?'lead':''}"><div class="fc-name">${esc(mm.p1)}</div>${dots(s1)}${done&&mm.winner===1?'<div class="fc-win">Víťaz turnaja</div>':''}</div>
+        <div class="fc-score"><b class="${lead1?'lead':''}">${sc(s1)}</b><span>:</span><b class="${lead2?'lead':''}">${sc(s2)}</b></div>
+        <div class="fc-p r ${lead2?'lead':''}"><div class="fc-name">${esc(mm.p2)}</div>${dots(s2)}${done&&mm.winner===2?'<div class="fc-win">Víťaz turnaja</div>':''}</div>
+      </div>
+      <div class="fc-bot">${race?`<span>Hrá sa do <b>${esc(race)}</b></span>`:''}${isLive?`<span class="fc-clock" data-clock="${esc(r.id)}">${clockText(r)}</span>`:''}${tok?`<img class="mini-qr" alt="QR kód scoreboardu" src="${tok}">`:''}</div>
+    </article>`;
+  }
+  if(kind==='third')return `<article class="stage-card third-line ${cls}"><span class="name ${lead1?'lead':''}">${esc(mm.p1)}</span><span class="score ${lead1?'lead':''}">${(isLive||done)?s1:'–'}</span><span class="vsl">vs</span><span class="score ${lead2?'lead':''}">${(isLive||done)?s2:'–'}</span><span class="name r ${lead2?'lead':''}">${esc(mm.p2)}</span><span class="badge">${esc(table?table+' · '+badge:badge)}</span></article>`;
+  return `<article class="stage-card ${cls} ${big?'big':''}">
+    <div class="m-top"><span class="tbl">${esc(table||(kind==='final'?'Finále':'Semifinále'))}</span><span class="badge">${esc(badge)}</span></div>
+    <div class="row"><div class="name ${lead1?'lead':''}">${esc(mm.p1)}${done&&mm.winner===1?adv():''}</div>${scoreHtml(s1,lead1)}</div>
+    <div class="vsl">vs</div>
+    <div class="row"><div class="name ${lead2?'lead':''}">${esc(mm.p2)}${done&&mm.winner===2?adv():''}</div>${scoreHtml(s2,lead2)}</div>
+    <div class="m-bot"><span>${race?`Hrá sa do ${esc(race)}`:''}</span><span class="rt"><span ${isLive?`data-clock="${esc(r.id)}"`:''}>${isLive?clockText(r):''}</span>${tok?`<img class="mini-qr" alt="QR kód scoreboardu" src="${tok}">`:''}</span></div></article>`;
+}
+function renderStage(m){
+  const t=m.t,ph=m.phase,portrait=isPortrait();
+  const raceTo=t.race_to&&typeof t.race_to!=='object'?t.race_to:'';
+  setLive(true,'LIVE');
+  const title=ph.kind==='final'?'Finále':'Semifinále';
+  const cards=ph.matches.map(x=>stageCard(x,m.rows,raceTo,ph.kind,ph.kind==='final')).join('');
+  const third=ph.third.length?`<div class="third"><div class="sec-h">Zápas o 3. miesto</div>${ph.third.map(x=>stageCard(x,m.rows,raceTo,'third',false)).join('')}</div>`:'';
+  const cols=ph.kind==='final'?1:(portrait?1:Math.min(2,ph.matches.length||1));
+  const trophy=ph.kind==='final'?`<svg class="trophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 8h24v14a12 12 0 0 1-24 0z" fill="url(#tg)"/><path d="M20 12h-8a8 8 0 0 0 8 12M44 12h8a8 8 0 0 1-8 12" fill="none" stroke="#d4a843" stroke-width="3"/><rect x="29" y="33" width="6" height="11" fill="#b8902f"/><rect x="21" y="44" width="22" height="6" rx="1.5" fill="#d4a843"/><rect x="17" y="50" width="30" height="6" rx="1.5" fill="#a57f25"/><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6df9a"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs></svg>`:'';
+  $('main').innerHTML=`<div class="stage ${ph.kind}"><h2 class="stage-title">${trophy}<span>${title}</span></h2><div class="stage-grid" style="--cols:${cols}">${cards}</div>${third}</div>`;
+}
 function renderTournament(){
   const m=buildModel(),t=m.t,portrait=isPortrait();
+  if(m.phase&&m.phase.matches.length){
+    $('tName').textContent=t.name||'Turnaj';
+    $('tMeta').textContent=[t.discipline||t.sport,t.venue].filter(Boolean).join(' · ');
+    renderStage(m);return;
+  }
   $('tName').textContent=t.name||'Turnaj';
   $('tMeta').textContent=[t.discipline||t.sport,FORMAT_LABEL[t.format]||'',t.series_round_number?`${t.series_round_number}. kolo sezóny`:'',t.venue].filter(Boolean).join(' · ');
   const raceTo=t.race_to&&typeof t.race_to!=='object'?t.race_to:'';
