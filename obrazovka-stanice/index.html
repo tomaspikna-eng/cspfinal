@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#050706"/>
+<title>CSP · Obrazovka stanice</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
+<script src="/assets/csp-auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#050706;--panel:#0c0f0d;--line:rgba(255,255,255,.10);--fg:#f6f7f6;--muted:#90978f;--gold:#d4a843;--green:#18c964}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+body{font-size:clamp(10px,0.92vw,22px)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 24.5em;gap:1.1em;padding:1.2em;height:100vh}
+.main{border:2px solid rgba(212,168,67,.45);border-radius:1.4em;background:radial-gradient(ellipse 70% 60% at 50% 0,rgba(212,168,67,.12),transparent 70%),var(--panel);padding:1.5em 2.2em;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1em}
+.st{font-size:1.75em;font-weight:900;letter-spacing:.08em;color:var(--gold);text-transform:uppercase;white-space:nowrap}
+.ph{font-size:1.15em;font-weight:800;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live{font-size:1em;font-weight:900;color:var(--green);border:2px solid rgba(24,201,100,.4);border-radius:999px;padding:.3em .8em;letter-spacing:.12em;white-space:nowrap}
+.live.wait{color:var(--gold);border-color:rgba(212,168,67,.45)}.live.idle{color:var(--muted);border-color:var(--line)}
+.bp{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2em;min-height:0}
+.nm{font-size:3em;font-weight:900;line-height:1.05;color:#c9cec9;overflow-wrap:anywhere}
+.nm.lead{color:#fff}.r{text-align:right}
+.dots{display:flex;flex-wrap:wrap;gap:.5em;margin-top:1em;align-items:center}.r .dots{justify-content:flex-end}
+.dots i{width:1.15em;height:1.15em;border-radius:50%;border:2px solid rgba(212,168,67,.5)}.dots i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 .6em rgba(212,168,67,.5)}
+.dots small{font-size:1em;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-right:.3em}
+.score{display:flex;align-items:center;gap:.12em;font-size:13.5em;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.score .l{color:var(--gold);text-shadow:0 0 .2em rgba(212,168,67,.35)}.score em{font-style:normal;color:#5a5f5a;font-size:.58em}
+.score.muted{color:#3d423e}
+.bot{display:flex;justify-content:space-between;gap:1em;color:var(--muted);font-size:1.25em;border-top:1px solid var(--line);padding-top:.8em}.bot b{color:#fff}
+.idle-box{display:grid;place-items:center;text-align:center;gap:.6em}
+.idle-box h2{font-size:3.4em;font-weight:900}.idle-box p{font-size:1.5em;color:var(--muted)}
+.side{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:.95em;min-height:0}
+.card{border:1px solid var(--line);border-radius:1.1em;background:var(--panel);padding:1.1em 1.25em;min-height:0;overflow:hidden}
+.brand b{display:block;font-size:1.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand span{color:var(--muted);font-size:.95em}
+.h{font-size:.82em;font-weight:900;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;margin-bottom:.6em}
+.row{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.2em 3.6em;gap:.4em;font-size:1.08em;padding:.42em 0;border-top:1px solid rgba(255,255,255,.07)}
+.row span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.hd{font-size:.72em;color:var(--muted);font-weight:800;letter-spacing:.08em;border:0;padding-top:0}
+.row.me{color:var(--gold);font-weight:900}.row.out{color:#5f665f}.row .p{text-align:right;font-weight:900}
+.nx{font-size:1.25em;font-weight:800;line-height:1.35}.nx small{display:block;color:var(--muted);font-size:.78em;font-weight:600;margin-top:.2em}
+.qr{display:flex;gap:.8em;align-items:center;color:var(--muted);font-size:.88em}.qr .box{width:4.4em;height:4.4em;border-radius:.5em;background:#fff;padding:.25em;flex:none}.qr img,.qr canvas{width:100%!important;height:100%!important;display:block}
+.quiet{color:var(--muted);font-size:1em}
+.fs{position:fixed;right:1em;bottom:1em;opacity:0;transition:opacity .3s;background:#161a17;color:#fff;border:1px solid var(--line);border-radius:.6em;padding:.5em .9em;font:700 .9em Inter,sans-serif;cursor:pointer}
+body:hover .fs{opacity:.85}
+.err{grid-column:1/-1;display:grid;place-items:center;text-align:center}.err h2{font-size:2.4em}.err p{color:var(--muted);font-size:1.3em;margin-top:.5em}
+@media (max-aspect-ratio:1/1){.wrap{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.side{grid-template-rows:auto auto;grid-template-columns:1fr 1fr}.side .brand,.side .qr{display:none}.bp{grid-template-columns:1fr;text-align:center}.r{text-align:center}.dots,.r .dots{justify-content:center}}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"><div class="err"><div><h2>Načítavam stanicu…</h2></div></div></div>
+<button class="fs" id="fsBtn" type="button">Celá obrazovka</button>
+<script>
+'use strict';
+const params=new URLSearchParams(location.search);
+const RES=params.get('r')||params.get('station')||'';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pairKey=(a,b)=>[String(a||'').trim().toLowerCase(),String(b||'').trim().toLowerCase()].sort().join('|');
+let client=null,data=null,rotate=0;
+
+function collectMatches(state){
+  const out=[];
+  function walk(node,ctx){
+    if(Array.isArray(node)){
+      if(node.some(Array.isArray))node.forEach((n,i)=>walk(n,{...ctx,ri:i,rn:node.length}));
+      else node.forEach(n=>walk(n,ctx));
+      return}
+    if(!node||typeof node!=='object')return;
+    if('p1' in node&&'p2' in node&&('key' in node||'number' in node)){
+      out.push({p1:node.p1?.name||'',p2:node.p2?.name||'',s1:node.s1,s2:node.s2,winner:node.winner,number:Number(node.number||0),
+        group:ctx.group,stage:ctx.stage,side:ctx.side,ri:ctx.ri,rn:ctx.rn});
+      return}
+    Object.entries(node).forEach(([k,v])=>{
+      if(k==='pairingOverrides'||k==='protectedSeeds')return;
+      const next={...ctx};if(ctx.stage===undefined)next.stage=k;next.side=k;
+      if(k==='groups'&&Array.isArray(v)){v.forEach(g=>walk(g?.matches||[],{...next,group:g?.name||''}));return}
+      walk(v,next)});
+  }
+  walk(state||{},{group:null,stage:undefined});
+  return out;
+}
+const decided=m=>m.winner===1||m.winner===2;
+function tally(matches){
+  const tab=new Map();const add=n=>{if(n&&!tab.has(n))tab.set(n,{name:n,w:0,l:0,fw:0,fl:0,p:0})};
+  matches.forEach(m=>{add(m.p1);add(m.p2)});
+  matches.filter(decided).forEach(m=>{
+    const a=tab.get(m.p1),b=tab.get(m.p2);if(!a||!b)return;
+    const s1=Number(m.s1)||0,s2=Number(m.s2)||0;
+    a.fw+=s1;a.fl+=s2;b.fw+=s2;b.fl+=s1;
+    const w=m.winner===1?a:b,l=m.winner===1?b:a;w.w++;w.p+=2;l.l++;
+  });
+  return [...tab.values()];
+}
+const byPoints=(a,b)=>b.p-a.p||(b.fw-b.fl)-(a.fw-a.fl)||b.fw-a.fw||a.name.localeCompare(b.name,'sk');
+function standings(t,state,cur){
+  const all=collectMatches(state).filter(m=>m.p1||m.p2);
+  const grp=all.filter(m=>m.stage==='rr'||m.group);
+  const ko=all.filter(m=>!(m.stage==='rr'||m.group));
+  const koOn=ko.some(m=>m.p1&&m.p2);
+  if(grp.length&&!(koOn&&grp.every(decided))){
+    let pool=grp,title='Priebežné poradie';
+    if(grp.some(m=>m.group)){
+      const g=cur?grp.find(m=>pairKey(m.p1,m.p2)===pairKey(cur.p1,cur.p2))?.group:null;
+      const names=[...new Set(grp.map(m=>m.group))];const gg=g||names[rotate%names.length];
+      pool=grp.filter(m=>m.group===gg);title=`Poradie · Skupina ${gg}`;
+    }
+    return {title,cols:['V','Body'],rows:tally(pool).sort(byPoints).map((r,i)=>({pos:`${i+1}.`,name:r.name,a:r.w,b:r.p}))};
+  }
+  if(ko.length){
+    const main=ko.filter(m=>m.stage!=='thirdPlaceMatch');
+    const limit=t.format==='dko'||t.format==='rr_dko'?2:1;
+    const rows=tally(main);const losses=new Map(),elimAt=new Map();
+    main.filter(decided).sort((a,b)=>(a.ri??0)-(b.ri??0)||a.number-b.number).forEach(m=>{const l=m.winner===1?m.p2:m.p1;if(!l)return;const c=(losses.get(l)||0)+1;losses.set(l,c);if(c>=limit)elimAt.set(l,m)});
+    const se=limit===1&&main.some(m=>Number.isFinite(m.rn));
+    rows.forEach(r=>{r.out=elimAt.has(r.name);const m=elimAt.get(r.name);
+      if(r.out&&se&&Number.isFinite(m.rn)){const k=m.rn-m.ri;const lo=2**(k-1)+1,hi=2**k;r.place=lo===hi?`${lo}.`:`${lo}.–${hi}.`}else r.place='';});
+    rows.sort((a,b)=>(a.out-b.out)||(a.out&&b.out?((parseInt(a.place)||99)-(parseInt(b.place)||99)):0)||b.w-a.w||(b.fw-b.fl)-(a.fw-a.fl)||a.name.localeCompare(b.name,'sk'));
+    let n=0;return {title:'Priebežné poradie',cols:['V','Framy'],rows:rows.map(r=>({pos:r.out?(r.place||'–'):`${++n}.`,name:r.name,a:r.w,b:`${r.fw}:${r.fl}`,out:r.out}))};
+  }
+  return null;
+}
+function phaseLabel(state,cur){
+  if(!cur)return '';
+  const m=collectMatches(state).find(x=>pairKey(x.p1,x.p2)===pairKey(cur.p1,cur.p2));
+  if(!m)return '';
+  if(m.group)return `Skupina ${m.group}`;
+  if(m.stage==='rr')return 'Každý s každým';
+  if(m.stage==='thirdPlaceMatch')return 'Zápas o 3. miesto';
+  if(m.side==='F')return 'Finále';
+  if(Number.isFinite(m.rn)&&m.side!=='L'&&m.side!=='W'){const k=m.rn-m.ri;return k===1?'Finále':k===2?'Semifinále':k===3?'Štvrťfinále':`${m.ri+1}. kolo`}
+  if(m.side==='L')return 'Pavúk porazených';
+  return 'Pavúk';
+}
+function clockText(m){
+  let s=Number(m.clock_elapsed||0);
+  if(m.clock_started_at&&!m.clock_paused_at)s+=Math.max(0,Math.floor((Date.now()-new Date(m.clock_started_at).getTime())/1000));
+  else if(!m.clock_started_at&&m.started_at&&!s)s=Math.max(0,Math.floor((Date.now()-new Date(m.started_at).getTime())/1000));
+  const h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60,p=n=>String(n).padStart(2,'0');
+  return h?`${h}:${p(mm)}:${p(ss)}`:`${p(mm)}:${p(ss)}`;
+}
+const qrCache=new Map();
+function qr(url){
+  if(qrCache.has(url))return qrCache.get(url);if(!window.QRCode)return '';
+  const host=document.createElement('div');new QRCode(host,{text:url,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
+  const c=host.querySelector('canvas');const src=c?c.toDataURL('image/png'):(host.querySelector('img')?.src||'');if(src)qrCache.set(url,src);return src;
+}
+function render(){
+  if(!data){return}
+  const tv=data.tv||{},t=tv.tournament||{},rows=Array.isArray(tv.matches)?tv.matches:[];
+  const label=data.resource?.label||'Stanica';
+  const darts=/šíp|sip|dart/i.test(`${t.sport||''} ${t.discipline||''}`);
+  const unit=darts?'Legy':'Framy';
+  const cur=rows.find(r=>String(r.id)===String(data.current_match_id))||null;
+  const nxt=rows.find(r=>String(r.id)===String(data.next_match_id))||null;
+  const curPair=cur?{p1:cur.player1_name,p2:cur.player2_name}:null;
+  let mainHtml;
+  if(cur){
+    const s1=Number(cur.score1||0),s2=Number(cur.score2||0),race=Number(cur.race_to||t.race_to||0)||0;
+    const dots=v=>race&&race<=15?`<div class="dots"><small>${unit}</small>${Array.from({length:race},(_,i)=>`<i class="${i<v?'on':''}"></i>`).join('')}</div>`:'';
+    const ph=[phaseLabel(tv.state,curPair),t.discipline].filter(Boolean).join(' · ');
+    mainHtml=`<div class="top"><span class="st">${esc(label)}</span><span class="ph">${esc(ph)}</span><span class="live">LIVE</span></div>
+      <div class="bp"><div><div class="nm ${s1>s2?'lead':''}">${esc(cur.player1_name||'—')}</div>${dots(s1)}</div>
+      <div class="score"><span class="${s1>s2?'l':''}">${s1}</span><em>:</em><span class="${s2>s1?'l':''}">${s2}</span></div>
+      <div class="r"><div class="nm ${s2>s1?'lead':''}">${esc(cur.player2_name||'—')}</div>${dots(s2)}</div></div>
+      <div class="bot"><span>${race?`Hrá sa do <b>${race}</b>`:''}</span><span>Čas zápasu <b data-clock="1">${clockText(cur)}</b></span></div>`;
+  }else if(nxt){
+    mainHtml=`<div class="top"><span class="st">${esc(label)}</span><span class="ph">${esc(phaseLabel(tv.state,{p1:nxt.player1_name,p2:nxt.player2_name}))}</span><span class="live wait">Na rade</span></div>
+      <div class="bp"><div><div class="nm lead">${esc(nxt.player1_name||'—')}</div></div><div class="score muted"><span>–</span><em>:</em><span>–</span></div><div class="r"><div class="nm lead">${esc(nxt.player2_name||'—')}</div></div></div>
+      <div class="bot"><span>Zápas sa začne po spustení na scoreboarde</span><span></span></div>`;
+  }else{
+    mainHtml=`<div class="top"><span class="st">${esc(label)}</span><span class="ph"></span><span class="live idle">Voľné</span></div>
+      <div class="idle-box"><div><h2>${esc(t.name||'Connect Sports Pro')}</h2><p>Na tejto stanici sa práve nehrá.</p></div></div><div class="bot"><span></span><span></span></div>`;
+  }
+  const tab=tv.state?standings(t,tv.state,curPair):null;
+  const curNames=curPair?new Set([curPair.p1,curPair.p2]):new Set();
+  const tabHtml=tab?`<div class="h">${esc(tab.title)}</div><div class="row hd"><span>#</span><span>Hráč</span><span>${tab.cols[0]}</span><span class="p">${tab.cols[1]}</span></div>
+    ${tab.rows.slice(0,12).map(r=>`<div class="row ${curNames.has(r.name)?'me':''} ${r.out?'out':''}"><span>${esc(r.pos)}</span><span>${esc(r.name)}</span><span>${esc(r.a)}</span><span class="p">${esc(r.b)}</span></div>`).join('')}`
+    :'<div class="h">Priebežné poradie</div><div class="quiet">Poradie sa zobrazí po prvých zápasoch.</div>';
+  const nextHtml=cur&&nxt?`${esc(nxt.player1_name)} vs ${esc(nxt.player2_name)}<small>po skončení tohto zápasu</small>`
+    :(cur?'<span class="quiet">Pridelí sa po skončení zápasu</span>':'<span class="quiet">—</span>');
+  const url=data.tournament_id?`${location.origin}/turnament/?id=${encodeURIComponent(data.tournament_id)}`:location.origin;
+  const src=qr(url);
+  $('wrap').innerHTML=`<section class="main">${mainHtml}</section>
+    <aside class="side"><div class="card brand"><b>${esc(t.name||'Turnaj')}</b><span>${esc([t.venue,t.series_round_number?`${t.series_round_number}. kolo`:''].filter(Boolean).join(' · '))}</span></div>
+    <div class="card">${tabHtml}</div>
+    <div class="card"><div class="h">Ďalší zápas na tejto stanici</div><div class="nx">${nextHtml}</div></div>
+    <div class="card qr"><div class="box">${src?`<img alt="QR kód turnaja" src="${src}">`:''}</div><span>Výsledky a celý turnaj naživo na connectsportspro.com</span></div></aside>`;
+}
+function fail(title,copy){$('wrap').innerHTML=`<div class="err"><div><h2>${esc(title)}</h2><p>${esc(copy)}</p></div></div>`}
+async function load(){
+  const {data:d,error}=await client.rpc('get_station_display_payload',{p_resource_id:RES});
+  if(error)throw error;
+  data=d;render();
+}
+$('fsBtn').addEventListener('click',()=>{const d=document.documentElement;if(!document.fullscreenElement)(d.requestFullscreen||function(){}).call(d);else document.exitFullscreen&&document.exitFullscreen()});
+setInterval(()=>{const el=document.querySelector('[data-clock]');if(!el||!data)return;const r=(data.tv?.matches||[]).find(x=>String(x.id)===String(data.current_match_id));if(r)el.textContent=clockText(r)},1000);
+setInterval(()=>{rotate++},15000);
+(async function init(){
+  if(!/^[0-9a-f-]{36}$/i.test(RES)){fail('Chýba stanica','Obrazovku stanice otvor tlačidlom v scoreboarde alebo v prevádzke turnaja.');return}
+  client=window.cspAuth?.client;
+  if(!client){fail('Pripojenie nie je dostupné','Skús obnoviť stránku.');return}
+  let errs=0;
+  const tick=async()=>{try{await load();errs=0}catch(e){console.error('[stanica]',e);if(++errs>=3&&!data)fail('Stanicu sa nepodarilo načítať','Skontroluj odkaz alebo pripojenie.')}};
+  await tick();setInterval(tick,3000);
+  try{if('wakeLock' in navigator)await navigator.wakeLock.request('screen')}catch(e){}
+})();
+</script>
+</body>
+</html>

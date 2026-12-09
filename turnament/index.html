@@ -4727,6 +4727,7 @@ function renderOperationCard(r){
       <div class="ops-actions">
         <button class="match-op" onclick="toggleResourceMode('${r.resource_id}','${r.operating_mode}')">${r.operating_mode==='smart'?'Prepnúť MANUAL':'Prepnúť SMART'}</button>
         ${r.operating_mode==='smart'?`<button class="match-op qr" onclick="showResourceQr('${r.resource_id}')">▦ QR tabletu</button>`:''}
+        <button class="match-op" onclick="showResourceScreen('${r.resource_id}')">🖥 Obrazovka</button>
         <button class="match-op stop" onclick="removeOperationsResource('${r.resource_id}')">✕ Odstrániť</button>
       </div>
     </article>`;
@@ -4844,6 +4845,18 @@ async function showResourceQr(resourceId){
   u.searchParams.set('lock','1');
   matchQrTitle.textContent=`Tablet · ${r.resource_label}`;
   matchQrSub.textContent='Trvalé priradenie tabletu ku stanovisku';
+  matchQrUrl.value=u.toString();
+  matchQrOpenBtn.dataset.url=u.toString();
+  matchQrCode.innerHTML='';
+  new QRCode(matchQrCode,{text:u.toString(),width:252,height:252,correctLevel:QRCode.CorrectLevel.L});
+  matchQrOverlay.classList.remove('hidden');
+}
+function showResourceScreen(resourceId){
+  const r=tournamentOperations.find(x=>x.resource_id===resourceId);if(!r)return;
+  const u=new URL('/obrazovka-stanice/',location.origin);
+  u.searchParams.set('r',r.resource_id);
+  matchQrTitle.textContent=`Obrazovka · ${r.resource_label}`;
+  matchQrSub.textContent='Otvor na monitore nad stanicou. Prepína sa sama podľa zápasu na stanici.';
   matchQrUrl.value=u.toString();
   matchQrOpenBtn.dataset.url=u.toString();
   matchQrCode.innerHTML='';

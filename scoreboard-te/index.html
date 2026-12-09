@@ -1065,6 +1065,7 @@ body.sport-racket #matchStatePanel .label2{font-size:.56rem;letter-spacing:.08em
     </div>
     <div class="actions">
       <button class="fullscreen-btn" id="fullscreenBtn" type="button">Celá obrazovka</button>
+      <button class="fullscreen-btn hidden" id="monitorBtn" type="button">Zobraziť na monitore</button>
       <button class="primary" id="newPeriodBtn">Nový frame</button>
       <button class="danger" id="resetBtn">Reset</button>
     </div>
@@ -1208,6 +1209,7 @@ let MATCH_ID=URL_PARAMS.get("match_id")||"";
 let MATCH_TOKEN=URL_PARAMS.get("match_token")||"";
 const TEAM_GAME_ID=URL_PARAMS.get("team_game_id")||"";
 const DEVICE_TOKEN=URL_PARAMS.get("device_token")||"";
+let stationResourceId="";
 const STATION_SLUG=STATION_NAME?"_"+STATION_NAME.replace(/\W+/g,"_"):"";
 const STORAGE_KEY="csp_scoreboard_te_v2"+STATION_SLUG;
 let tournamentMatch=null;
@@ -2814,6 +2816,7 @@ async function fetchStationState(){
     if(error)throw error;
     const row=stationRow(data);
     if(!row)throw new Error("Tablet nie je priradený k aktívnemu stanovisku.");
+    if(row.resource_id){stationResourceId=row.resource_id;$("monitorBtn").classList.remove("hidden")}
     renderStationState(row);
   }catch(err){
     console.error("[scoreboard] station state:",err);
@@ -2912,6 +2915,11 @@ async function toggleScoreboardFullscreen(){
   }
 }
 $("fullscreenBtn").addEventListener("click",toggleScoreboardFullscreen);
+$("monitorBtn").addEventListener("click",()=>{
+  if(!stationResourceId)return;
+  // Divácka obrazovka stanice v novom okne: presuň ho na monitor nad stanicou alebo otvor rovnakú adresu na monitore.
+  window.open(`/obrazovka-stanice/?r=${encodeURIComponent(stationResourceId)}`,"csp-station-screen","popup,width=1280,height=720");
+});
 document.addEventListener("fullscreenchange",()=>{
   $("fullscreenBtn").textContent=document.fullscreenElement?"Ukončiť fullscreen":"Celá obrazovka";
 });
