@@ -507,6 +507,7 @@ input:focus,select:focus{border-color:var(--gold)}
 .ops-badge.smart,.ops-badge.online{color:var(--green);background:var(--green-dim)}
 .ops-badge.manual{color:var(--gold);background:var(--gold-dim)}.ops-badge.offline{color:var(--red);background:var(--red-dim)}
 .ops-match{font-size:.8rem;color:var(--muted-2);margin-top:10px;min-height:38px}
+.ops-screen{margin-top:.45rem;font-size:.78rem;color:var(--muted,#90978f)}.ops-screen b{color:var(--gold,#d4a843);letter-spacing:.02em;user-select:all}
 .ops-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.ops-actions .match-op{flex:1}
 .match-resource-select{width:140px;padding:7px 8px;font-size:.72rem;border-radius:7px}
 .group-head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:0}
@@ -4666,11 +4667,25 @@ async function assignGroupResource(groupIndexZero,resourceId){
   }
 }
 
+const stationScreenCodes=new Map();let stationCodesFor='';
+async function loadStationScreenCodes(tournamentId){
+  const missing=tournamentOperations.some(r=>!stationScreenCodes.has(r.resource_id));
+  if(!missing&&stationCodesFor===tournamentId)return;
+  try{
+    const {data,error}=await cspAuth.client.rpc('get_station_screen_codes',{p_tournament_id:tournamentId});
+    if(error)throw error;
+    stationCodesFor=tournamentId;
+    (data||[]).forEach(x=>stationScreenCodes.set(x.resource_id,x.code));
+    document.querySelectorAll('.ops-screen[data-res]').forEach(el=>{const c=stationScreenCodes.get(el.dataset.res);if(c)el.innerHTML=`🖥 <b>connectsportspro.com/s/${esc(c)}</b>`});
+  }catch(err){console.warn('[turnament] station screen codes:',err)}
+}
+const stationScreenUrl=r=>{const c=stationScreenCodes.get(r.resource_id);return c?`${location.origin}/s/${c}`:`${location.origin}/obrazovka-stanice/?r=${encodeURIComponent(r.resource_id)}`};
 async function loadTournamentOperations(tournamentId){
   try{
     const {data,error}=await tournamentRpc('get_tournament_operations',{p_tournament_id:tournamentId});
     if(error)throw error;
     tournamentOperations=data||[];
+    loadStationScreenCodes(tournamentId);
     return tournamentOperations;
   }catch(err){
     console.error('[turnament] operations RPC load:',err);
@@ -4724,6 +4739,7 @@ function renderOperationCard(r){
         ${r.operating_mode==='smart'?`<span class="ops-badge ${r.tablet_online?'online':'offline'}">${r.tablet_online?'ONLINE':'OFFLINE'}</span>`:''}
       </span></div>
       <div class="ops-match">${players}</div>
+      <div class="ops-screen" data-res="${esc(r.resource_id)}" title="Adresa obrazovky stanice pre monitor alebo TV">${stationScreenCodes.has(r.resource_id)?`🖥 <b>connectsportspro.com/s/${esc(stationScreenCodes.get(r.resource_id))}</b>`:'🖥 adresa obrazovky sa načítava…'}</div>
       <div class="ops-actions">
         <button class="match-op" onclick="toggleResourceMode('${r.resource_id}','${r.operating_mode}')">${r.operating_mode==='smart'?'Prepnúť MANUAL':'Prepnúť SMART'}</button>
         ${r.operating_mode==='smart'?`<button class="match-op qr" onclick="showResourceQr('${r.resource_id}')">▦ QR tabletu</button>`:''}
@@ -4853,10 +4869,9 @@ async function showResourceQr(resourceId){
 }
 function showResourceScreen(resourceId){
   const r=tournamentOperations.find(x=>x.resource_id===resourceId);if(!r)return;
-  const u=new URL('/obrazovka-stanice/',location.origin);
-  u.searchParams.set('r',r.resource_id);
+  const u=new URL(stationScreenUrl(r));
   matchQrTitle.textContent=`Obrazovka · ${r.resource_label}`;
-  matchQrSub.textContent='Otvor na monitore nad stanicou. Prepína sa sama podľa zápasu na stanici.';
+  matchQrSub.textContent=`Na TV alebo monitore zadaj v prehliadači ${u.host}${u.pathname} a ulož ako domovskú stránku. Adresa platí aj pre ďalšie turnaje.`;
   matchQrUrl.value=u.toString();
   matchQrOpenBtn.dataset.url=u.toString();
   matchQrCode.innerHTML='';

@@ -67,6 +67,7 @@ body:hover .fs{opacity:.85}
 'use strict';
 const params=new URLSearchParams(location.search);
 const RES=params.get('r')||params.get('station')||'';
+const CODE=((location.pathname.match(/^\/s\/([A-Za-z0-9]{3,8})\/?$/)||[])[1]||params.get('s')||'').toUpperCase();
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pairKey=(a,b)=>[String(a||'').trim().toLowerCase(),String(b||'').trim().toLowerCase()].sort().join('|');
@@ -227,7 +228,7 @@ function render(){
 }
 function fail(title,copy){$('wrap').innerHTML=`<div class="err"><div><h2>${esc(title)}</h2><p>${esc(copy)}</p></div></div>`}
 async function load(){
-  const {data:d,error}=await client.rpc('get_station_display_payload',{p_resource_id:RES});
+  const {data:d,error}=CODE?await client.rpc('get_station_display_payload_by_code',{p_code:CODE}):await client.rpc('get_station_display_payload',{p_resource_id:RES});
   if(error)throw error;
   data=d;render();
 }
@@ -235,7 +236,7 @@ $('fsBtn').addEventListener('click',()=>{const d=document.documentElement;if(!do
 setInterval(()=>{const el=document.querySelector('[data-clock]');if(!el||!data)return;const r=(data.tv?.matches||[]).find(x=>String(x.id)===String(data.current_match_id));if(r)el.textContent=clockText(r)},1000);
 setInterval(()=>{rotate++},15000);
 (async function init(){
-  if(!/^[0-9a-f-]{36}$/i.test(RES)){fail('Chýba stanica','Obrazovku stanice otvor tlačidlom v scoreboarde alebo v prevádzke turnaja.');return}
+  if(!CODE&&!/^[0-9a-f-]{36}$/i.test(RES)){fail('Chýba stanica','Obrazovku stanice otvor tlačidlom v scoreboarde alebo v prevádzke turnaja.');return}
   client=window.cspAuth?.client;
   if(!client){fail('Pripojenie nie je dostupné','Skús obnoviť stránku.');return}
   let errs=0;
