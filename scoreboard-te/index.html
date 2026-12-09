@@ -1949,9 +1949,33 @@ const NOT_CHECKOUT=new Set([169,168,166,165,163,162,159]);
 function canCheckout(r){return state.doubleOut?(r<=170&&r>1&&!NOT_CHECKOUT.has(r)):(r<=180&&r>0);}
 
 /* ════════════════════ RENDER ════════════════════ */
+var lastDartsDetail="",dartsDetailTimer=null;
+function syncDartsDetail(){
+  if(TEAM_GAME_ID||!MATCH_ID||!MATCH_TOKEN||!teMatchStarted||tournamentResultSubmitting)return;
+  if(mode()!=="darts")return;
+  const players=activePlayers().slice(0,2).map(p=>({
+    remaining:Number(p.remaining||0),
+    avg:p.turns?Math.round(Number(p.scored||0)/p.turns*10)/10:0,
+    last:p.turns?Number(p.last||0):null,
+    darts:Number(p.turns||0)*3,
+    legs:Number(p.legs||0)
+  }));
+  const detail={sport:"darts",start:startScore(),double_out:!!state.doubleOut,turn:Number(state.currentIndex||0),players};
+  const key=JSON.stringify(detail);
+  if(key===lastDartsDetail)return;
+  clearTimeout(dartsDetailTimer);
+  dartsDetailTimer=setTimeout(async()=>{
+    try{
+      const {error}=await cspAuth.client.rpc("update_scoreboard_match_detail",{p_match_id:MATCH_ID,p_match_token:MATCH_TOKEN,p_detail:detail});
+      if(error)throw error;
+      lastDartsDetail=key;
+    }catch(err){console.warn("[scoreboard-te] darts detail sync failed:",err)}
+  },250);
+}
 function render(){
   const m=mode();
   syncScoreboardLayoutMode();
+  try{syncDartsDetail()}catch(e){}
   // pills + labels
   $("disciplinePill").textContent = currentDisciplineLabel();
   $("currentPlayer").textContent=activePlayers()[state.currentIndex].name;
