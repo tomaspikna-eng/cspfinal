@@ -50,6 +50,10 @@
   ],
   "rewrites": [
     {
+      "source": "/s/:code",
+      "destination": "/obrazovka-stanice/"
+    },
+    {
       "source": "/",
       "has": [
         {
