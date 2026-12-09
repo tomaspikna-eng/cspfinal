@@ -406,6 +406,12 @@ textarea{min-height:110px;resize:vertical}
     return isAdmin||role==='club'||role==='organization'?'/profil-ul/':'/profil/';
   }
 
+  function isClubAccount(profile,user){
+    const appMeta=user?.app_metadata||{};
+    const role=String(profile?.role||appMeta.role||'player').toLowerCase();
+    return role==='club'||role==='organization';
+  }
+
   async function getClub(userId){
     const result = await db
       .from('clubs')
@@ -465,7 +471,7 @@ textarea{min-height:110px;resize:vertical}
 
     $('calendarList').innerHTML = (result.data || []).map(eventRow => `
       <a class="event-row" href="/udalost/?id=${encodeURIComponent(eventRow.id)}">
-        <div class="club">${esc(eventRow.club_name || 'Connect Sports Pro')}</div>
+        <div class="club">${esc(eventRow.location_text || eventRow.club_name || 'Connect Sports Pro')}</div>
         <div class="type">${esc(eventRow.event_type || eventRow.title || 'Udalosť')}</div>
         <div class="date">${esc(fmt(eventRow.starts_at))}</div>
       </a>
@@ -505,7 +511,7 @@ textarea{min-height:110px;resize:vertical}
       : '';
 
     $('detailGrid').innerHTML = `
-      <div class="item"><small>Klub</small><strong>${esc(eventRow.clubs?.name || '—')}</strong></div>
+      <div class="item"><small>Organizátor</small><strong>${esc(eventRow.clubs?.name || eventRow.owner?.full_name || '—')}</strong></div>
       <div class="item"><small>Typ</small><strong>${esc(eventRow.event_type || '—')}</strong></div>
       ${seriesMarkup}
       <div class="item"><small>Šport</small><strong>${esc(eventRow.sport || '—')}</strong></div>
@@ -557,7 +563,7 @@ textarea{min-height:110px;resize:vertical}
 
     const result = await db
       .from('events')
-      .select('*,clubs(name)')
+      .select('*,clubs(name),owner:profiles!events_owner_id_fkey(full_name)')
       .eq('id', id)
       .maybeSingle();
 
@@ -669,7 +675,13 @@ textarea{min-height:110px;resize:vertical}
         throw Error('Pre vytvorenie alebo úpravu udalosti sa musíš prihlásiť.');
       }
 
-      const club = await getClub(session.user.id);
+      let ownerProfile = currentProfile;
+      if(!ownerProfile){
+        const roleResult = await db.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
+        ownerProfile = roleResult.data || null;
+      }
+      const clubAccount = isClubAccount(ownerProfile,session.user);
+      const club = clubAccount ? await getClub(session.user.id) : null;
       const start = new Date($('startsAt').value);
 
       if(Number.isNaN(start.getTime())){
@@ -690,7 +702,7 @@ textarea{min-height:110px;resize:vertical}
 
       const payload = {
         owner_id:session.user.id,
-        club_id:club?.id || currentEvent?.club_id || null,
+        club_id:clubAccount ? (club?.id || currentEvent?.club_id || null) : null,
         title:$('title').value.trim(),
         event_type:$('eventType').value,
         sport:$('sport').value.trim(),
@@ -733,7 +745,7 @@ textarea{min-height:110px;resize:vertical}
           .update(payload)
           .eq('id', editingEventId)
           .eq('owner_id', session.user.id)
-          .select('*,clubs(name)')
+          .select('*,clubs(name),owner:profiles!events_owner_id_fkey(full_name)')
           .single();
 
         if(update.error) throw update.error;
