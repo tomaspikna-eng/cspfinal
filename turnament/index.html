@@ -2035,8 +2035,11 @@ async function silentSyncMatches(tournamentId){
   if(!curT || curT.id!==tournamentId)return;
   try{
     const matchRows=await reloadRealMatches();
+    const oldCount=curT.rr?.matches?.length;
+    const rebuilt=rebuildRepairedRR(curT,matchRows);
     applyMatchRowsToBracket(matchRows);
-    patchAllVisibleMatches();
+    if(rebuilt&&oldCount!==curT.rr?.matches?.length){const area=document.getElementById('matchArea');if(area)area.innerHTML=renderMatchArea(curT);}
+    else patchAllVisibleMatches();
   }catch(err){
     console.error('[turnament] silent match sync:',err);
   }
@@ -2458,6 +2461,43 @@ function rebuildComboGroupMatches(t){
   normalizeTournamentMatchIdentity(t);
 }
 
+function rrHasAttendanceRepair(t){
+  return t?.format==='rr' && Array.isArray(t.config?.rr_disqualified_player_ids);
+}
+function rrDisqualified(t,p){
+  return rrHasAttendanceRepair(t) && !!p?.id && t.config.rr_disqualified_player_ids.includes(p.id);
+}
+function rrConflictNumbers(t){
+  return rrHasAttendanceRepair(t)?(t.config.rr_unresolved_duplicate_match_numbers||[]):[];
+}
+function rrDoubleForfeit(t,m){
+  return rrHasAttendanceRepair(t) && (t.config.rr_double_forfeit_match_numbers||[]).includes(Number(m?.number));
+}
+function rebuildRepairedRR(t,rows){
+  if(!rrHasAttendanceRepair(t)||!Array.isArray(rows)||!rows.length)return false;
+  const players=new Map((t.players||[]).map(p=>[p.id,p]));
+  const ordered=[...rows].sort((a,b)=>Number(a.match_number)-Number(b.match_number));
+  if(!ordered.every((r,i)=>Number(r.match_number)===i+1&&players.has(r.player1_id)&&players.has(r.player2_id)))return false;
+  const old=new Map((t.rr?.matches||[]).map(m=>[Number(m.number),m]));
+  t.rr={...(t.rr||{}),matches:ordered.map(row=>{
+    const p1=players.get(row.player1_id),p2=players.get(row.player2_id);
+    const closed=['completed','forfeited'].includes(row.status);
+    const winner=closed?(row.winner_id===p1.id?1:row.winner_id===p2.id?2:null):null;
+    const m={...(old.get(Number(row.match_number))||{}),number:Number(row.match_number),key:row.round_key,
+      round:Number(row.round_number)||1,p1:{...p1},p2:{...p2},s1:closed?row.score1:null,s2:closed?row.score2:null,winner};
+    delete m.resultSig;
+    if(winner)m.resultSig=TM.matchSig(m);
+    return m;
+  })};
+  t.pairingOverrides=Object.fromEntries(ordered.filter(r=>r.pairing_manual_override).map(r=>[r.round_key,{player1_id:r.player1_id,player2_id:r.player2_id}]));
+  return true;
+}
+function rrTournamentStandings(t){
+  const conflicts=new Set(rrConflictNumbers(t));
+  const dqNames=new Set((t.players||[]).filter(p=>rrDisqualified(t,p)).map(p=>p.name));
+  const rows=rrTable(t.players||[],(t.rr?.matches||[]).filter(m=>!conflicts.has(Number(m.number))));
+  return [...rows.filter(r=>!dqNames.has(r.name)),...rows.filter(r=>dqNames.has(r.name)).map(r=>({...r,disqualified:true}))];
+}
 function ensureBracket(t){
   const players=Array.isArray(t.players)?t.players:[];
   if(t.format==='sko'){
@@ -2983,6 +3023,7 @@ async function viewDetail(id){
   const hadLocalBracket = Object.keys(localState).length > 0;
   curT = { ...t, ...localState };
   ensureBracket(curT);
+  rebuildRepairedRR(curT,matchRows);
   // A completed group phase may have been loaded from another browser or
   // from an older database state. Generate/recompute phase 2 here as well as
   // immediately after score entry, so the transition is deterministic on
@@ -3818,10 +3859,14 @@ function renderMatchList(t){
   else if(t.format==='rr'){
     const rr=t.rr; if(!rr||!rr.matches.length) return `<div class="note-box">Žiadne zápasy — potrebuješ aspoň 2 hráčov.</div>`;
     // Rovnaká rozhodovacia logika ako v skupinách kombinovaného formátu.
-    const standings=rrTable(Array.isArray(t.players)?t.players:[],rr.matches);
+    const standings=rrTournamentStandings(t);
     let html=`<div class="branch-label conv" style="margin-top:0">Výsledková tabuľka</div>
       <div class="standings standings-scroll">${RR_STANDINGS_HEAD}`;
-    standings.forEach((s,i)=>html+=`<div class="st-row2">${rrStandingCells(s,i,esc(s.name))}</div>`);
+    standings.forEach((s,i)=>{
+      const label=esc(s.name)+(s.disqualified?' <span class="csp-player-badge">DISKVALIFIKÁCIA</span>':'');
+      html+='<div class="st-row2">'+rrStandingCells(s,i,label)+'</div>';
+    });
+    if(rrConflictNumbers(t).length)html+='<div class="note-box">Duplicitné výsledky '+rrConflictNumbers(t).map(n=>'#'+Number(n)).join(', ')+' sú dočasne nezapočítané do potvrdenia správneho výsledku.</div>';
     html+=`</div>`;
     html+=`<div class="branch-label win" style="margin-top:18px">Zoznam zápasov · hráčov v kole môžeš prehodiť potiahnutím</div>`;
     let lastRound=0;
@@ -3994,7 +4039,7 @@ function tournamentFlowFinished(t){
   if(!t) return false;
   if(t.format==='sko') return !!TM.champion(t.bracket)&&thirdPlaceFinished(t);
   if(t.format==='dko') return dkoFlowFinished(t.dko)&&thirdPlaceFinished(t);
-  if(t.format==='rr') return !!(t.rr?.matches?.length && t.rr.matches.every(m=>m.winner!=null));
+  if(t.format==='rr') return !!(!rrConflictNumbers(t).length && t.rr?.matches?.length && t.rr.matches.every(m=>m.winner!=null||rrDoubleForfeit(t,m)));
   if(t.format==='rr_sko'||t.format==='rr_dko') return comboAllGroupsDone(t) && comboPhase2Finished(t.phase2) && thirdPlaceFinished(t);
   return false;
 }
@@ -4087,7 +4132,7 @@ function finalTournamentRanking(t){
   if(t.format==='sko') return applyBronze(TM.skoRanking(t.bracket).map(r=>({...r,id:playerByName.get(r.name)?.id||null,stage:'knockout'})));
   if(t.format==='dko') return applyBronze(TM.dkoRanking(t.dko).map(r=>({...r,id:playerByName.get(r.name)?.id||null,stage:'knockout'})));
   if(t.format==='rr'){
-    const rows=rrTable(t.players||[],t.rr?.matches||[]);
+    const rows=rrTournamentStandings(t).filter(r=>!r.disqualified);
     return rows.map((r,i)=>({id:playerByName.get(r.name)?.id||null,name:r.name,seed:r.seed,place:i+1,wins:r.w,losses:r.l,gw:r.gw,gl:r.gl,pct:r.pct,stage:'round_robin'}));
   }
   return [];
@@ -4934,7 +4979,8 @@ function pairingDragAttrs(loc,side){
 function matchRow(m, loc){
   const walkover=TM.isWalkover(m)||(m.p1&&m.p1.bye)||(m.p2&&m.p2.bye);
   const name=(p)=> p? (p.bye?'<span class="mt-bye">W.O.</span>':`${esc(p.name)}${isLinkedCspPlayer(p)?'<span class="csp-player-badge linked">CSP ✓</span>':''}`) : (walkover?'<span class="mt-bye">W.O.</span>':'<span class="mt-wait">čaká na postup</span>');
-  const done = m.winner!=null && !walkover;
+  const doubleForfeit=rrDoubleForfeit(curT,m);
+  const done = (m.winner!=null || doubleForfeit) && !walkover;
   const w1=m.winner===1, w2=m.winner===2;
   const row=rowForMatch(m,loc);
   const running=row?.status==='live'||row?.status==='in_progress';
@@ -4943,7 +4989,7 @@ function matchRow(m, loc){
   const hasDbScore=row&&(row.score1!=null||row.score2!=null);
   const showLiveScore=!walkover&&(running||smartAssigned||hasDbScore);
   const score = done ? `<span class="mt-score mono">${m.s1??'–'}:${m.s2??'–'}</span>` : showLiveScore ? `<span class="mt-score mono">${row?.score1??0}:${row?.score2??0}</span>` : (walkover?`<span class="mt-bye">postup</span>`:`<span class="mt-vs">vs</span>`);
-  const clickable = !isPublicReadOnly && !walkover && m.p1 && m.p2 && !(m.p1.bye)&&!(m.p2.bye);
+  const clickable = !isPublicReadOnly && !doubleForfeit && !walkover && m.p1 && m.p2 && !(m.p1.bye)&&!(m.p2.bye);
   const isRunning=(row?.status==='live'||row?.status==='in_progress')&&!row?.match_clock_paused_at;
   const liveClass=(row?.status==='live'||row?.status==='in_progress')?(row?.match_clock_paused_at?'live-paused':'live-running'):(row?.match_clock_stopped_at?'live-stopped':'');
   const prefix=String(loc||'').split(':')[0];
@@ -4958,9 +5004,9 @@ function matchRow(m, loc){
     ${isRunning?'<div class="match-live-banner"><span class="pulse"></span>Prebiehajúci zápas</div>':''}
     <div class="match-row ${done?'done':''} ${clickable?'clickable':''} ${manual?'manual-pairing':''}" ${clickable?`onclick="openMatch('${loc}')"`:''}>
       <span class="mt-key mono">${esc(matchDisplayKey(m))}${manual?'<span class="bracket-manual-tag">MANUÁLNE</span>':''}</span>
-      <span class="mt-side ${w1?'win':''}${pair1Class}"${pair1Attrs}${stopPairClick}>${name(m.p1)}</span>
-      ${score}
-      <span class="mt-side right ${w2?'win':''}${pair2Class}"${pair2Attrs}${stopPairClick}>${name(m.p2)}</span>
+      <span class="mt-side ${w1?'win':''}${pair1Class}"${pair1Attrs}${stopPairClick}>${name(m.p1)}${rrDisqualified(curT,m.p1)?' <span class="csp-player-badge">DQ</span>':''}</span>
+      ${doubleForfeit?'<span class="mt-bye">DQ – DQ</span>':score}
+      <span class="mt-side right ${w2?'win':''}${pair2Class}"${pair2Attrs}${stopPairClick}>${name(m.p2)}${rrDisqualified(curT,m.p2)?' <span class="csp-player-badge">DQ</span>':''}</span>
       ${done?'<span class="mt-check">✓</span>':(clickable?'<span class="mt-edit">›</span>':'')}
     </div>
     ${clickable && !isPublicReadOnly?liveMatchControls(m,loc):''}
