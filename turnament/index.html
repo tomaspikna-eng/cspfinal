@@ -495,6 +495,10 @@ input:focus,select:focus{border-color:var(--gold)}
 
 /* ── TOURNAMENT OPERATIONS ── */
 .ops-panel{margin-bottom:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.tournament-info-item.match-count-item{background:rgba(38,208,125,.12);border:1px solid rgba(38,208,125,.45);border-radius:999px;padding:3px 12px;margin-left:16px}
+.tournament-info-item+.tournament-info-item.match-count-item:before{content:none}
+.tournament-info-item.match-count-item .k{color:var(--green)}
+.tournament-info-item.match-count-item .v{color:var(--green);font-size:1.05em;font-weight:900;font-variant-numeric:tabular-nums}
 .fold-bar{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:2px 0}
 .fold-bar:focus-visible{outline:2px solid var(--gold,#d4a843);outline-offset:4px;border-radius:6px}
 .fold-caret{display:inline-block;transition:transform .2s;color:var(--gold,#d4a843);font-size:.9rem}
@@ -3127,6 +3131,7 @@ async function viewDetail(id){
       ${isCmb?`<span class="tournament-info-item"><span class="k">Skupiny</span><span class="v">${curT.groups} × postup ${curT.advance}</span></span>`:''}
       ${curT.date?`<span class="tournament-info-item"><span class="k">Dátum</span><span class="v">${esc(curT.date)}</span></span>`:''}
       ${curT.venue?`<span class="tournament-info-item"><span class="k">Miesto</span><span class="v">${esc(curT.venue)}</span></span>`:''}
+      <span class="tournament-info-item match-count-item"><span class="k">Zápasy</span><span class="v" id="matchCountInfo">${matchCountText(curT)}</span></span>
     </div>
     <div class="detail-grid">
       <div class="detail-card matches-wide">
@@ -4827,6 +4832,22 @@ function toggleFold(key,btn){
 function foldBar(key,title,summary,open){
   return `<button type="button" class="fold-bar" aria-expanded="${open?'true':'false'}" onclick="toggleFold('${key}',this)"><span class="fold-caret" aria-hidden="true">▸</span><span class="fold-title">${title}</span><span class="fold-sum">${summary||''}</span></button>`;
 }
+/* Počet zápasov turnaja: odohrané / všetky (bez voľných postupov). */
+function matchCountStats(t){
+  const seen=new WeakSet();let total=0,played=0;
+  (function walk(n,d){
+    if(!n||typeof n!=='object'||d>12||seen.has(n))return;seen.add(n);
+    if(Array.isArray(n)){n.forEach(x=>walk(x,d+1));return}
+    if('p1' in n&&'p2' in n&&('number' in n||'key' in n)){
+      if(!Number(n.number)||n.p1?.bye||n.p2?.bye||n._walkover||n._resolvedEmpty)return;
+      total++;if(n.winner===1||n.winner===2)played++;return;
+    }
+    for(const [k,v] of Object.entries(n)){if(k==='players'||k==='pairingOverrides'||k==='protectedSeeds')continue;walk(v,d+1)}
+  })(t,0);
+  return {total,played};
+}
+function matchCountText(t){const c=matchCountStats(t);return c.total?`${c.played}/${c.total}`:'–'}
+setInterval(()=>{const el=document.getElementById('matchCountInfo');if(el&&curT){const v=matchCountText(curT);if(el.textContent!==v)el.textContent=v}},2000);
 function renderOperationsPanel(){
   const cards=tournamentOperations.map(renderOperationCard).join('');
   const total=tournamentOperations.length,busy=tournamentOperations.filter(r=>r.match_id).length;
