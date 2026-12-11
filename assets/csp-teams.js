@@ -105,7 +105,7 @@ function renderCompetitions(){
   if(!state.competitions.length){el.innerHTML='<div class="empty">Zatiaľ nemáš vytvorenú tímovú súťaž.</div>';return}
   el.innerHTML=state.competitions.map(function(c){
     var names=compTeamIds(c.id).map(function(id){var t=teamById(id);return t&&(t.short_name||t.name)}).filter(Boolean);
-    return '<article class="competition-card"><div class="competition-top"><div><span class="eyebrow">'+esc(c.season_name||'Tímová súťaž')+'</span><h3>'+esc(c.name)+'</h3></div><span class="status '+esc(c.status)+'">'+esc(c.status)+'</span></div><p>'+esc(c.sport)+' · Best of '+c.default_best_of+' duelov · '+esc(c.default_discipline)+' · Race to '+c.default_race_to+'</p><div class="team-chips">'+(names.length?names.map(function(n){return '<span>'+esc(n)+'</span>'}).join(''):'<span>Bez tímov</span>')+'</div><button class="btn small ghost" data-comp-meeting="'+c.id+'">+ Stretnutie</button></article>';
+    return '<article class="competition-card"><div class="competition-top"><div><span class="eyebrow">'+esc(c.season_name||'Tímová súťaž')+'</span><h3>'+esc(c.name)+'</h3></div><div class="comp-actions"><span class="status '+esc(c.status)+'">'+esc(c.status)+'</span><button class="icon-del" type="button" title="Zmazať súťaž" aria-label="Zmazať súťaž" data-delete-comp="'+c.id+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div></div><p>'+esc(c.sport)+' · Best of '+c.default_best_of+' duelov · '+esc(c.default_discipline)+' · Race to '+c.default_race_to+'</p><div class="team-chips">'+(names.length?names.map(function(n){return '<span>'+esc(n)+'</span>'}).join(''):'<span>Bez tímov</span>')+'</div><button class="btn small ghost" data-comp-meeting="'+c.id+'">+ Stretnutie</button></article>';
   }).join('');
 }
 
@@ -201,7 +201,19 @@ async function handleTeamAction(e){
     toast('Tím odstránený.');await loadAll();
   }
 }
-function handleCompetitionAction(e){var b=e.target.closest('[data-comp-meeting]');if(b)openMeetingModal(b.dataset.compMeeting)}
+async function handleCompetitionAction(e){
+  var d=e.target.closest('[data-delete-comp]');
+  if(d){
+    var c=state.competitions.find(function(x){return x.id===d.dataset.deleteComp});if(!c)return;
+    var n=state.meetings.filter(function(x){return x.competition_id===c.id}).length;
+    if(!confirm('Naozaj zmazať súťaž "'+c.name+'"?'+(n?' Zmažú sa aj všetky jej stretnutia ('+n+') a ich výsledky.':'')+' Tímy a hráči zostanú.'))return;
+    d.disabled=true;
+    var r=await cspAuth.client.from('team_competitions').delete().eq('id',c.id);
+    if(r.error){d.disabled=false;toast(r.error.message,true);return}
+    toast('Súťaž zmazaná.');await loadAll();return;
+  }
+  var b=e.target.closest('[data-comp-meeting]');if(b)openMeetingModal(b.dataset.compMeeting)
+}
 function handleMeetingAction(e){var b=e.target.closest('[data-manage-meeting]');if(b)location.href='/teams/priebeh/?meeting_id='+encodeURIComponent(b.dataset.manageMeeting)}
 
 async function saveTeam(e){
