@@ -416,6 +416,10 @@ input:focus,select:focus{border-color:var(--gold)}
 .bulk-box textarea:focus{border-color:var(--gold)}
 .player-stats{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .player-count{font-size:.9rem;font-weight:700}.player-count b{color:var(--gold);font-family:var(--mono)}
+.rr-groups-box{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin:0 0 16px;padding:14px 16px;border:1px solid var(--gold-b);background:var(--gold-dim);border-radius:12px}
+.rr-groups-box .field{margin:0;width:160px}
+.rr-groups-info{font-size:.86rem;color:var(--muted-2);padding-bottom:12px}
+.rr-groups-info b{color:var(--fg)}
 .player-bracket{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
 .player-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto}
 .pl-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:9px;transition:.12s}
@@ -5756,6 +5760,11 @@ function selectWizFormat(k){
   if(k==='rr_sko'||k==='rr_dko'){wiz.groups=Math.max(1,Number(wiz.groups)||2);}
   renderWiz();
 }
+function setRrPerGroup(v){
+  const n=Math.max(1,wizardParticipants().length);
+  const per=Math.max(2,Math.floor(Number(v)||2));
+  setRrGroups(Math.max(1,Math.ceil(n/per)));
+}
 function setRrGroups(v){
   const n=Math.max(1,Math.min(64,Math.floor(Number(v)||1)));
   if(n>1){
@@ -5856,6 +5865,10 @@ function renderWiz(){
     p.innerHTML=`
       <h2>Hráči · prezenčná listina</h2><div class="sub">${playersLocked()?'Zloženie turnaja je uzamknuté, lebo sa už začal prvý zápas. Prítomnosť hráčov môžeš ďalej upravovať.':playersLocked()?'Žiadny zápas sa ešte nezačal. Hráčov môžeš pridať aj odobrať. Ak ich zmeníš, rozpis sa pri uložení vylosuje nanovo.':'Pridaj hráčov, nastav seedovanie a parametre formátu. Pri príchode potvrď ich fyzickú prítomnosť prepínačom Prítomný.'}</div>
       ${wiz.seriesRosterMode?`<div class="note-box" style="margin-bottom:14px"><b>Stála súpiska série${wiz.series_round_number?` · ${wiz.series_round_number}. kolo`:``}:</b> označ hráčov, ktorí sú prítomní. Do turnaja sa zaradia iba prítomní; ostatní zostanú uložení pre ďalšie kolá.</div>`:''}
+      ${(wiz.format==='rr'||wiz.groupsOnly)&&!wiz.formatLocked&&!isKarty()?(()=>{const n=wizardParticipants().length,g=wiz.groupsOnly?Math.max(2,Number(wiz.groups)||2):1;return `<div class="rr-groups-box">
+        <div class="field"><label>Počet skupín</label><input type="number" id="wRrGroups" min="1" max="64" value="${g}" onchange="setRrGroups(this.value)"/></div>
+        <div class="field"><label>Hráčov v skupine</label><input type="number" id="wRrPerGroup" min="2" max="256" value="${Math.ceil(Math.max(1,n)/g)}" onchange="setRrPerGroup(this.value)"/></div>
+        <div class="rr-groups-info">${(()=>{const lo=Math.floor(n/g),hi=Math.ceil(n/g);const po=lo===hi?`po ${hi} hráčoch`:`po ${hi} a ${lo} hráčoch`;return g>1?`<b>${g} ${g<5?'skupiny':'skupín'} ${po}</b> · ${rrGroupMatchCount(n,g)} zápasov spolu`:`<b>Jedna skupina</b> · všetci hrajú každý s každým · ${rrGroupMatchCount(n,1)} zápasov`;})()}</div></div>`;})():''}
       ${playersLocked()?'':`<div class="player-add">
         <input id="wPlayerName" placeholder="Meno a priezvisko hráča" onkeydown="if(event.key==='Enter')addPlayer()"/>
         <button class="btn btn-primary" onclick="addPlayer()">＋ Pridať</button></div>
@@ -5916,9 +5929,7 @@ function renderWiz(){
       ${formatChanged?`<div class="note-box"><b>Zmena formátu:</b> po uložení sa existujúca neodohraná štruktúra zápasov zruší a vygeneruje podľa nového formátu.</div>`:''}
       <div class="fmt-section">Jedna fáza</div><div class="fmt-list">${card('rr')}${card('sko')}${card('dko')}</div>
       <div class="fmt-section">Kombinácia — skupiny → vyraďovák</div><div class="fmt-list">${card('rr_sko')}${card('rr_dko')}</div>
-      ${rrLike?`<div class="fmt-section">Skupiny</div><div class="row2">
-        <div class="field"><label>Počet skupín</label><input type="number" id="wRrGroups" min="1" max="64" value="${rrG}" onchange="setRrGroups(this.value)"/><div class="hint">${rrG>1?`≈ ${Math.ceil(wiz.players.length/rrG)} hráčov na skupinu`:'1 = všetci hrajú každý s každým'}</div></div></div>
-        <div class="note-box"><b>${rrG>1?'Skupiny':'Skupinová fáza'}:</b> ${rrGroupMatchCount(wiz.players.length,rrG)} zápasov${rrG>1?` spolu v ${rrG} skupinách. V každej skupine hrá každý s každým, vyraďovačka sa nehrá.`:` pri ${wiz.players.length} hráčoch.`}</div>`:''}
+      ${rrLike?`<div class="note-box"><b>${rrG>1?`${rrG} ${rrG<5?'skupiny':'skupín'}`:'Jedna skupina'}:</b> ${rrGroupMatchCount(wiz.players.length,rrG)} zápasov. Počet skupín nastavíš v kroku Hráči.</div>`:''}
       ${!wiz.groupsOnly&&(wiz.format==='rr_sko'||wiz.format==='rr_dko')?`<div class="note-box"><b>Skupinová fáza:</b> ${comboGroupMatches} zápasov spolu vo všetkých skupinách.</div>`:''}
       ${isCombo()&&!wiz.groupsOnly?`<div class="fmt-section">Nastavenie skupín</div><div class="row2">
         <div class="field"><label>Počet skupín</label><input type="number" id="wGroups" min="1" max="64" value="${wiz.groups}" oninput="wiz.groups=Math.max(1,+this.value);refreshGroupNote()"/><div class="hint">≈ ${perGroup} hráčov na skupinu</div></div>
