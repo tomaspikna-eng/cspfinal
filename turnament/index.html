@@ -1451,7 +1451,7 @@ function setProfileBackLink(profile,user){
     }
     originalRenderWiz();
     var panel=document.getElementById('wizPanel');
-    if(!panel||!comboFormat(wiz.format)||wiz.formatLocked)return;
+    if(!panel||!comboFormat(wiz.format)||wiz.groupsOnly||wiz.formatLocked)return;
     if(wiz.step===2){
       var section=Array.prototype.slice.call(panel.querySelectorAll('.fmt-section')).find(function(el){
         return el.textContent.trim()==='Nastavenie skupín';
@@ -2215,6 +2215,8 @@ async function go(view, data){
 
 /* ── DASHBOARD ── */
 const FMT_LABEL={rr:'Round Robin',sko:'Single KO',dko:'Double KO',rr_sko:'Skupiny → SKO',rr_dko:'Skupiny → DKO',karty:'Karty'};
+function rrGroupsOnly(t){return !!t&&t.format==='rr_sko'&&t.config?.rr_groups_only===true;}
+function fmtLabel(t){if(rrGroupsOnly(t)){const n=Number(t.grp?.groups?.length||t.groups_count||t.groups)||0;return n?`Round Robin · ${n} ${n<5?'skupiny':'skupín'}`:'Round Robin · skupiny';}return FMT_LABEL[t?.format]||t?.format||'—';}
 function pcount(t){ return t.playerCount||(Array.isArray(t.players)?t.players.length:t.players)||0; }
 function tournamentStatusMeta(status){
   const key=String(status||'draft').toLowerCase();
@@ -2250,7 +2252,7 @@ async function viewDashboard(){
     return `<div class="t-list-row" role="row" onclick="openTournament('${t.id}')">
       <span class="t-list-name" title="${esc(t.name)}">${esc(t.name)}</span>
       <span class="t-list-game">${esc(tournamentGameLabel(t))}</span>
-      <span class="t-list-format">${esc(FMT_LABEL[t.format]||t.format||'—')}</span>
+      <span class="t-list-format">${esc(fmtLabel(t))}</span>
       <span class="t-list-count">${count}</span>
       <span class="t-list-date">${t.date?esc(t.date):'—'}</span>
       <span><span class="t-status ${status.key}">${status.label}</span></span>
@@ -2771,6 +2773,7 @@ function protectedPrelimComplete(phase){
   return phase.prelim.rounds.slice(0,phase.prelimCutoff+1).every(round=>round.every(m=>m.winner!=null));
 }
 function maybeGenerateComboPhase(t){
+  if(rrGroupsOnly(t)) return false;
   if(!comboAllGroupsDone(t)) return false;
   if(!t.phase2){
     const standings=comboStandings(t);
@@ -2828,7 +2831,7 @@ function comboQualifierPayload(t){
 
 let comboTransitionPromise=null;
 async function syncComboPhaseTransition(t){
-  if(!t || !(t.format==='rr_sko'||t.format==='rr_dko') || !comboAllGroupsDone(t)) return null;
+  if(!t || !(t.format==='rr_sko'||t.format==='rr_dko') || rrGroupsOnly(t) || !comboAllGroupsDone(t)) return null;
   if(t.knockoutPhaseId) return t.knockoutPhaseId;
   if(comboTransitionPromise) return comboTransitionPromise;
 
@@ -3065,7 +3068,7 @@ async function viewDetail(id){
     }
   }
   if(!isPublicReadOnly){loadTournamentDisplayKey();scheduleTvMatchRows();}
-  if((curT.format==='rr_sko'||curT.format==='rr_dko') && comboAllGroupsDone(curT) && !curT.knockoutPhaseId){
+  if((curT.format==='rr_sko'||curT.format==='rr_dko') && !rrGroupsOnly(curT) && comboAllGroupsDone(curT) && !curT.knockoutPhaseId){
     syncComboPhaseTransition(curT).then(()=>{
       const area=document.getElementById('matchArea');
       if(area) area.innerHTML=renderMatchArea(curT);
@@ -3102,7 +3105,7 @@ async function viewDetail(id){
     <button class="link-btn" onclick="${isPublicReadOnly?"location.href='/'":"go('dashboard')"}" style="margin-bottom:14px">← ${isPublicReadOnly?'Späť':'Späť na turnaje'}</button>
     <div class="page-head">
       <div>
-        <span class="fmt" style="display:inline-block;margin-bottom:8px">${FMT_LABEL[curT.format]||curT.format}</span>
+        <span class="fmt" style="display:inline-block;margin-bottom:8px">${esc(fmtLabel(curT))}</span>
         <div class="tournament-title-row">
           <h1>${esc(curT.name)}</h1>
           ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:''}
@@ -3125,17 +3128,17 @@ async function viewDetail(id){
     </div>
     ${isPublicReadOnly?'':renderOperationsPanel()}
     <div class="tournament-info-strip" aria-label="Informácie o turnaji">
-      <span class="tournament-info-item"><span class="k">Formát</span><span class="v">${FMT_LABEL[curT.format]}</span></span>
+      <span class="tournament-info-item"><span class="k">Formát</span><span class="v">${esc(fmtLabel(curT))}</span></span>
       <span class="tournament-info-item"><span class="k">Šport</span><span class="v">${esc(curT.sport)}${curT.discipline?' · '+esc(curT.discipline):''}</span></span>
       <span class="tournament-info-item"><span class="k">CSP IHS</span><span class="v">${(Array.isArray(curT.ihs_allowed_categories)&&curT.ihs_allowed_categories.length?curT.ihs_allowed_categories:IHS_ALL).map(ihsLevelLabel).join(' / ')}</span></span>
-      ${isCmb?`<span class="tournament-info-item"><span class="k">Skupiny</span><span class="v">${curT.groups} × postup ${curT.advance}</span></span>`:''}
+      ${isCmb&&!rrGroupsOnly(curT)?`<span class="tournament-info-item"><span class="k">Skupiny</span><span class="v">${curT.groups} × postup ${curT.advance}</span></span>`:''}
       ${curT.date?`<span class="tournament-info-item"><span class="k">Dátum</span><span class="v">${esc(curT.date)}</span></span>`:''}
       ${curT.venue?`<span class="tournament-info-item"><span class="k">Miesto</span><span class="v">${esc(curT.venue)}</span></span>`:''}
       <span class="tournament-info-item match-count-item"><span class="k">Zápasy</span><span class="v" id="matchCountInfo">${matchCountText(curT)}</span></span>
     </div>
     <div class="detail-grid">
       <div class="detail-card matches-wide">
-        <div class="dc-head match-head"><div><h3 id="matchViewTitle">${isCmb?(comboPhaseView==='final'?'Finálová fáza':'Skupinová fáza'):(matchViewMode==='bracket'?'Pavúk':'Zoznam zápasov')}</h3>${isPublicReadOnly?'':`<span class="mono" style="font-size:.65rem;color:var(--muted)">klikni na zápas → výsledok · dvojice v pavúku aj RR upravíš potiahnutím</span>`}</div>
+        <div class="dc-head match-head"><div><h3 id="matchViewTitle">${rrGroupsOnly(curT)?'Skupiny':isCmb?(comboPhaseView==='final'?'Finálová fáza':'Skupinová fáza'):(matchViewMode==='bracket'?'Pavúk':'Zoznam zápasov')}</h3>${isPublicReadOnly?'':`<span class="mono" style="font-size:.65rem;color:var(--muted)">klikni na zápas → výsledok · dvojice v pavúku aj RR upravíš potiahnutím</span>`}</div>
           <div class="match-view-switch" role="group" aria-label="Zobrazenie zápasov">
             <button class="match-view-btn ${matchViewMode==='list'?'active':''}" id="matchListViewBtn" onclick="setMatchView('list')">☷ Zoznam</button>
             <button class="match-view-btn ${matchViewMode==='bracket'?'active':''}" id="matchBracketViewBtn" onclick="setMatchView('bracket')">⑂ Pavúk</button>
@@ -3211,6 +3214,7 @@ async function editTournament(id){
       ihsCategories:Array.isArray(draftSnap?.ihsCategories)&&draftSnap.ihsCategories.length?draftSnap.ihsCategories:(Array.isArray(t.ihs_allowed_categories)&&t.ihs_allowed_categories.length?t.ihs_allowed_categories:[...IHS_ALL]),
       protectedSeeds:draftSnap?.protectedSeeds ?? bracketState.protectedSeeds ?? 0,
       thirdPlace:draftSnap?.thirdPlace ?? t.config?.third_place_playoff ?? false,
+      groupsOnly:t.format==='rr_sko'&&(draftSnap?.groupsOnly ?? t.config?.rr_groups_only===true),
       seedCount:Number(draftSnap?.seedCount ?? t.config?.seed_count ?? restoredPlayers.length),
       dkoShortened:draftSnap?.dkoShortened ?? t.config?.dko_shortened_sko ?? (t.config?.dko_cutover_size!=null),
       dkoCutover:Number(draftSnap?.dkoCutover ?? t.config?.dko_cutover_size ?? 8),
@@ -3234,7 +3238,7 @@ function updateMatchViewControls(){
   const isCombo=curT&&(curT.format==='rr_sko'||curT.format==='rr_dko');
   const title=document.getElementById('matchViewTitle');
   if(title){
-    title.textContent=isCombo
+    title.textContent=rrGroupsOnly(curT)?'Skupiny':isCombo
       ? (comboPhaseView==='final'?'Finálová fáza':'Skupinová fáza')
       : (matchViewMode==='bracket'?'Pavúk':'Zoznam zápasov');
   }
@@ -3273,6 +3277,9 @@ function renderMatchArea(t){
   applyPairingOverrides(t);
   const isCombo=t&&(t.format==='rr_sko'||t.format==='rr_dko');
   let body;
+  if(rrGroupsOnly(t)){
+    return renderComboGroupList(t)+renderTournamentEvaluation(t);
+  }
   if(isCombo){
     if(comboPhaseView==='final'){
       body=t.phase2
@@ -3815,6 +3822,9 @@ function renderBracketView(t){
   if(t.format==='rr'){
     return `<div class="note-box">Round Robin nemá vyraďovací pavúk. Použi zobrazenie Zoznam, kde sú zápasy rozdelené podľa kôl.</div>`;
   }
+  if(rrGroupsOnly(t)){
+    return `<div class="note-box">Round Robin v skupinách nemá vyraďovací pavúk. Použi zobrazenie Zoznam.</div>`;
+  }
   if((t.format==='rr_sko'||t.format==='rr_dko')&&!t.phase2){
     return `<div class="note-box">Pavúk sa zobrazí automaticky po dohraní skupinovej fázy.</div>`;
   }
@@ -3900,10 +3910,11 @@ function renderComboGroupList(t){
   if(!grp||!grp.groups)return `<div class="note-box">Skupiny sa nepodarilo vytvoriť.</div>`;
   const koType=t.format==='rr_dko'?'Double KO':'Single KO';
   const canMoveGroups=groupAssignmentsEditable();
-  let html=`<div class="note-box" style="margin-bottom:16px">${grp.groups.length} skupín · z každej postupuje najviac ${grp.advance} → následne ${koType}. Víťazi skupín majú chránené nasadenie. Ostatní postupujúci sa krížia medzi skupinami; pri 2 skupinách a postupe 3+3 je prvé kolo A2–B3 a B2–A3. ${canMoveGroups?'Pred prvým zápasom môžeš hráčov medzi skupinami manuálne prehodiť potiahnutím.':'Rozdelenie skupín je po začiatku hry uzamknuté.'}</div>`;
+  const groupsOnly=rrGroupsOnly(t);
+  let html=groupsOnly?`<div class="note-box" style="margin-bottom:16px">${grp.groups.length} ${grp.groups.length<5?'skupiny':'skupín'} · v každej skupine hrá každý s každým. Turnaj končí po dohraní všetkých skupín, vyraďovacia časť sa nehrá.</div>`:`<div class="note-box" style="margin-bottom:16px">${grp.groups.length} skupín · z každej postupuje najviac ${grp.advance} → následne ${koType}. Víťazi skupín majú chránené nasadenie. Ostatní postupujúci sa krížia medzi skupinami; pri 2 skupinách a postupe 3+3 je prvé kolo A2–B3 a B2–A3. ${canMoveGroups?'Pred prvým zápasom môžeš hráčov medzi skupinami manuálne prehodiť potiahnutím.':'Rozdelenie skupín je po začiatku hry uzamknuté.'}</div>`;
   grp.groups.forEach((g,gi)=>{
     const st=rrTable(g.players,g.matches);
-    const adv=Math.min(grp.advance,g.players.length);
+    const adv=groupsOnly?0:Math.min(grp.advance,g.players.length);
     html+=`<div class="group-head-row"><div class="branch-label conv" style="margin-top:0">Skupina ${esc(g.name)} · ${g.players.length} hráčov</div>${renderGroupResourceControl(gi)}</div>`;
     const gKey=`grp${gi}`,openG=foldOpen(gKey),gl=st[0];
     const gsum=gl&&gl.gp>0?`Líder: ${esc(gl.name)} · ${esc(gl.p)} b.`:'Zatiaľ bez výsledkov';
@@ -3924,7 +3935,9 @@ function renderComboGroupList(t){
       html+=matchRow(m,`grp:${gi}:${mi}`);
     });
   });
-  if(!comboAllGroupsDone(t)){
+  if(groupsOnly){
+    if(comboAllGroupsDone(t))html+=`<div class="note-box" style="margin-top:16px">✓ Všetky skupiny sú dohrané.</div>`;
+  }else if(!comboAllGroupsDone(t)){
     html+=`<div class="note-box" style="margin-top:16px">Po dohraní skupín sa automaticky vytvorí samostatná Finálová fáza podľa reálneho počtu postupujúcich.</div>`;
   }else if(!t.phase2){
     html+=`<div class="note-box" style="margin-top:16px">✓ Skupiny dohrané — generujem Finálovú fázu…</div>`;
@@ -4059,6 +4072,7 @@ function tournamentFlowFinished(t){
   if(t.format==='sko') return !!TM.champion(t.bracket)&&thirdPlaceFinished(t);
   if(t.format==='dko') return dkoFlowFinished(t.dko)&&thirdPlaceFinished(t);
   if(t.format==='rr') return !!(!rrConflictNumbers(t).length && t.rr?.matches?.length && t.rr.matches.every(m=>m.winner!=null||rrDoubleForfeit(t,m)));
+  if(rrGroupsOnly(t)) return comboAllGroupsDone(t);
   if(t.format==='rr_sko'||t.format==='rr_dko') return comboAllGroupsDone(t) && comboPhase2Finished(t.phase2) && thirdPlaceFinished(t);
   return false;
 }
@@ -4132,6 +4146,7 @@ function comboFinalRanking(t){
   const base=result.length;
   let previousRank=null,currentPlace=base;
   eliminated.forEach((e,idx)=>{
+    if(rrGroupsOnly(t)){result.push({...e,place:idx+1,pct:e.totalPct,stage:'round_robin'});return;}
     if(e.groupRank!==previousRank){currentPlace=base+idx+1;previousRank=e.groupRank;}
     result.push({...e,place:currentPlace,pct:e.totalPct});
   });
@@ -4147,6 +4162,7 @@ function finalTournamentRanking(t){
     const find=name=>rows.find(row=>row.name===name)||{name,id:playerByName.get(name)?.id||null,stage:'knockout'};
     return [...top,{...find(bronze.name),place:3},{...find(fourth.name),place:4},...rest.map(row=>({...row,place:Math.max(5,Number(row.place)||5)}))];
   };
+  if(rrGroupsOnly(t)) return comboFinalRanking(t);
   if(t.format==='rr_sko'||t.format==='rr_dko') return applyBronze(comboFinalRanking(t));
   if(t.format==='sko') return applyBronze(TM.skoRanking(t.bracket).map(r=>({...r,id:playerByName.get(r.name)?.id||null,stage:'knockout'})));
   if(t.format==='dko') return applyBronze(TM.dkoRanking(t.dko).map(r=>({...r,id:playerByName.get(r.name)?.id||null,stage:'knockout'})));
@@ -5608,6 +5624,7 @@ function wizardSnapshot(){
     advance:Math.max(1,Number(wiz?.advance)||1),
     protectedSeeds:Math.max(0,Number(wiz?.protectedSeeds)||0),
     thirdPlace:!!wiz?.thirdPlace,
+    groupsOnly:!!wiz?.groupsOnly&&wiz?.format==='rr_sko',
     ihsCategories:Array.isArray(wiz?.ihsCategories)&&wiz.ihsCategories.length?[...wiz.ihsCategories]:[...IHS_ALL],
     autoDraft:!!wiz?.autoDraft,
     source_event_id:wiz?.source_event_id||null,
@@ -5643,6 +5660,7 @@ async function flushWizardAutosave(force=false){
         dko_shortened_sko:snap.dkoShortened,
         dko_cutover_size:snap.dkoCutover,
         third_place_playoff:snap.thirdPlace,
+        rr_groups_only:!!snap.groupsOnly,
         present_player_names:snap.players.filter(p=>p.present).map(p=>p.name),
         draft_wizard:snap
       }
@@ -5662,6 +5680,7 @@ async function flushWizardAutosave(force=false){
         dko_shortened_sko:snap.dkoShortened,
         dko_cutover_size:snap.dkoCutover,
         third_place_playoff:snap.thirdPlace,
+        rr_groups_only:!!snap.groupsOnly,
         seed_count:Math.min(snap.players.length,snap.seedCount),
         present_player_names:snap.players.filter(p=>p.present).map(p=>p.name),
         draft_wizard:snap
@@ -5731,6 +5750,23 @@ function playersLocked(){return !!(wiz&&wiz.structureLocked&&wiz.formatLocked)}
 function playersRedrawPending(){return !!(wiz&&wiz.editId&&wiz.structureLocked&&!wiz.formatLocked&&wiz.originalPlayersKey!=null&&playersKey(wizardParticipants())!==wiz.originalPlayersKey)}
 function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null, createSeries:false, seriesRoundCount:null}; }
 function isCombo(){ return wiz.format==='rr_sko'||wiz.format==='rr_dko'; }
+function selectWizFormat(k){
+  if(k==='rr'&&wiz.groupsOnly){renderWiz();return;}
+  wiz.groupsOnly=false;wiz.format=k;
+  if(k==='rr_sko'||k==='rr_dko'){wiz.groups=Math.max(1,Number(wiz.groups)||2);}
+  renderWiz();
+}
+function setRrGroups(v){
+  const n=Math.max(1,Math.min(64,Math.floor(Number(v)||1)));
+  if(n>1){
+    wiz.format='rr_sko';wiz.groupsOnly=true;wiz.groups=n;
+    wiz.advance=Math.max(1,Math.ceil((wiz.players||[]).length/n));
+    wiz.thirdPlace=false;wiz.multiStage=false;wiz.protectedSeeds=0;
+  }else{
+    wiz.format='rr';wiz.groupsOnly=false;
+  }
+  renderWiz();
+}
 function rrGroupMatchCount(totalPlayers,groups=1){
   const total=Math.max(0,Number(totalPlayers)||0), G=Math.max(1,Number(groups)||1);
   let matches=0;
@@ -5867,26 +5903,30 @@ function renderWiz(){
   }
   else if(wiz.step===2){
     if(isKarty()) wiz.format='karty';
-    const card=(k)=>{const f=FORMATS[k]; return `<div class="fmt-card ${wiz.format===k?'sel':''}" onclick="wiz.format='${k}';renderWiz()">
+    const card=(k)=>{const f=FORMATS[k]; const sel=wiz.groupsOnly?k==='rr':wiz.format===k; return `<div class="fmt-card ${sel?'sel':''}" onclick="selectWizFormat('${k}')">
       <div class="fic">${f.ic}</div><div class="ftxt"><div class="ft">${f.t}</div><div class="fd">${f.d}</div><div class="fstruct">${f.struct.map((s,i)=>`${i>0?'<span class="arr">→</span>':''}<span class="ph">${s}</span>`).join('')}</div></div></div>`;};
     const perGroup=Math.ceil(wiz.players.length/Math.max(1,wiz.groups));
     const rrMatches=rrGroupMatchCount(wiz.players.length,1);
     const comboGroupMatches=rrGroupMatchCount(wiz.players.length,wiz.groups);
     const formatChanged=!!wiz.editId && !!wiz.originalFormat && wiz.format!==wiz.originalFormat;
+    const rrLike=wiz.format==='rr'||wiz.groupsOnly;
+    const rrG=wiz.groupsOnly?Math.max(2,Number(wiz.groups)||2):1;
     p.innerHTML=`<h2>Formát súťaže</h2><div class="sub">${wiz.formatLocked?'Formát je uzamknutý, pretože už začal aspoň jeden zápas.':(wiz.editId?'Formát môžeš zmeniť až do začiatku prvého zápasu. Pri zmene sa zápasy vygenerujú nanovo.':'Najprv vyber formát. V ďalšom kroku Hráči sa podľa neho zobrazí seedovanie aj nastavenie skrátenej hry.')}</div>
-      ${wiz.formatLocked?`<div class="sumbox"><div class="sumrow"><span class="k">Formát</span><span class="v">${FORMATS[wiz.format]?.t||wiz.format}</span></div>${isCombo()?`<div class="sumrow"><span class="k">Skupiny</span><span class="v">${wiz.groups} × postup ${wiz.advance}</span></div>`:''}</div>`:(isKarty()?`<div class="note-box"><b>Karty:</b> turnaj pokračuje do Generátora stolov.</div>`:`
+      ${wiz.formatLocked?`<div class="sumbox"><div class="sumrow"><span class="k">Formát</span><span class="v">${wiz.groupsOnly?'Round Robin':(FORMATS[wiz.format]?.t||wiz.format)}</span></div>${isCombo()?`<div class="sumrow"><span class="k">Skupiny</span><span class="v">${wiz.groupsOnly?wiz.groups:`${wiz.groups} × postup ${wiz.advance}`}</span></div>`:''}</div>`:(isKarty()?`<div class="note-box"><b>Karty:</b> turnaj pokračuje do Generátora stolov.</div>`:`
       ${formatChanged?`<div class="note-box"><b>Zmena formátu:</b> po uložení sa existujúca neodohraná štruktúra zápasov zruší a vygeneruje podľa nového formátu.</div>`:''}
       <div class="fmt-section">Jedna fáza</div><div class="fmt-list">${card('rr')}${card('sko')}${card('dko')}</div>
       <div class="fmt-section">Kombinácia — skupiny → vyraďovák</div><div class="fmt-list">${card('rr_sko')}${card('rr_dko')}</div>
-      ${wiz.format==='rr'?`<div class="note-box"><b>Skupinová fáza:</b> ${rrMatches} zápasov pri ${wiz.players.length} hráčoch.</div>`:''}
-      ${wiz.format==='rr_sko'||wiz.format==='rr_dko'?`<div class="note-box"><b>Skupinová fáza:</b> ${comboGroupMatches} zápasov spolu vo všetkých skupinách.</div>`:''}
-      ${isCombo()?`<div class="fmt-section">Nastavenie skupín</div><div class="row2">
+      ${rrLike?`<div class="fmt-section">Skupiny</div><div class="row2">
+        <div class="field"><label>Počet skupín</label><input type="number" id="wRrGroups" min="1" max="64" value="${rrG}" onchange="setRrGroups(this.value)"/><div class="hint">${rrG>1?`≈ ${Math.ceil(wiz.players.length/rrG)} hráčov na skupinu`:'1 = všetci hrajú každý s každým'}</div></div></div>
+        <div class="note-box"><b>${rrG>1?'Skupiny':'Skupinová fáza'}:</b> ${rrGroupMatchCount(wiz.players.length,rrG)} zápasov${rrG>1?` spolu v ${rrG} skupinách. V každej skupine hrá každý s každým, vyraďovačka sa nehrá.`:` pri ${wiz.players.length} hráčoch.`}</div>`:''}
+      ${!wiz.groupsOnly&&(wiz.format==='rr_sko'||wiz.format==='rr_dko')?`<div class="note-box"><b>Skupinová fáza:</b> ${comboGroupMatches} zápasov spolu vo všetkých skupinách.</div>`:''}
+      ${isCombo()&&!wiz.groupsOnly?`<div class="fmt-section">Nastavenie skupín</div><div class="row2">
         <div class="field"><label>Počet skupín</label><input type="number" id="wGroups" min="1" max="64" value="${wiz.groups}" oninput="wiz.groups=Math.max(1,+this.value);refreshGroupNote()"/><div class="hint">≈ ${perGroup} hráčov na skupinu</div></div>
         <div class="field"><label>Postupuje spolu</label><input type="number" id="wAdvance" min="${Math.max(1,wiz.groups)}" max="256" step="${Math.max(1,wiz.groups)}" value="${Math.max(1,wiz.groups)*Math.max(1,wiz.advance)}" oninput="const g=Math.max(1,wiz.groups);wiz.advance=Math.max(1,Math.floor((+this.value||g)/g));this.value=g*wiz.advance;refreshGroupNote()"/><div class="hint">Celkový počet postupujúcich zo všetkých skupín.</div></div></div>
         <div class="note-box" id="groupNote"></div>`:''}`)}
-      ${!isKarty()&&wiz.format!=='rr'?`<div class="field"><label>Hra o tretie miesto</label><button type="button" class="presence-toggle ${wiz.thirdPlace?'is-present':''}" role="switch" aria-checked="${wiz.thirdPlace?'true':'false'}" onclick="wiz.thirdPlace=!wiz.thirdPlace;renderWiz()"><span class="presence-switch" aria-hidden="true"></span><span class="presence-label">${wiz.thirdPlace?'Áno':'Nie'}</span></button><div class="hint">Po semifinále sa automaticky vytvorí zápas porazených o 3. miesto.</div></div>`:''}
+      ${!isKarty()&&!rrLike?`<div class="field"><label>Hra o tretie miesto</label><button type="button" class="presence-toggle ${wiz.thirdPlace?'is-present':''}" role="switch" aria-checked="${wiz.thirdPlace?'true':'false'}" onclick="wiz.thirdPlace=!wiz.thirdPlace;renderWiz()"><span class="presence-switch" aria-hidden="true"></span><span class="presence-label">${wiz.thirdPlace?'Áno':'Nie'}</span></button><div class="hint">Po semifinále sa automaticky vytvorí zápas porazených o 3. miesto.</div></div>`:''}
       <div class="wiz-nav"><button class="btn btn-ghost" onclick="prevStep()">← Späť</button><button class="btn btn-primary" onclick="nextStep()">Ďalej →</button></div>`;
-    if(isCombo()&&!wiz.formatLocked) refreshGroupNote();
+    if(isCombo()&&!wiz.groupsOnly&&!wiz.formatLocked) refreshGroupNote();
   }
   else if(wiz.step===3){
     const f=FORMATS[wiz.format];
@@ -5897,18 +5937,18 @@ function renderWiz(){
       <div class="sumbox">
         <div class="sumrow"><span class="k">Názov</span><span class="v">${esc(wiz.name||'—')}</span></div>
         <div class="sumrow"><span class="k">Šport · disciplína</span><span class="v">${esc(wiz.sport)} · ${esc(wiz.discipline)}</span></div>
-        <div class="sumrow"><span class="k">Formát</span><span class="v">${isKarty()?'Karty — generátor stolov':f.t}</span></div>
+        <div class="sumrow"><span class="k">Formát</span><span class="v">${isKarty()?'Karty — generátor stolov':(wiz.groupsOnly?'Round Robin':f.t)}</span></div>
         <div class="sumrow"><span class="k">${wiz.seriesRosterMode?'Zaradení hráči':'Hráči'}</span><span class="v">${participantCount}</span></div>
         <div class="sumrow"><span class="k">Prítomní</span><span class="v">${presentCount}/${wiz.players.length}</span></div>
         <div class="sumrow"><span class="k">Seedovanie</span><span class="v">${wiz.seedCount>0?`${wiz.seedCount} seedov`:'bez seedovania'}</span></div>
         ${isCombo()?`<div class="sumrow"><span class="k">Počet skupín</span><span class="v">${wiz.groups}</span></div>`:''}
         ${isKarty()?'':`<div class="sumrow"><span class="k">Hrá sa na</span><span class="v">${wiz.raceTo||5}</span></div>`}
         <div class="sumrow"><span class="k">CSP IHS</span><span class="v">${(wiz.ihsCategories||IHS_ALL).map(ihsLevelLabel).join(' · ')}</span></div>
-        ${isCombo()?`<div class="sumrow"><span class="k">Postup do KO</span><span class="v">${comboQualifierCount(participantCount,wiz.groups,wiz.advance)} hráčov</span></div>`:''}
+        ${isCombo()&&!wiz.groupsOnly?`<div class="sumrow"><span class="k">Postup do KO</span><span class="v">${comboQualifierCount(participantCount,wiz.groups,wiz.advance)} hráčov</span></div>`:''}
         ${wiz.format==='rr'?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(participantCount,1)}</span></div>`:''}
         ${isCombo()?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(participantCount,wiz.groups)}</span></div>`:''}
         ${wiz.format==='dko'||wiz.format==='rr_dko'?`<div class="sumrow"><span class="k">Skrátené SKO</span><span class="v">${wiz.dkoShortened?`Áno · TOP ${wiz.dkoCutover}`:'Nie'}</span></div>`:''}
-        ${!isKarty()&&wiz.format!=='rr'?`<div class="sumrow"><span class="k">Hra o tretie miesto</span><span class="v">${wiz.thirdPlace?'Áno':'Nie'}</span></div>`:''}
+        ${!isKarty()&&wiz.format!=='rr'&&!wiz.groupsOnly?`<div class="sumrow"><span class="k">Hra o tretie miesto</span><span class="v">${wiz.thirdPlace?'Áno':'Nie'}</span></div>`:''}
         ${wiz.date?`<div class="sumrow"><span class="k">Dátum</span><span class="v">${wiz.date}</span></div>`:''}
       </div>
       <div id="genPreview"></div>
@@ -6064,6 +6104,9 @@ function renderPreview(){
     html+=`</div><div class="note-box">Spolu kôl: <b>${rounds.length}</b>, zápasov: <b>${rounds.reduce((s,r)=>s+r.length,0)}</b>.</div>`;
     el.innerHTML=demoNote+html;
   }
+  else if(wiz.groupsOnly){
+    el.innerHTML=demoNote+`<div class="note-box"><b>Round Robin v skupinách:</b> ${participants.length} hráčov → ${wiz.groups} ${wiz.groups<5?'skupiny':'skupín'}. V každej skupine hrá každý s každým, spolu ${rrGroupMatchCount(participants.length,wiz.groups)} zápasov. Vyraďovačka sa nehrá, poradie sa určí podľa skupín.</div>`;
+  }
   else {
     const total=comboQualifierCount(participants.length,wiz.groups,wiz.advance), koType=wiz.format==='rr_dko'?'Double KO':'Single KO';
     el.innerHTML=demoNote+`<div class="note-box"><b>${FORMATS[wiz.format].t}:</b> ${participants.length} hráčov → ${wiz.groups} skupín (RR). Z každej postupuje najviac ${wiz.advance} → spolu ${total} do ${koType} pre ${total} hráčov. Vyraďovacia časť sa vytvorí podľa reálneho počtu postupujúcich a nasadenia zo skupín.</div>`;
@@ -6107,8 +6150,14 @@ async function createTournament(){
   if(btn){ btn.disabled = true; btn.textContent = isKarty()?'Ukladám...':'Spúšťam...'; }
 
   let createdTournamentId = null;
+  if(wiz.groupsOnly){
+    wiz.format='rr_sko';wiz.groups=Math.max(2,Number(wiz.groups)||2);
+    wiz.advance=Math.max(1,Math.ceil(participants.length/wiz.groups));
+    wiz.thirdPlace=false;wiz.multiStage=false;wiz.protectedSeeds=0;
+  }
   try {
     const baseConfig={...(wiz.config||{})};
+    baseConfig.rr_groups_only=!!wiz.groupsOnly;
     if(isKarty())delete baseConfig.race_to;
     const payload = {
       name: wiz.name,
@@ -6176,6 +6225,7 @@ async function createTournament(){
             ...(isKarty()?{}:{race_to:Number(wiz.raceTo||5)}),
             dko_shortened_sko:!!wiz.dkoShortened, dko_cutover_size:[4,8,16,32,64].includes(Number(wiz.dkoCutover))?Number(wiz.dkoCutover):8,
             third_place_playoff:!!wiz.thirdPlace,
+            rr_groups_only:!!wiz.groupsOnly,
             present_player_names:wizardPresentNames(),
             draft_wizard:wizardSnapshot()
           }
@@ -6238,7 +6288,7 @@ async function createTournament(){
       if(grErr) throw grErr;
     }
 
-    if(isCombo()) saveBracketState(tournamentId,{protectedSeeds:wiz.format==='rr_sko'?wiz.protectedSeeds:0});
+    if(isCombo()) saveBracketState(tournamentId,{protectedSeeds:wiz.format==='rr_sko'&&!wiz.groupsOnly?wiz.protectedSeeds:0});
 
     if(wiz.createSeries&&!wiz.series_id)await ensureWizardSeries(tournamentId);
 

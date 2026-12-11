@@ -290,7 +290,7 @@ function buildModel(){
   else if(groupStage.length&&!(koStarted&&groupStage.every(decided))){
     const names=[...new Set(groupStage.map(m=>m.group))];
     const g=names[rotateIndex%names.length];const gm=groupStage.filter(m=>m.group===g);
-    const adv=Number(payload.state?.grp?.advance||0);
+    const adv=t.groups_only?0:Number(payload.state?.grp?.advance||0);
     table={kind:'group',title:names.length>1?`Skupina ${g}`:'Tabuľka',rows:rrRows(gm),adv,done:gm.filter(decided).length,total:gm.length,groupsLeft:names.length};
   }else if(koStage.length){
     const limit=t.format==='dko'||t.format==='rr_dko'?2:1;
@@ -303,7 +303,7 @@ function buildModel(){
   if(t.status==='completed'){
     const finals=koStage.filter(m=>decided(m)&&m.stage!=='thirdPlaceMatch').sort((a,b)=>b.number-a.number);
     if(finals.length)champion=finals[0].winner===1?finals[0].p1:finals[0].p2;
-    else if(table?.rows?.length)champion=table.rows[0].name;
+    else if(table?.rows?.length&&!t.groups_only)champion=table.rows[0].name;
     if(table?.kind==='ko')table=null; // nobody is "still in" a finished knockout
   }
   const phase=t.status==='completed'||activePool!==koStage?null:finalPhase(koStage);
@@ -445,7 +445,7 @@ function renderTournament(){
     renderStage(m);return;
   }
   $('tName').textContent=t.name||'Turnaj';
-  $('tMeta').textContent=[t.discipline||t.sport,FORMAT_LABEL[t.format]||'',t.series_round_number?`${t.series_round_number}. kolo sezóny`:'',t.venue].filter(Boolean).join(' · ');
+  $('tMeta').textContent=[t.discipline||t.sport,t.groups_only?'každý s každým v skupinách':(FORMAT_LABEL[t.format]||''),t.series_round_number?`${t.series_round_number}. kolo sezóny`:'',t.venue].filter(Boolean).join(' · ');
   const raceTo=t.race_to&&typeof t.race_to!=='object'?t.race_to:'';
   const n=m.live.length;
   const cols=portrait?(n>4?2:1):(n>6?3:n>1?2:1);
