@@ -495,6 +495,16 @@ input:focus,select:focus{border-color:var(--gold)}
 
 /* ── TOURNAMENT OPERATIONS ── */
 .ops-panel{margin-bottom:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.fold-bar{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:2px 0}
+.fold-bar:focus-visible{outline:2px solid var(--gold,#d4a843);outline-offset:4px;border-radius:6px}
+.fold-caret{display:inline-block;transition:transform .2s;color:var(--gold,#d4a843);font-size:.9rem}
+.fold.open>.fold-bar .fold-caret{transform:rotate(90deg)}
+.fold-title{font-weight:800;font-size:1rem}
+.fold-sum{margin-left:auto;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold>.fold-body{display:none;margin-top:12px}.fold.open>.fold-body{display:block}
+.fold-table{background:rgba(212,168,67,.06);border:1px solid rgba(212,168,67,.22);border-radius:10px;padding:10px 14px;margin-bottom:6px}
+.fold-table .fold-title{color:var(--gold,#d4a843);font-size:.9rem}
+@media (prefers-reduced-motion:reduce){.fold-caret{transition:none}}
 .ops-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .ops-head h3{font-size:1rem;font-weight:800}.ops-head p{font-size:.78rem;color:var(--muted)}
 .ops-create{display:flex;gap:8px;flex-wrap:wrap}.ops-create input,.ops-create select{width:auto;min-width:110px}
@@ -3860,14 +3870,16 @@ function renderMatchList(t){
     const rr=t.rr; if(!rr||!rr.matches.length) return `<div class="note-box">Žiadne zápasy — potrebuješ aspoň 2 hráčov.</div>`;
     // Rovnaká rozhodovacia logika ako v skupinách kombinovaného formátu.
     const standings=rrTournamentStandings(t);
-    let html=`<div class="branch-label conv" style="margin-top:0">Výsledková tabuľka</div>
+    const lead=standings[0],openT=foldOpen('table');
+    const tsum=lead&&lead.gp>0?`Líder: ${esc(lead.name)} · ${esc(lead.p)} b.`:'Zatiaľ bez výsledkov';
+    let html=`<div class="fold fold-table ${openT?'open':''}">${foldBar('table','Výsledková tabuľka',tsum,openT)}<div class="fold-body">
       <div class="standings standings-scroll">${RR_STANDINGS_HEAD}`;
     standings.forEach((s,i)=>{
       const label=esc(s.name)+(s.disqualified?' <span class="csp-player-badge">DISKVALIFIKÁCIA</span>':'');
       html+='<div class="st-row2">'+rrStandingCells(s,i,label)+'</div>';
     });
     if(rrConflictNumbers(t).length)html+='<div class="note-box">Duplicitné výsledky '+rrConflictNumbers(t).map(n=>'#'+Number(n)).join(', ')+' sú dočasne nezapočítané do potvrdenia správneho výsledku.</div>';
-    html+=`</div>`;
+    html+=`</div></div></div>`;
     html+=`<div class="branch-label win" style="margin-top:18px">Zoznam zápasov · hráčov v kole môžeš prehodiť potiahnutím</div>`;
     let lastRound=0;
     rr.matches.forEach((m,mi)=>{ if(m.round!==lastRound){ html+=`<div class="round-head" style="margin-top:12px"><span class="round-name">Kolo ${m.round}</span>${roundRaceControlByKey(`RR:${m.round}`)}</div>`; lastRound=m.round; } html+=matchRow(m,`rr:${mi}`); });
@@ -3888,13 +3900,15 @@ function renderComboGroupList(t){
     const st=rrTable(g.players,g.matches);
     const adv=Math.min(grp.advance,g.players.length);
     html+=`<div class="group-head-row"><div class="branch-label conv" style="margin-top:0">Skupina ${esc(g.name)} · ${g.players.length} hráčov</div>${renderGroupResourceControl(gi)}</div>`;
-    html+=`<div class="standings standings-scroll">${RR_STANDINGS_HEAD}`;
+    const gKey=`grp${gi}`,openG=foldOpen(gKey),gl=st[0];
+    const gsum=gl&&gl.gp>0?`Líder: ${esc(gl.name)} · ${esc(gl.p)} b.`:'Zatiaľ bez výsledkov';
+    html+=`<div class="fold fold-table ${openG?'open':''}">${foldBar(gKey,`Tabuľka skupiny ${esc(g.name)}`,gsum,openG)}<div class="fold-body"><div class="standings standings-scroll">${RR_STANDINGS_HEAD}`;
     st.forEach((s,i)=>{
       const gp=g.players.find(p=>p.name===s.name&&Number(p.seed||0)===Number(s.seed||0))||g.players.find(p=>p.name===s.name);
       const movable=canMoveGroups&&gp?.id;
       html+=`<div class="st-row2 ${i<adv?'adv':''}${movable?' group-player-draggable':''}"${movable?groupAssignmentAttrs(gi,gp.id):''}>${rrStandingCells(s,i,esc(s.name)+(i<adv?' <span class="adv-tag">postup</span>':''))}</div>`;
     });
-    html+=`</div>`;
+    html+=`</div></div></div>`;
     html+=`<div class="rr-round-label mono" style="margin-top:10px">Zápasy skupiny ${esc(g.name)} · potiahni hráča na iného hráča v rovnakom kole</div>`;
     let lastRound=0;
     g.matches.forEach((m,mi)=>{
@@ -4799,10 +4813,29 @@ function patchOperationCard(r){
   const next=htmlElement(renderOperationCard(r));
   if(next&&!old.isEqualNode(next))old.replaceWith(next);
 }
+function foldKey(key){return `csp_fold_${curT?.id||''}_${key}`}
+function foldOpen(key){
+  try{const v=localStorage.getItem(foldKey(key));if(v==='1')return true;if(v==='0')return false}catch(e){}
+  return String(curT?.status||'')!=='active';
+}
+function toggleFold(key,btn){
+  const box=btn.closest('.fold');if(!box)return;
+  const open=!box.classList.contains('open');box.classList.toggle('open',open);
+  btn.setAttribute('aria-expanded',open?'true':'false');
+  try{localStorage.setItem(foldKey(key),open?'1':'0')}catch(e){}
+}
+function foldBar(key,title,summary,open){
+  return `<button type="button" class="fold-bar" aria-expanded="${open?'true':'false'}" onclick="toggleFold('${key}',this)"><span class="fold-caret" aria-hidden="true">▸</span><span class="fold-title">${title}</span><span class="fold-sum">${summary||''}</span></button>`;
+}
 function renderOperationsPanel(){
   const cards=tournamentOperations.map(renderOperationCard).join('');
-  return `<section class="ops-panel">
-    <div class="ops-head"><div><h3>Prevádzka turnaja</h3><p>Stanoviská, tablety, prítomnosť hráčov a aktuálne zápasy.</p></div>
+  const total=tournamentOperations.length,busy=tournamentOperations.filter(r=>r.match_id).length;
+  const sum=total?`Stanovištia ${total} · obsadené ${busy} · voľné ${total-busy}`:'Žiadne stanovištia';
+  const open=foldOpen('ops');
+  return `<section class="ops-panel fold ${open?'open':''}">
+    ${foldBar('ops','Prevádzka turnaja',esc(sum),open)}
+    <div class="fold-body">
+    <div class="ops-head"><div><p>Stanoviská, tablety, prítomnosť hráčov a aktuálne zápasy.</p></div>
       <div class="ops-create">
         <input id="opsCount" type="number" min="1" max="1000" value="1" aria-label="Počet stanovíšť">
         <select id="opsType"><option value="table">Stoly</option><option value="dartboard">Terče</option><option value="lane">Dráhy</option><option value="court">Kurty</option></select>
@@ -4810,6 +4843,7 @@ function renderOperationsPanel(){
       </div>
     </div>
     <div class="ops-grid">${cards||'<div class="empty">Zatiaľ nie sú vytvorené žiadne turnajové stanoviská.</div>'}</div>
+    </div>
   </section>`;
 }
 async function refreshOperationsPanel(){
