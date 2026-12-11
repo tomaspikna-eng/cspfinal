@@ -20,7 +20,7 @@ main{padding:28px;max-width:1500px;width:100%;margin:0 auto}.hero{display:flex;a
 .tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:10px 0 20px;overflow:auto}.tabs button{border:0;background:none;color:var(--muted);padding:12px 10px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}.tabs button.active{color:#fff;border-bottom-color:var(--green)}
 .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.panel-head h2{font-size:20px;margin:0}.panel-head p{margin:4px 0 0;color:var(--muted);font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.team-card,.competition-card,.meeting-card,.ranking-card{border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#111718,#0d1213);padding:16px}
-.competition-top{justify-content:space-between}.comp-actions{display:flex;align-items:center;gap:8px;flex:none}.icon-del{width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,92,92,.45);background:rgba(255,92,92,.1);color:#ff5c5c;display:grid;place-items:center;cursor:pointer;padding:0}.icon-del:hover{background:rgba(255,92,92,.22);border-color:#ff5c5c}.icon-del:disabled{opacity:.5;cursor:wait}
+.competition-top{justify-content:space-between}.competition-card[data-comp-card]{cursor:pointer;transition:border-color .15s}.competition-card[data-comp-card]:hover{border-color:rgba(212,168,67,.55)}.comp-card-actions{display:flex;gap:8px;flex-wrap:wrap}.comp-detail-head{margin-top:16px;align-items:flex-start}.comp-detail-head h2{margin:4px 0}.comp-sub{margin:22px 0 12px;font-size:15px}.comp-actions{display:flex;align-items:center;gap:8px;flex:none}.icon-del{width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,92,92,.45);background:rgba(255,92,92,.1);color:#ff5c5c;display:grid;place-items:center;cursor:pointer;padding:0}.icon-del:hover{background:rgba(255,92,92,.22);border-color:#ff5c5c}.icon-del:disabled{opacity:.5;cursor:wait}
 .team-card-head,.competition-top{display:flex;align-items:flex-start;gap:12px}.team-card-head h3,.competition-top h3{margin:0;font-size:18px}.team-card-head p,.competition-card p{color:var(--muted);font-size:12px;margin:4px 0}.team-mark{width:48px;height:48px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#d4a843,#7c6429);color:#171207;font-weight:900}.status{margin-left:auto;padding:4px 8px;border-radius:999px;font-size:10px;text-transform:uppercase;border:1px solid var(--line);color:#b8c0c2}.status.active,.status.completed{border-color:#266747;color:#74dfa4}.status.draft,.status.scheduled{border-color:#6d5b2b;color:#e3c470}
 .team-meta{display:flex;gap:20px;color:var(--muted);font-size:12px;margin:14px 0}.team-meta b{color:#fff}.roster{border-top:1px solid #20282a;border-bottom:1px solid #20282a;margin:10px 0 12px;padding:8px 0}.roster-row{display:flex;justify-content:space-between;gap:12px;padding:6px 2px;font-size:12px;align-items:center}.roster-row em{color:var(--gold);font-style:normal}.roster-actions,.team-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.btn.danger{border-color:rgba(226,92,92,.45);color:#ff8f8f;background:#211214}.btn.danger:hover{background:#31171a}.muted,.empty{color:var(--muted);font-size:13px}.empty{padding:32px;border:1px dashed var(--line);border-radius:12px;text-align:center;grid-column:1/-1}
 .team-chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.team-chips span{border:1px solid var(--line);padding:5px 8px;border-radius:999px;font-size:11px;color:#dce0e1}.presence-chips{display:flex;gap:6px;flex-wrap:wrap;min-height:42px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0b1011}.presence-chips span:not(.muted){border:1px solid #266747;color:#8df0b8;background:#10261a;padding:5px 8px;border-radius:999px;font-size:11px}
@@ -87,8 +87,9 @@ table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;
     </section>
 
     <section data-panel="competitions" hidden>
-      <div class="panel-head"><div><h2>Tímové súťaže</h2><p>Best of duelov + Race to pre individuálne zápasy.</p></div><button class="btn small" onclick="document.getElementById('newCompetitionBtn').click()">+ Súťaž</button></div>
+      <div class="panel-head" id="competitionsHead"><div><h2>Tímové súťaže</h2><p>Best of duelov + Race to pre individuálne zápasy.</p></div><button class="btn small" onclick="document.getElementById('newCompetitionBtn').click()">+ Súťaž</button></div>
       <div class="grid" id="competitionsGrid"></div>
+      <div id="competitionDetail" hidden></div>
     </section>
 
     <section data-panel="meetings" hidden>
@@ -140,6 +141,6 @@ table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;
 
 <div class="modal" id="duelModal"><div class="modal-card wide"><div class="modal-head"><div><div class="eyebrow">PRIEBEH TURNAJA</div><h2 id="duelModalTitle">Stretnutie</h2></div><button class="x" data-close="duelModal">×</button></div><div class="duel-list" id="duelList"></div></div></div>
 <div class="toast" id="toast"></div>
-<script src="/assets/csp-teams.js?v=20261211-1"></script>
+<script src="/assets/csp-teams.js?v=20261211-2"></script>
 </body>
 </html>
