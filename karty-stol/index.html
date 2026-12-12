@@ -33,6 +33,10 @@ button{font-family:inherit;cursor:pointer}
 .rk .v{font-weight:900;font-size:1.2rem;font-variant-numeric:tabular-nums}
 .rk.adv{border-color:rgba(38,208,125,.45);background:rgba(38,208,125,.08)}.rk.adv .p{color:var(--green)}
 .rk.lead .v{color:var(--green)}
+.rk.wait{border-color:var(--goldb);background:var(--golddim)}.rk.wait .p{color:var(--gold)}
+.mrow .tag{font-size:.7rem;font-weight:900;letter-spacing:.06em;padding:4px 8px;border-radius:99px}
+.mrow .tag.adv{color:var(--green);background:var(--greendim)}.mrow .tag.wait{color:var(--gold);background:var(--golddim)}.mrow .tag.out{color:#ff8f88;background:rgba(227,81,73,.12)}
+.mrow.wait{border-color:var(--goldb)}
 .rk small{grid-column:2/4;color:var(--muted);font-size:.72rem}
 .cut{font-size:.72rem;color:var(--muted);text-align:center;border-top:1px dashed var(--line);padding-top:6px}
 .lastw{margin-top:auto;padding:10px 12px;border-radius:10px;background:var(--golddim);border:1px solid var(--goldb);font-size:.8rem;color:var(--muted2)}
@@ -140,6 +144,8 @@ function standings(m){
 }
 function currentGame(m){const fg=filledGames(m);const next=(fg.length?fg[fg.length-1]:0)+1;return next<=games()?next:null}
 function locked(){return !!sheet?.locked}
+function adv(){const a=sheet?.advance;const n=(sheet?.players||[]).length;if(!a)return{per:0,extra:0,place:0};return{per:Math.min(Number(a.per_table)||0,Math.max(0,n-1)),extra:Number(a.extra)||0,place:Number(a.extra_place)||0,next:Number(a.next)||0,tables:Number(a.tables)||0}}
+function placeStatus(i){const a=adv(),n=(sheet?.players||[]).length,pl=i+1;if(finalRound())return'';if(pl<=a.per)return'adv';if(a.extra>0&&pl===a.place&&pl<n)return'wait';return'out'}
 function finalRound(){return sheet?.round?.type==='final'}
 
 function render(){
@@ -155,7 +161,8 @@ function render(){
   let ban='';
   if(locked()){
     const fin=finalRound()&&players.some(p=>p.final_position);
-    ban=`<div class="banner done">${tb.status==='completed'||fin?'✓ Stôl je ukončený a výsledok je odoslaný do turnaja.':'Zápis je uzavretý.'}</div>`;
+    const waiting=!finalRound()&&sheet.round?.status!=='completed'&&players.some(p=>p.table_place===adv().place&&p.outcome==='active'&&adv().extra>0&&p.table_place<players.length);
+    ban=`<div class="banner done">${tb.status==='completed'||fin?'✓ Stôl je ukončený a výsledok je odoslaný do turnaja.'+(waiting?' O postupe '+adv().place+'. miesta sa rozhodne po dohraní všetkých stolov.':''):'Zápis je uzavretý.'}</div>`;
   }else if(finalRound()&&players.some(p=>p.final_position)){
     ban=`<div class="banner done">✓ Konečné poradie stola je odoslané. Turnaj ukončí organizátor.</div>`;
   }
@@ -191,8 +198,8 @@ function render(){
   }
   $('actions').innerHTML=a;
   // ranking
-  const adv=finalRound()?0:Math.min(Number(R.advance_per_table)||2,Math.max(1,players.length-1));
-  $('ranking').innerHTML=st.map((s,i)=>{const isAdv=adv&&i<adv;const outcome=s.p.outcome==='eliminated'?'vypadol':'';return `${adv&&i===adv?`<div class="cut">postupujú ${adv}</div>`:''}<div class="rk${isAdv?' adv':''}${i===0&&fg.length?' lead':''}" style="margin-bottom:8px"><span class="p">${i+1}.</span><span class="n">${esc(s.p.name)}</span><span class="v">${fmt(s.total)}</span>${s.wins||outcome?`<small>${s.wins?`${s.wins}× ${s.wins===1?'vyhral':'vyhral'} hru`:''}${outcome?(s.wins?' · ':'')+outcome:''}</small>`:''}</div>`}).join('');
+  const A=adv();
+  $('ranking').innerHTML=st.map((s,i)=>{const ps=placeStatus(i);const pending=ps==='wait'&&sheet.round?.status!=='completed'&&s.p.outcome!=='eliminated';const outcome=pending?'čaká na porovnanie stolov':(locked()&&!finalRound()?(s.p.outcome==='eliminated'?'vypadol':'postupuje'):'');return `${!finalRound()&&i===A.per?`<div class="cut">postupujú ${A.per}${A.extra?` + ${A.extra} najlepší ${A.place}. zo všetkých stolov`:''}</div>`:''}<div class="rk${ps==='adv'?' adv':''}${ps==='wait'?' wait':''}${i===0&&fg.length?' lead':''}" style="margin-bottom:8px"><span class="p">${i+1}.</span><span class="n">${esc(s.p.name)}</span><span class="v">${fmt(s.total)}</span>${s.wins||outcome?`<small>${s.wins?`${s.wins}× vyhral hru`:''}${outcome?(s.wins?' · ':'')+outcome:''}</small>`:''}</div>`}).join('');
   const lg=fg[fg.length-1];
   if(lg){const row=m[lg],w=winners(row),hand=isHand(row,w);const names=w.map(id=>players.find(p=>p.id===id)?.name).filter(Boolean);
     $('lastWin').hidden=false;$('lastWin').innerHTML=`Posledná hra (${lg}.): vyhral <b>${esc(names.join(', '))}</b> (${fmt(row[w[0]])}${hand?', z ruky':''})`;}
@@ -204,7 +211,7 @@ function render(){
     <div class="r"><h4>Bodovanie</h4><p>Víťaz hry (zavretie): <b>${fmt(cp)}</b>. Ostatní nahlásia súčet kariet v ruke, <b>min. ${R.min_points}</b>. Všetkých 14 kariet: <b>+${R.full_hand_points}</b>. Vyhráva <b>${low()?'najnižší':'najvyšší'} súčet</b>.</p></div>
     <div class="r"><h4>Zavretie z ruky</h4><p>Platí <b>${esc(R.hand_rule||'bez dokladania')}</b>. ${mult>1?`Víťaz <b>${fmt(cp*mult)}</b>, ostatným sa body <b>${mult===2?'zdvojnásobia':'násobia ×'+mult}</b>.`:'Bez násobku.'}</p></div>
     <div class="r"><h4>Hodnoty kariet</h4><p>2–10 podľa čísla, J/Q/K <b>10</b>, eso <b>${R.ace_value}</b>, žolík v ruke <b>${R.joker_value}</b>.</p></div>
-    <div class="r"><h4>Hry pri stole</h4><p><b>${games()} ${games()>=5?'hier':'hry'}</b>. ${finalRound()?'Vo finále rozhoduje konečné poradie stola.':`Zo stola postupujú <b>${R.advance_per_table}</b> s ${low()?'najnižším':'najvyšším'} súčtom.`}</p></div>
+    <div class="r"><h4>Hry pri stole</h4><p><b>${games()} ${games()>=5?'hier':'hry'}</b>. ${finalRound()?'Vo finále rozhoduje konečné poradie stola.':`V tomto kole zo stola postupujú <b>${A.per}</b>${A.extra?` a do ďalšieho kola idú aj <b>${A.extra}</b> najlepší z ${A.place}. miest zo všetkých stolov`:''}. Ďalšie kolo: <b>${A.next===4?'finále (4 hráči)':A.next+' hráčov'}</b>.`}</p></div>
     <div class="r"><h4>Rovnosť bodov</h4><p>Rozhoduje viac vyhratých hier, potom ${low()?'nižšie':'vyššie'} body v poslednej hre.</p></div>
     <div class="r"><h4>Zapisovateľ</h4><p>Body zapisuje jeden z hráčov stola. V semifinále a finále rozhodca.${R.note?'<br>'+esc(R.note):''}</p></div>`;
 }
@@ -240,26 +247,22 @@ function openFinish(){
   const m=scoreMap(),st=standings(m),R=rules();
   finishOrder=st.map(s=>s.p.id);
   const fin=finalRound();
-  const adv=Math.min(Number(R.advance_per_table)||2,st.length-1);
-  finishSel=new Set(fin?[]:finishOrder.slice(0,adv));
+  const A=adv();
+  finishSel=new Set();
   $('mTitle').textContent=fin?'Konečné poradie finálového stola':'Stôl dohraný';
-  $('mText').textContent=fin?'Skontroluj poradie podľa súčtu bodov. Po potvrdení ho uvidí organizátor a turnaj ukončí.':`Označ postupujúcich. Podľa pravidiel postupujú ${adv} s ${low()?'najnižším':'najvyšším'} súčtom.`;
+  $('mText').textContent=fin?'Skontroluj poradie podľa súčtu bodov. Po potvrdení ho uvidí organizátor a turnaj ukončí.':`Skontroluj poradie stola. Postupujú ${A.per}${A.extra?`, ${A.place}. miesto čaká na porovnanie s ostatnými stolmi (postúpi ${A.extra} najlepších ${A.place}. miest)`:''}. Ďalšie kolo sa vytvorí automaticky po ukončení všetkých stolov.`;
   $('mErr').textContent='';
   drawFinish(st);
   $('finishModal').classList.add('open');
 }
 function drawFinish(st){
   const fin=finalRound();
-  $('mList').innerHTML=st.map((s,i)=>`<label class="mrow ${finishSel.has(s.p.id)?'on':''}"><span class="pos">${i+1}.</span><span class="nm">${esc(s.p.name)}</span><span class="pt">${fmt(s.total)}</span>${fin?'':`<input type="checkbox" data-fs="${s.p.id}" ${finishSel.has(s.p.id)?'checked':''}/>`}</label>`).join('');
+  $('mList').innerHTML=st.map((s,i)=>{const ps=placeStatus(i);const lab={adv:'POSTUPUJE',wait:'ČAKÁ NA POROVNANIE',out:'VYPADÁVA'}[ps]||'';return `<div class="mrow ${ps==='adv'?'on':ps==='wait'?'wait':''}"><span class="pos">${i+1}.</span><span class="nm">${esc(s.p.name)}</span><span class="pt">${fmt(s.total)}</span>${lab?`<span class="tag ${ps}">${lab}</span>`:''}</div>`}).join('');
 }
 async function confirmFinish(){
   const fin=finalRound(),players=sheet.players||[];
   let order=finishOrder,count=0;
-  if(!fin){
-    count=finishSel.size;
-    if(count<1||count>=players.length){$('mErr').textContent='Musí postúpiť aspoň jeden hráč a aspoň jeden musí vypadnúť.';return}
-    order=[...finishOrder.filter(id=>finishSel.has(id)),...finishOrder.filter(id=>!finishSel.has(id))];
-  }
+  if(!fin)count=adv().per;
   $('mOk').disabled=true;
   const {data,error}=await client.rpc('finish_card_table',{p_token:TOKEN,p_order:order,p_advance_count:count});
   $('mOk').disabled=false;
