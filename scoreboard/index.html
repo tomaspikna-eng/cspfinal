@@ -1222,6 +1222,7 @@ body.sport-racket #matchStatePanel .label2{font-size:.56rem;letter-spacing:.08em
       <option value="tabletennis">🏓 Stolný tenis</option>
       <option value="tennis">🎾 Tenis</option>
       <option value="padel">🎾 Padel</option>
+      <option value="cards">🃏 Karty (žolíky)</option>
       <option value="other">＋ Ostatné športy</option>
     </select>
   </div>
@@ -3172,6 +3173,7 @@ function syncSettingsUI(){
 
 /* ════════════════════ WIRING ════════════════════ */
 $("sportSelect").onchange=()=>{
+  if($("sportSelect").value==="cards"){$("sportSelect").value=state.sport||"billiard";location.href="/karty-hra/";return;}
   state.sport=$("sportSelect").value;
   state.discipline=SPORTS[state.sport].disciplines[0];
   if(state.sport!=="darts"&&state.soloTraining){state.soloTraining=false;if(state.playerCount===1)state.playerCount=2;}
