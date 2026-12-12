@@ -175,8 +175,11 @@ button{font:inherit}
 .kt-p.adv{border-left-color:var(--green);background:rgba(24,201,100,.07)}
 .kt-p.out{opacity:.5}.kt-p.out .kt-pn{text-decoration:line-through;text-decoration-color:rgba(237,91,100,.8);text-decoration-thickness:3px}
 .kt-seat{width:2.1rem;height:2.1rem;display:grid;place-items:center;border-radius:50%;background:rgba(212,168,67,.14);color:var(--gold);font-weight:900;font-size:.9rem}
+.kt-games{margin-left:auto;font-size:.85rem;font-weight:800;color:var(--muted);letter-spacing:.04em}
+.kt-sum{font-size:calc(var(--pn) * .85);font-weight:900;color:var(--fg);letter-spacing:0;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}.kt-sum.neg{color:var(--green)}.kt-p.out .kt-sum{color:var(--muted)}
+.kf-sum{margin-left:auto;font-size:clamp(1.8rem,3vw,2.8rem);font-weight:900;font-variant-numeric:tabular-nums}.kf-sum.neg{color:var(--green)}
 .kt-pn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--pn);font-weight:900;line-height:1.15}
-.kt-tag{font-size:.75rem;font-weight:900;letter-spacing:.08em;color:var(--muted)}.kt-p.adv .kt-tag{color:var(--green)}.kt-p.out .kt-tag{color:var(--red)}
+.kt-tag{display:flex;align-items:center;gap:.8rem;font-size:.75rem;font-weight:900;letter-spacing:.08em;color:var(--muted)}.kt-p.adv .kt-tag{color:var(--green)}.kt-p.out .kt-tag{color:var(--red)}
 .kf-wrap{height:100%;display:grid;place-items:center}
 .kf{width:100%;max-width:1500px;border:2px solid rgba(212,168,67,.55);border-radius:1.6rem;padding:1.8rem 2.6rem 2.2rem;background:linear-gradient(180deg,rgba(212,168,67,.12),rgba(212,168,67,.02) 45%),var(--panel);box-shadow:0 0 60px rgba(212,168,67,.18)}
 @media (prefers-reduced-motion:no-preference){.kf:not(.done){animation:fcglow 3.2s ease-in-out infinite}}
@@ -223,7 +226,7 @@ const PHOTO_SECONDS=Math.max(0,Number(params.get('photo')||0));
 const SLIDE_SECONDS=Math.max(4,Number(params.get('slide')||8));
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let client=null,tournamentId=TOURNAMENT_PARAM,payload=null,cardPayload=null,clubPayload=null;
+let client=null,tournamentId=TOURNAMENT_PARAM,payload=null,cardPayload=null,clubPayload=null,cardScores=null;
 let errors=0,pollTimer=null,channel=null,rotateIndex=0,cardPage=0;
 let slideIndex=0,slideTimer=null,showingPhotos=false,phaseTimer=null;
 const signedCache=new Map();
@@ -545,7 +548,7 @@ function renderCards(){
     }
     $('main').innerHTML=`<div class="kf-wrap" style="grid-column:1/-1"><div class="kf">
       <div class="kf-top">${TROPHY_SVG}<div class="kf-title">Finálový stôl</div><div class="kf-sub">${players.length} finalisti · hrá sa o víťaza turnaja</div></div>
-      <div class="kf-players ${portrait?'port':''}">${players.map(pl=>`<div class="kf-player"><span class="kf-seat">${Number(pl.seat||0)}</span><span class="kf-pname">${esc(pl.name||'—')}</span></div>`).join('')}</div>
+      <div class="kf-players ${portrait?'port':''}">${players.map(pl=>{const sc=(cardScores?.tables||[]).find(x=>x.table_id===tb.table_id);const tot=sc&&sc.games>0&&sc.totals?.[pl.id]!=null?Number(sc.totals[pl.id]):null;return `<div class="kf-player"><span class="kf-seat">${Number(pl.seat||0)}</span><span class="kf-pname">${esc(pl.name||'—')}</span>${tot!=null?`<span class="kf-sum ${tot<0?'neg':''}">${tot<0?'−'+Math.abs(tot):tot}</span>`:''}</div>`}).join('')}</div>
     </div></div>`;
     return;
   }
@@ -562,12 +565,15 @@ function renderCards(){
   </div>`;
   const cols=portrait?(shown.length>2?2:1):Math.min(3,shown.length),rows=Math.ceil(shown.length/cols);
   const big=!portrait&&rows===1;
-  const fn=$('footNote');if(fn)fn.textContent='Postupujúcich a vypadávajúcich označuje rozhodca v CSP';
+  const fn=$('footNote');if(fn)fn.textContent='Body zapisuje zapisovateľ pri stole · priebežné súčty sa aktualizujú automaticky';
   $('main').innerHTML=strip+`<div class="kt-grid ${big?'big':''}" style="grid-column:1/-1;--cols:${cols};--rows:${rows}">${shown.map(table=>{
     const players=Array.isArray(table.players)?table.players:[],closed=table.status==='completed';
-    return `<article class="kt ${closed?'closed':''}"><div class="kt-head"><div class="kt-name">${esc(table.table_label||`Stôl ${Number(table.table_number||0)}`)}</div><div class="kt-state">${closed?'✓ UKONČENÝ':'● HRÁ SA'}</div></div>
+    const sc=(cardScores?.tables||[]).find(x=>x.table_id===table.table_id),gp=Number(cardScores?.rules?.games_per_table)||0;
+    const totalOf=pl=>sc&&sc.games>0&&sc.totals&&sc.totals[pl.id]!=null?Number(sc.totals[pl.id]):null;
+    return `<article class="kt ${closed?'closed':''}"><div class="kt-head"><div class="kt-name">${esc(table.table_label||`Stôl ${Number(table.table_number||0)}`)}</div>${sc&&sc.games>0&&!closed?`<div class="kt-games">hra ${sc.games}${gp?`/${gp}`:''}</div>`:''}<div class="kt-state">${closed?'✓ UKONČENÝ':'● HRÁ SA'}</div></div>
       <div class="kt-list">${players.map(pl=>{const out=pl.outcome==='eliminated',adv=!out&&(pl.outcome==='advanced'||closed);
-        return `<div class="kt-p ${out?'out':adv?'adv':''}"><span class="kt-seat">${Number(pl.seat||0)}</span><span class="kt-pn">${esc(pl.name||'—')}</span><span class="kt-tag">${out?'VYPADÁVA':adv?'POSTUPUJE':''}</span></div>`}).join('')}</div>
+        const tot=totalOf(pl);
+        return `<div class="kt-p ${out?'out':adv?'adv':''}"><span class="kt-seat">${Number(pl.seat||0)}</span><span class="kt-pn">${esc(pl.name||'—')}</span><span class="kt-tag">${out?'VYPADÁVA':adv?'POSTUPUJE':''}${tot!=null?`<b class="kt-sum ${tot<0?'neg':''}">${tot<0?'−'+Math.abs(tot):tot}</b>`:''}</span></div>`}).join('')}</div>
     </article>`}).join('')}</div>`;
 }
 
@@ -575,7 +581,10 @@ function renderCards(){
 async function loadTournament(){
   if(!tournamentId)return;
   const card=await client.rpc('get_card_display_payload',{p_tournament_id:tournamentId});
-  if(!card.error&&card.data){cardPayload=card.data;payload=null;errors=0;setLive(true);if(!showingPhotos)renderCards();return}
+  if(!card.error&&card.data){
+    cardPayload=card.data;payload=null;errors=0;setLive(true);
+    try{const sc=await client.rpc('get_card_score_totals',{p_tournament_id:tournamentId});if(!sc.error)cardScores=sc.data}catch(_){}
+    if(!showingPhotos)renderCards();return}
   cardPayload=null;
   const {data,error}=await client.rpc('get_tournament_tv_payload',{p_tournament_id:tournamentId,p_key:SCREEN_KEY});
   if(error)throw error;

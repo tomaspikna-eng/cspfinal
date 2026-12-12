@@ -6,6 +6,7 @@
 <title>Kartový turnaj | Connect Sports Pro</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
   <script src="/assets/csp-auth.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"/>
 <style>
@@ -109,6 +110,21 @@
     .winner-banner strong{color:var(--gold);font-size:1.15rem}
     .footer-note{margin-top:16px;color:var(--muted);font-size:.8rem;line-height:1.5}
     .busy{pointer-events:none;opacity:.62}
+    .rules-panel{margin-top:16px}
+    .rules-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px}.rules-head h3{margin:0}
+    .rules-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 14px}
+    .rules-grid input,.rules-grid select{min-height:42px;padding:0 12px;font-weight:600}
+    .pl-total{margin-left:auto;margin-right:10px;font-variant-numeric:tabular-nums;font-weight:900;color:var(--muted-2);font-size:.9rem}
+    .pl-total.neg{color:var(--green)}
+    .score-line{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;font-size:.76rem;color:var(--muted)}
+    .score-line a,.score-line button{font:inherit;font-weight:700;color:var(--gold);background:none;border:0;cursor:pointer;padding:0}
+    .qr-modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:60;padding:18px}
+    .qr-modal.open{display:flex}
+    .qr-card{background:var(--card);border:1px solid var(--gold-b);border-radius:var(--radius);padding:20px;text-align:center;width:min(360px,100%)}
+    .qr-card h3{margin:0 0 4px}.qr-card p{margin:0 0 14px;color:var(--muted);font-size:.82rem}
+    .qr-box{background:#fff;border-radius:10px;padding:12px;display:inline-block}
+    .qr-url{margin-top:12px;font-size:.72rem;color:var(--muted-2);word-break:break-all}
+    @media (max-width: 920px){.rules-grid{grid-template-columns:1fr 1fr}}
     @media (max-width: 920px){
       .grid{grid-template-columns:1fr}
       textarea{min-height:240px}
@@ -222,6 +238,25 @@ Martin Horváth"></textarea>
           </div>
         </div>
 
+        <div class="panel rules-panel">
+          <div class="rules-head"><h3>Pravidlá kartovej hry</h3><span class="helper" style="margin:0">Platia pre všetky stoly. Hráči ich vidia pri zápise.</span></div>
+          <div class="rules-grid">
+            <div class="field"><label for="rGame">Hra</label><select id="rGame"><option value="zoliky">Žolíky</option><option value="gin_rummy">Gin rummy</option><option value="marias">Mariáš</option><option value="custom">Vlastná hra</option></select></div>
+            <div class="field"><label for="rDirection">Vyhráva</label><select id="rDirection"><option value="low">Najnižší súčet</option><option value="high">Najvyšší súčet</option></select></div>
+            <div class="field"><label for="rGames">Počet hier pri stole</label><input id="rGames" type="number" min="1" max="60"/></div>
+            <div class="field"><label for="rAdvance">Postupujúci zo stola</label><input id="rAdvance" type="number" min="1" max="4"/></div>
+            <div class="field"><label for="rClose">Body za zavretie (víťaz hry)</label><input id="rClose" type="number"/></div>
+            <div class="field"><label for="rMult">Zavretie z ruky · násobok</label><select id="rMult"><option value="1">Bez násobku</option><option value="2">2×</option><option value="3">3×</option></select></div>
+            <div class="field"><label for="rHandRule">Z ruky platí</label><select id="rHandRule"><option value="bez dokladania">Bez dokladania na stôl</option><option value="aj s dokladaním">Aj s dokladaním na stôl</option></select></div>
+            <div class="field"><label for="rAce">Hodnota esa</label><select id="rAce"><option value="10">10 bodov</option><option value="11">11 bodov</option></select></div>
+            <div class="field"><label for="rJoker">Žolík v ruke</label><input id="rJoker" type="number" min="0"/></div>
+            <div class="field"><label for="rMin">Najmenej bodov za hru</label><input id="rMin" type="number" min="0"/></div>
+            <div class="field"><label for="rFull">Všetky karty v ruke (14)</label><input id="rFull" type="number" min="0"/></div>
+            <div class="field"><label for="rNote">Poznámka k pravidlám</label><input id="rNote" maxlength="400" placeholder="nepovinné"/></div>
+          </div>
+          <div class="actions" style="margin-top:6px"><button class="btn btn-primary" id="rulesSaveBtn" type="button">Uložiť pravidlá</button><span class="helper" id="rulesState" style="align-self:center;margin:0"></span></div>
+        </div>
+
         <div class="notice" id="statusMessage"></div>
         <div class="tables-output" id="tablesOutput"></div>
 
@@ -231,6 +266,7 @@ Martin Horváth"></textarea>
       </div>
     </section>
   </main>
+  <div class="qr-modal" id="qrModal"><div class="qr-card"><h3 id="qrTitle">Zápis stola</h3><p>Zapisovateľ naskenuje QR kód mobilom alebo tabletom.</p><div class="qr-box" id="qrBox"></div><div class="qr-url" id="qrUrl"></div><div class="actions" style="justify-content:center"><a class="btn btn-secondary" id="qrOpen" target="_blank" rel="noopener">Otvoriť zápis</a><button class="btn btn-secondary" id="qrCopy" type="button">Kopírovať odkaz</button><button class="btn btn-secondary" id="qrClose" type="button">Zavrieť</button></div></div></div>
 
   
   <script>
@@ -258,6 +294,45 @@ Martin Horváth"></textarea>
   let session=null;
   let busy=false;
   let refreshTimer=null;
+  let scoreInfo=null,rulesDirty=false;
+  const tableScore=id=>(scoreInfo?.tables||[]).find(x=>x.table_id===id)||null;
+  const sheetUrl=token=>`${location.origin}/karty-stol/?t=${encodeURIComponent(token)}`;
+  const fmtPts=n=>(n<0?'−'+Math.abs(n):String(n));
+  async function loadTotals(){
+    try{
+      const {data,error}=await cspAuth.client.rpc('get_card_score_totals',{p_tournament_id:tournamentId});
+      if(error)throw error;
+      scoreInfo=data;fillRules();renderTournament();
+    }catch(err){console.warn('[generator-stolov] totals',err)}
+  }
+  function fillRules(){
+    if(rulesDirty||!scoreInfo?.rules)return;
+    const r=scoreInfo.rules;
+    $('rGame').value=r.game||'zoliky';$('rDirection').value=r.direction==='high'?'high':'low';
+    $('rGames').value=r.games_per_table;$('rAdvance').value=r.advance_per_table;$('rClose').value=r.close_points;
+    $('rMult').value=String(r.hand_multiplier||1);$('rHandRule').value=r.hand_rule==='aj s dokladaním'?'aj s dokladaním':'bez dokladania';
+    $('rAce').value=String(r.ace_value===11?11:10);$('rJoker').value=r.joker_value;$('rMin').value=r.min_points;$('rFull').value=r.full_hand_points;$('rNote').value=r.note||'';
+  }
+  async function saveRules(){
+    const v=id=>$(id).value;
+    const rules={game:v('rGame'),direction:v('rDirection'),games_per_table:+v('rGames'),advance_per_table:+v('rAdvance'),close_points:+v('rClose'),
+      hand_multiplier:+v('rMult'),hand_rule:v('rHandRule'),ace_value:+v('rAce'),joker_value:+v('rJoker'),min_points:+v('rMin'),full_hand_points:+v('rFull'),note:v('rNote')};
+    $('rulesSaveBtn').disabled=true;
+    const {data,error}=await cspAuth.client.rpc('set_card_tournament_rules',{p_tournament_id:tournamentId,p_rules:rules});
+    $('rulesSaveBtn').disabled=false;
+    if(error){$('rulesState').textContent='Pravidlá sa nepodarilo uložiť: '+errorText(error);return}
+    rulesDirty=false;if(scoreInfo)scoreInfo.rules=data;else scoreInfo={rules:data,tables:[]};fillRules();
+    $('rulesState').textContent='Pravidlá uložené ✓';setTimeout(()=>{$('rulesState').textContent=''},2500);
+  }
+  function openQr(table){
+    const info=tableScore(table.id);if(!info?.token)return;
+    const url=sheetUrl(info.token);
+    $('qrTitle').textContent=`${table.name} · zápis stola`;$('qrUrl').textContent=url;$('qrOpen').href=url;
+    $('qrBox').innerHTML='';
+    try{new QRCode($('qrBox'),{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch(_){$('qrBox').textContent='QR sa nepodarilo vytvoriť.'}
+    $('qrCopy').onclick=()=>{navigator.clipboard?.writeText(url);$('qrCopy').textContent='Skopírované ✓';setTimeout(()=>{$('qrCopy').textContent='Kopírovať odkaz'},1800)};
+    $('qrModal').classList.add('open');
+  }
   let rosterDirty=false;
   const finalPlacements=new Map();
 
@@ -415,12 +490,29 @@ Martin Horváth"></textarea>
     clearBtn.textContent=locked?'Začať turnaj odznova':'Otvoriť nastavenia hráčov';
     clearBtn.disabled=state?.settings?.status==='completed'||busy;
   }
+  function scoreLine(table){
+    const line=document.createElement('div');line.className='score-line';
+    const info=tableScore(table.id),games=Number(scoreInfo?.rules?.games_per_table)||5;
+    const played=document.createElement('span');played.textContent=info?`Zápis: ${info.games}/${games} hier`:'Zápis stola';
+    line.appendChild(played);
+    if(info?.token){
+      const qr=document.createElement('button');qr.type='button';qr.textContent='▦ QR zápisu';qr.addEventListener('click',()=>openQr(table));
+      const link=document.createElement('a');link.href=sheetUrl(info.token);link.target='_blank';link.rel='noopener';link.textContent='Otvoriť ↗';
+      line.append(qr,link);
+    }
+    return line;
+  }
   function playerRow(round,table,player,interactive){
     const item=document.createElement('div');
     item.className='player-item'+(player.outcome==='eliminated'?' eliminated':'');
     const name=document.createElement('span');
     name.textContent=player.name;
     item.appendChild(name);
+    const info=tableScore(table.id);
+    if(info&&info.games>0&&info.totals&&info.totals[player.id]!=null){
+      const tot=document.createElement('span');const n=Number(info.totals[player.id]);
+      tot.className='pl-total'+(n<0?' neg':'');tot.textContent='Σ '+fmtPts(n);item.appendChild(tot);
+    }
     if(round.type!=='final'){
       const label=document.createElement('label');
       label.className='elimination-label';
@@ -450,6 +542,7 @@ Martin Horváth"></textarea>
       badge.className='status-badge'+(table.status==='completed'?' closed':'');
       badge.textContent=table.status==='completed'?'Ukončený':'Prebieha';
       head.append(title,badge);card.appendChild(head);
+      card.appendChild(scoreLine(table));
       const list=document.createElement('div');list.className='player-list';
       for(const player of table.players||[])list.appendChild(playerRow(round,table,player,isCurrent));
       card.appendChild(list);
@@ -510,6 +603,7 @@ Martin Horváth"></textarea>
     const title=document.createElement('h4');title.textContent='Finálový stôl';
     const badge=document.createElement('span');badge.className='status-badge closed';badge.textContent=`${table.players.length} hráči`;
     head.append(title,badge);card.appendChild(head);
+    card.appendChild(scoreLine(table));
     const ranking=document.createElement('div');ranking.className='final-ranking';
     for(const player of table.players||[]){
       if(player.final_position)finalPlacements.set(player.id,Number(player.final_position));
@@ -576,6 +670,7 @@ Martin Horváth"></textarea>
     if(error)throw error;
     state=data;
     renderTournament();
+    loadTotals();
     if(!silent)sync(true,'Turnaj je synchronizovaný s CSP');
   }
   async function runRpc(name,args,successText){
@@ -680,6 +775,10 @@ Martin Horváth"></textarea>
   playersPerTableEl.addEventListener('change',()=>{tableCountEl.dataset.touched='';updateSetup();});
   tableCountEl.addEventListener('input',()=>{tableCountEl.dataset.touched='1';});
   generateBtn.addEventListener('click',startTournament);
+  $('rulesSaveBtn').addEventListener('click',saveRules);
+  document.querySelectorAll('.rules-grid input,.rules-grid select').forEach(el=>el.addEventListener('input',()=>{rulesDirty=true}));
+  $('qrClose').addEventListener('click',()=>$('qrModal').classList.remove('open'));
+  $('qrModal').addEventListener('click',e=>{if(e.target.id==='qrModal')$('qrModal').classList.remove('open')});
   clearBtn.addEventListener('click',resetTournament);
 
   (async function init(){
