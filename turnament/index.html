@@ -233,6 +233,13 @@ input:focus,select:focus{border-color:var(--gold)}
 .champ-banner b{color:var(--gold)}
 .round-block{margin-bottom:18px}
 .round-head{display:flex;align-items:center;justify-content:space-between;padding:0 2px 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.set-plan{display:flex;flex-direction:column;gap:8px}
+.set-plan-row{display:grid;grid-template-columns:110px minmax(0,1fr) 110px 40px;gap:8px;align-items:center}
+.set-plan-row b{font-size:.82rem}.set-plan-row b small{display:block;color:var(--muted);font-weight:600;font-size:.68rem}
+.set-plan-race{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.8rem;margin:0}
+.set-plan-race input{width:64px}
+.set-plan-del{padding:0;height:40px}.set-plan-add{align-self:flex-start}
+.mt-sets{font-size:.66rem;color:var(--muted);text-align:center;margin:2px 0 0;letter-spacing:.02em}
 .round-race-control{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(212,168,67,.35);background:rgba(212,168,67,.09);color:var(--gold);border-radius:8px;padding:5px 8px;font-family:var(--mono);font-size:.64rem;font-weight:900;letter-spacing:.05em;white-space:nowrap}
 .round-race-control input{width:48px!important;min-width:48px;padding:4px 5px!important;border-radius:6px!important;text-align:center;font-family:var(--mono);font-size:.75rem;font-weight:900;color:#fff}
 .bracket-column-title .round-race-control{display:flex;margin-top:6px;width:max-content;letter-spacing:.03em}
@@ -2506,7 +2513,7 @@ function rebuildRepairedRR(t,rows){
     const closed=['completed','forfeited'].includes(row.status);
     const winner=closed?(row.winner_id===p1.id?1:row.winner_id===p2.id?2:null):null;
     const m={...(old.get(Number(row.match_number))||{}),number:Number(row.match_number),key:row.round_key,
-      round:Number(row.round_number)||1,p1:{...p1},p2:{...p2},s1:closed?row.score1:null,s2:closed?row.score2:null,winner};
+      round:Number(row.round_number)||1,p1:{...p1},p2:{...p2},s1:closed?row.score1:null,s2:closed?row.score2:null,sets:closed?row.set_scores:null,winner};
     delete m.resultSig;
     if(winner)m.resultSig=TM.matchSig(m);
     return m;
@@ -4287,12 +4294,14 @@ function rrStandingCells(s,i,nameHtml){
 
 function rrTable(players, matches){
   const tab={};
-  players.forEach((p,i)=>tab[p.name]={name:p.name,seed:p.seed||i+1,w:0,l:0,gw:0,gl:0,p:0,form:[]});
+  players.forEach((p,i)=>tab[p.name]={name:p.name,seed:p.seed||i+1,w:0,l:0,gw:0,gl:0,fw:0,fl:0,p:0,form:[]});
+  const setFrames=m=>{const sets=Array.isArray(m.sets)?m.sets:[];if(sets.length<2)return null;let a=0,b=0;sets.forEach(x=>{a+=Number(x.score?.[0])||0;b+=Number(x.score?.[1])||0;});return [a,b];};
   matches.forEach(m=>{ if(m.winner){ const win=m.winner===1?m.p1:m.p2, lose=m.winner===1?m.p2:m.p1;
     const s1=Number(m.s1)||0,s2=Number(m.s2)||0;
     const wgw=m.winner===1?s1:s2,lgw=m.winner===1?s2:s1;
     if(tab[win.name]){tab[win.name].w++;tab[win.name].p+=2;tab[win.name].gw+=wgw;tab[win.name].gl+=lgw;tab[win.name].form.push('W');}
-    if(tab[lose.name]){tab[lose.name].l++;tab[lose.name].gw+=lgw;tab[lose.name].gl+=wgw;tab[lose.name].form.push('L');} }});
+    if(tab[lose.name]){tab[lose.name].l++;tab[lose.name].gw+=lgw;tab[lose.name].gl+=wgw;tab[lose.name].form.push('L');}
+    const fr=setFrames(m);if(fr){if(tab[m.p1.name]){tab[m.p1.name].fw+=fr[0];tab[m.p1.name].fl+=fr[1];}if(tab[m.p2.name]){tab[m.p2.name].fw+=fr[1];tab[m.p2.name].fl+=fr[0];}} }});
   const rows=Object.values(tab).map(s=>({...s,gp:s.w+s.l,diff:s.gw-s.gl,winPct:(s.w+s.l)?Math.round(100*s.w/(s.w+s.l)):0,form:s.form.slice(-5),pct:(s.gw+s.gl)?Math.round(100*s.gw/(s.gw+s.gl)):0,h2hPoints:0,h2hScoreFor:0,h2hScoreAgainst:0,h2hDiff:0}));
 
   // Vzájomné zápasy sa rátajú iba medzi hráčmi, ktorí majú rovnaký
@@ -4331,6 +4340,7 @@ function rrTable(players, matches){
     b.h2hDiff-a.h2hDiff ||
     b.h2hScoreFor-a.h2hScoreFor ||
     (b.gw-b.gl)-(a.gw-a.gl) ||
+    (b.fw-b.fl)-(a.fw-a.fl) ||
     b.gw-a.gw ||
     a.seed-b.seed
   );
@@ -4358,6 +4368,8 @@ function matchRaceTo(loc,m){
   return raceToForKey(matchRaceKey(loc,m));
 }
 function roundRaceControlByKey(key){
+  const sp=curT?.config?.set_plan;
+  if(sp&&Array.isArray(sp.sets)&&sp.sets.length>=2)return `<span class="round-race-control" title="${esc(sp.sets.map(x=>x.discipline+' do '+x.race_to).join(' · '))}">NA SETY <b>${sp.sets.map(x=>x.race_to).join('/')}</b></span>`;
   const value=raceToForKey(key);
   if(isPublicReadOnly)return `<span class="round-race-control">HRÁ SA NA <b>${value}</b></span>`;
   return `<label class="round-race-control" onclick="event.stopPropagation()">HRÁ SA NA <input type="number" min="1" max="99" value="${value}" onchange="setRoundRaceTo('${key}',this.value,event)"/></label>`;
@@ -5091,8 +5103,16 @@ function matchRow(m, loc){
       <span class="mt-side right ${w2?'win':''}${pair2Class}"${pair2Attrs}${stopPairClick}>${name(m.p2)}${rrDisqualified(curT,m.p2)?' <span class="csp-player-badge">DQ</span>':''}</span>
       ${done?'<span class="mt-check">✓</span>':(clickable?'<span class="mt-edit">›</span>':'')}
     </div>
+    ${done?setScoresLine(row):''}
     ${clickable && !isPublicReadOnly?liveMatchControls(m,loc):''}
   </div>`;
+}
+function setScoresLine(row){
+  const sets=Array.isArray(row?.set_scores)?row.set_scores:[];
+  if(sets.length<2)return '';
+  const w=[0,0];sets.forEach(x=>{if(x.winner===0||x.winner===1)w[x.winner]++;});
+  if(w[0]!==Number(row.score1)||w[1]!==Number(row.score2))return '';
+  return `<div class="mt-sets mono">${sets.map(x=>`${Number(x.score?.[0])||0}:${Number(x.score?.[1])||0}`).join(' · ')}</div>`;
 }
 
 /* ── Zadanie výsledku (loc-based) ── */
@@ -5202,7 +5222,7 @@ function applyRealMatches(matchRows){
       m.p2={name:p.name,seed:p.seed,id:p.id};
     }
 
-    m.s1=row.score1; m.s2=row.score2;
+    m.s1=row.score1; m.s2=row.score2; m.sets=row.set_scores||null;
     m.winner = row.winner_id===row.player1_id ? 1 : (row.winner_id===row.player2_id ? 2 : null);
   });
 }
@@ -5304,6 +5324,7 @@ function openMatch(loc){
     <div class="overlay" onclick="closeMatch(event)">
       <div class="match-modal" onclick="event.stopPropagation()">
         <div class="mm-key mono">${esc(matchDisplayKey(m))}</div>
+        ${curT?.config?.set_plan?.sets?.length>=2?`<div class="hint" style="text-align:center;margin:-4px 0 10px">Zadaj stav setov (napr. 2:1)</div>`:''}
         <div class="mm-players">
           <div class="mm-p"><div class="mm-name">${esc(m.p1.name)}</div><input type="number" id="mmS1" min="0" value="${m.s1??row?.score1??''}" placeholder="0"/></div>
           <div class="mm-x">:</div>
@@ -5794,6 +5815,24 @@ function rrGroupMatchCount(totalPlayers,groups=1){
   return matches;
 }
 function isKarty(){ return wiz.sport==='Karty'; }
+const WIZ_SET_DISCS=['8-ball','9-ball','10-ball'];
+function wizSetPlan(){const p=wiz?.config?.set_plan;return p&&Array.isArray(p.sets)&&p.sets.length>=2?p:null;}
+function wizSetEdit(fn){if(wiz.structureLocked){toast('Formát zápasu sa po začatí turnaja už nedá meniť.',true);return;}captureWizardInputs();wiz.config={...(wiz.config||{})};fn();renderWiz();}
+function setWizSetMode(on){wizSetEdit(()=>{if(on)wiz.config.set_plan={sets:[{discipline:'8-ball',race_to:4},{discipline:'9-ball',race_to:4},{discipline:'10-ball',race_to:3}]};else delete wiz.config.set_plan;});}
+function editWizSet(k,field,val){wizSetEdit(()=>{const sets=wiz.config.set_plan.sets.map(x=>({...x}));if(field==='d')sets[k].discipline=WIZ_SET_DISCS.includes(val)?val:'8-ball';else sets[k].race_to=Math.max(1,Math.min(30,Number(val)||1));wiz.config.set_plan={...wiz.config.set_plan,sets};});}
+function addWizSet(){wizSetEdit(()=>{const sets=[...wiz.config.set_plan.sets];if(sets.length<9)sets.push({discipline:'8-ball',race_to:4});wiz.config.set_plan={...wiz.config.set_plan,sets};});}
+function delWizSet(k){wizSetEdit(()=>{const sets=wiz.config.set_plan.sets.filter((_,i)=>i!==k);if(sets.length>=2)wiz.config.set_plan={...wiz.config.set_plan,sets};});}
+function wizRaceField(){
+  const sp=wizSetPlan(),bil=wiz.sport==='Biliard',lock=wiz.structureLocked?'disabled':'';
+  const single=`<input type="number" id="wRaceTo" min="1" max="99" value="${wiz.raceTo||5}" oninput="wiz.raceTo=Math.max(1,+this.value||1)"/><div class="hint">Prenesie sa aj do QR scoreboardu konkrétneho zápasu.</div>`;
+  if(!bil)return `<div class="field"><label>Hrá sa na</label>${single}</div>`;
+  const toggle=`<div class="pill-row" style="margin-bottom:10px"><button type="button" class="pill ${sp?'':'sel'}" ${lock} onclick="setWizSetMode(false)">Jeden zápas</button><button type="button" class="pill ${sp?'sel':''}" ${lock} onclick="setWizSetMode(true)">Zápas na sety</button></div>`;
+  if(!sp)return `<div class="field"><label>Formát zápasu · hrá sa na</label>${toggle}${single}</div>`;
+  const n=sp.sets.length,need=Math.floor(n/2)+1;
+  const rows=sp.sets.map((x,k)=>`<div class="set-plan-row"><b>${k+1}. set${k===n-1&&n%2?' <small>rozhodujúci</small>':''}</b><select ${lock} onchange="editWizSet(${k},'d',this.value)">${WIZ_SET_DISCS.map(d=>`<option ${d===x.discipline?'selected':''}>${d}</option>`).join('')}</select><label class="set-plan-race">do <input type="number" min="1" max="30" ${lock} value="${x.race_to}" onchange="editWizSet(${k},'r',this.value)"/></label><button type="button" class="btn btn-ghost set-plan-del" ${lock||n<=2?'disabled':''} onclick="delWizSet(${k})" title="Odobrať set">×</button></div>`).join('');
+  return `<div class="field"><label>Formát zápasu</label>${toggle}<div class="set-plan">${rows}${wiz.structureLocked?'':`<button type="button" class="btn btn-ghost set-plan-add" onclick="addWizSet()">+ Pridať set</button>`}</div>
+    <div class="hint">${n%2?`Na výhru treba ${need} ${need<5?'sety':'setov'}. Posledný set sa hrá len pri stave ${need-1}:${need-1}.`:'Pridaj ešte jeden set: počet setov musí byť nepárny, aby nevznikla remíza.'} Do pavúka a skupín sa zapíše stav setov (napr. 2:1), pod ním rozpis hier.</div></div>`;
+}
 function wizHasSeries(){ return !!(wiz?.series_id||wiz?.createSeries); }
 function activeSteps(){ return wizHasSeries()?[0,4,2,1,3]:[0,2,1,3]; }
 const SCORING_PRESETS={
@@ -5925,7 +5964,7 @@ function renderWiz(){
               ${wiz.createSeries?`<div class="field" style="margin:0"><label>Počet kôl (nepovinné)</label><input type="number" id="wSeriesRoundCount" min="2" max="52" step="1" placeholder="Otvorená sezóna" value="${Number(wiz.seriesRoundCount)>=2?Number(wiz.seriesRoundCount):''}" oninput="wiz.seriesRoundCount=this.value===''?null:Math.max(2,+this.value||2)"/><div class="hint">Tento turnaj bude 1. kolo. Nechaj prázdne pre otvorenú sezónu: ďalšie kolá pridáš v rebríčku série, keď sa hrá, a sezónu ukončíš, kedy chceš.</div></div>`:''}
             </div>
           </div>`}
-      ${isKarty()?'':`<div class="field"><label>Hrá sa na</label><input type="number" id="wRaceTo" min="1" max="99" value="${wiz.raceTo||5}" oninput="wiz.raceTo=Math.max(1,+this.value||1)"/><div class="hint">Prenesie sa aj do QR scoreboardu konkrétneho zápasu.</div></div>`}
+      ${isKarty()?'':wizRaceField()}
       <div class="field ihs-settings"><label>CSP IHS · REGISTRÁCIA</label>
         <div class="pill-row">${IHS_CATEGORIES.map(cat=>`<button type="button" class="pill ${(wiz.ihsCategories||IHS_ALL).includes(cat.key)?'sel':''}" onclick="toggleIhsCategory('${cat.key}')">${cat.label}</button>`).join('')}</div>
         <div class="hint">Registrácia iba pre vybrané IHS kategórie.</div>
@@ -6026,7 +6065,7 @@ function renderWiz(){
         <div class="sumrow"><span class="k">Prítomní</span><span class="v">${presentCount}/${wiz.players.length}</span></div>
         <div class="sumrow"><span class="k">Seedovanie</span><span class="v">${wiz.seedCount>0?`${wiz.seedCount} seedov`:'bez seedovania'}</span></div>
         ${isCombo()?`<div class="sumrow"><span class="k">Počet skupín</span><span class="v">${wiz.groups}</span></div>`:''}
-        ${isKarty()?'':`<div class="sumrow"><span class="k">Hrá sa na</span><span class="v">${wiz.raceTo||5}</span></div>`}
+        ${isKarty()?'':wizSetPlan()?`<div class="sumrow"><span class="k">Zápas na sety</span><span class="v">${wizSetPlan().sets.map(x=>`${esc(x.discipline)} do ${x.race_to}`).join(' · ')}</span></div>`:`<div class="sumrow"><span class="k">Hrá sa na</span><span class="v">${wiz.raceTo||5}</span></div>`}
         <div class="sumrow"><span class="k">CSP IHS</span><span class="v">${(wiz.ihsCategories||IHS_ALL).map(ihsLevelLabel).join(' · ')}</span></div>
         ${isCombo()&&!wiz.groupsOnly?`<div class="sumrow"><span class="k">Postup do KO</span><span class="v">${comboQualifierCount(participantCount,wiz.groups,wiz.advance)} hráčov</span></div>`:''}
         ${wiz.format==='rr'?`<div class="sumrow"><span class="k">Zápasy skupinovej fázy</span><span class="v">${rrGroupMatchCount(participantCount,1)}</span></div>`:''}
@@ -6068,6 +6107,8 @@ function renderWiz(){
 async function saveInfo(){
   wiz.name=document.getElementById('wName').value.trim();
   if(!wiz.name){ toast('Doplň názov turnaja.',true); return; }
+  const sp=wizSetPlan();
+  if(sp&&sp.sets.length%2===0){ toast('Zápas na sety potrebuje nepárny počet setov (napr. 3), aby nemohla vzniknúť remíza.',true); return; }
   await flushWizardAutosave(true);
   nextStep();
 }

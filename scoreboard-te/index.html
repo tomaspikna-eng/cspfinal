@@ -106,6 +106,11 @@ summary b{color:var(--gold)}
 .modal-overlay.hidden{display:none}
 .modal-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:26px 24px;max-width:380px;width:100%;text-align:center}
 .modal-title{font-size:1.3rem;font-weight:800;color:var(--gold);margin-bottom:10px}
+.set-breakdown{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;text-align:left}
+.set-breakdown div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;background:var(--panel2);font-size:.88rem}
+.set-breakdown div b{font-variant-numeric:tabular-nums}
+.set-breakdown div.next{border:1px dashed var(--border);background:transparent;color:var(--muted)}
+.modal-big{font-size:2.2rem;font-weight:900;margin:4px 0 2px;font-variant-numeric:tabular-nums;color:var(--fg,#fff)}
 .modal-sets{font-size:.9rem;color:var(--muted);margin-bottom:6px}
 .modal-actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}
 .modal-btn{padding:12px;border-radius:10px;font-weight:700;font-size:.95rem;background:var(--panel2);color:var(--fg,#fff);cursor:pointer}
@@ -989,6 +994,17 @@ body.sport-racket #matchStatePanel .label2{font-size:.56rem;letter-spacing:.08em
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
+<div class="modal-overlay hidden" id="setDoneOverlay">
+  <div class="modal-card">
+    <div class="modal-title" id="setDoneTitle">Set 1 vyhral</div>
+    <div class="modal-big" id="setDoneScore">1 : 0</div>
+    <div class="modal-sets">stav setov</div>
+    <div class="set-breakdown" id="setDoneList"></div>
+    <div class="modal-actions">
+      <button class="modal-btn primary" id="setDoneNextBtn">Pokračovať</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay hidden" id="matchWonOverlay">
   <div class="modal-card">
     <div class="modal-title" id="matchWonTitle">🏆 Hráč vyhral zápas!</div>
@@ -1254,6 +1270,7 @@ const defaultState={
   playerCount:2,raceTo:5,pointsTarget:0,setTarget:11,doubleOut:true,alternateBreak:true,
   currentIndex:0,period:1,starter:0,runInput:"",setsWon:[0,0,0],setNumber:1,
   racketSetHistory:[],
+  setPlan:null,planIdx:0,planResults:[],
   players:[
     {name:"Hráč 1",score:0,innings:0,runs:0,breakRuns:0,runouts:0,goldenBreaks:0,comboWins:0,threeFoulWins:0,eightOnBreaks:0,errors:0,framePoints:0,frames:0,highBreak:0,remaining:501,legs:0,scored:0,turns:0,high:0,last:0,points:0,sets:0,games:0,tiePoints:0,metrics:{},avatarUrl:""},
     {name:"Hráč 2",score:0,innings:0,runs:0,breakRuns:0,runouts:0,goldenBreaks:0,comboWins:0,threeFoulWins:0,eightOnBreaks:0,errors:0,framePoints:0,frames:0,highBreak:0,remaining:501,legs:0,scored:0,turns:0,high:0,last:0,points:0,sets:0,games:0,tiePoints:0,metrics:{},avatarUrl:""},
@@ -1579,6 +1596,7 @@ function finishScoreEventIfNeeded(i,action){
   if(action.score_delta>0&&m==="universal"&&state.setTarget>0&&p.points>=state.setTarget){uniWinSet(i);return;}
   const main=m==="frame"?p.score:m==="points"?p.frames:m==="darts"?p.legs:p.points;
   if(m==="universal")return;
+  if(action.score_delta>0&&main>=state.raceTo&&m==="frame"&&planActive()){void planSetWon(i);return;}
   if(action.score_delta>0&&main>=state.raceTo){
     addLog(`🏆 ${p.name} dosiahol cieľ ${state.raceTo}`);
     render();showMatchWonDialog(i,m);return;
@@ -1611,7 +1629,7 @@ async function handleScoreEvent(i,eventKey){
       const {data,error}=await cspAuth.client.rpc("record_scoreboard_match_event",{
         p_match_id:MATCH_ID,p_match_token:MATCH_TOKEN,p_player_slot:i+1,p_event_key:eventKey,
         p_value:value,p_source:"manual",p_source_device_ref:null,p_idempotency_key:idempotencyKey,
-        p_confidence:null,p_metadata:{scoreboard:SCOREBOARD_EDITION}
+        p_confidence:null,p_metadata:planActive()?{scoreboard:SCOREBOARD_EDITION,set_discipline:state.discipline,set:state.planIdx+1}:{scoreboard:SCOREBOARD_EDITION}
       });
       if(error)throw error;payload=data;
     }else{
@@ -1715,6 +1733,7 @@ let pendingWinnerIndex=null;
 function showMatchWonDialog(winnerIndex,mode){
   pendingSetMode=mode;
   pendingWinnerIndex=winnerIndex;
+  $("nextSetRaceTo").closest(".field").classList.remove("hidden");$("playNextSetBtn").classList.remove("hidden");
   state.setsWon[winnerIndex]=(state.setsWon[winnerIndex]||0)+1;
   const w=activePlayers()[winnerIndex];
   $("matchWonTitle").textContent=`🏆 ${w.name} vyhral zápas!`;
@@ -1728,6 +1747,7 @@ function showMatchWonDialog(winnerIndex,mode){
   }
 }
 function finalTournamentScore(){
+  if(planActive()&&planDecided())return planWins();
   const players=activePlayers();
   const m=pendingSetMode||mode();
   if(m==="frame") return players.map(p=>Number(p.score||0));
@@ -1990,6 +2010,7 @@ function render(){
     newBtn="Nový set";
   }
   else if(m==="points"){fmt = state.pointsTarget>0?`Cieľ ${state.pointsTarget} b. · Race to ${state.raceTo}`:`Race to ${state.raceTo}`;}
+  if(planActive()){const c=planCurrent();fmt=`Set ${state.planIdx+1} z ${state.setPlan.sets.length} · ${c.discipline} do ${c.raceTo} · frame ${state.period}`;}
   $("formatPill").textContent=fmt;
   const matchStatePanel=$("matchStatePanel");
   matchStatePanel.classList.toggle("racket-match-panel",m==="racket");
@@ -2020,9 +2041,9 @@ function render(){
     $("periodText").classList.add("racket-match-strip");
     $("periodText").innerHTML=row(0)+row(1);
   }else{
-    $("periodLabel").textContent=periodWord;
     $("periodText").classList.remove("racket-match-strip");
-    $("periodText").textContent=`${periodWord} ${state.period}`;
+    if(planActive()){const w=planWins();$("periodLabel").textContent=`Set ${state.planIdx+1} z ${state.setPlan.sets.length} · ${planCurrent().discipline}`;$("periodText").textContent=`Sety ${w[0]} : ${w[1]}`;}
+    else{$("periodLabel").textContent=periodWord;$("periodText").textContent=`${periodWord} ${state.period}`;}
   }
   $("newPeriodBtn").textContent="Ukončiť zápas";
 
@@ -2194,10 +2215,91 @@ function renderFrameActions(m){
   } else { fa.innerHTML=""; }
 }
 
+/* ════════════════════ SETY v turnaji (biliard: rôzne disciplíny v jednom zápase) ════════════════════ */
+const SET_DISCIPLINES=["8-ball","9-ball","10-ball"];
+function planActive(){return !!(state.setPlan&&Array.isArray(state.setPlan.sets)&&state.setPlan.sets.length>=2&&state.sport==="billiard"&&mode()==="frame"&&MATCH_ID&&MATCH_TOKEN&&!TEAM_GAME_ID);}
+function planToWin(){return Math.floor(state.setPlan.sets.length/2)+1;}
+function planWins(){const w=[0,0];(state.planResults||[]).forEach(r=>{if(r.winner===0||r.winner===1)w[r.winner]++;});return w;}
+function planDecided(){const n=state.setPlan.sets.length,w=planWins();if((state.planResults||[]).length>=n)return true;return Math.max(...w)>=planToWin();}
+function planCurrent(){return state.setPlan.sets[state.planIdx]||state.setPlan.sets[0];}
+function planSetRows(){return (state.planResults||[]).map(r=>({set:r.set,discipline:r.discipline,race_to:r.raceTo,score:r.score,winner:r.winner}));}
+function planBreakdownHtml(withNext){
+  const ps=activePlayers();
+  let h=(state.planResults||[]).map(r=>`<div><span>Set ${r.set} · ${escapeScoreText(r.discipline)} do ${r.raceTo} · <b>${escapeScoreText(ps[r.winner]?.name||"")}</b></span><b>${r.score[0]} : ${r.score[1]}</b></div>`).join("");
+  if(withNext&&state.planIdx+1<state.setPlan.sets.length){const n=state.setPlan.sets[state.planIdx+1];h+=`<div class="next"><span>Ďalej: Set ${state.planIdx+2} · ${escapeScoreText(n.discipline)} do ${n.raceTo}</span><b>—</b></div>`;}
+  return h;
+}
+async function planSaveToMatch(){
+  try{const {error}=await cspAuth.client.rpc("save_scoreboard_match_sets",{p_match_id:MATCH_ID,p_match_token:MATCH_TOKEN,p_sets:planSetRows()});if(error)throw error;return true;}
+  catch(err){console.warn("[scoreboard-te] set scores save failed:",err);addLog("⚠ Rozpis setov sa nepodarilo uložiť");return false;}
+}
+async function planResetLiveScore(){
+  try{const {error}=await cspAuth.client.rpc("update_scoreboard_match_live",{p_match_id:MATCH_ID,p_match_token:MATCH_TOKEN,p_score1:0,p_score2:0});if(error)throw error;lastTournamentLiveScore="0:0";}
+  catch(err){console.warn("[scoreboard-te] live score reset failed:",err);}
+}
+async function planSetWon(i){
+  const ps=activePlayers(),cur=planCurrent();
+  state.planResults.push({set:state.planIdx+1,discipline:cur.discipline,raceTo:cur.raceTo,score:ps.map(p=>Number(p.score||0)),winner:i});
+  const w=planWins();state.setsWon=[w[0],w[1],0];
+  invalidateScoreEventUndo();
+  addLog(`🏁 Set ${state.planIdx+1} (${cur.discipline}) vyhral ${ps[i].name} ${ps[i].score}:${ps[1-i].score} · sety ${w[0]}:${w[1]}`);
+  pendingSetMode="frame";
+  await planSaveToMatch();
+  if(planDecided()){
+    const winner=w[0]>w[1]?0:1;pendingWinnerIndex=winner;
+    addLog(`🏆 ${ps[winner].name} vyhral zápas ${w[winner]}:${w[1-winner]} na sety`);
+    $("matchWonTitle").textContent=`🏆 ${ps[winner].name} vyhral zápas!`;
+    $("matchWonSets").innerHTML=`<div class="modal-big">${w[0]} : ${w[1]}</div>stav setov<div class="set-breakdown">${planBreakdownHtml(false)}</div>`;
+    $("nextSetRaceTo").closest(".field").classList.add("hidden");$("playNextSetBtn").classList.add("hidden");
+    $("matchWonOverlay").classList.remove("hidden");
+    render();
+    if(SMART_MODE){$("endMatchBtn").textContent="Smart: odosielam výsledok…";setTimeout(()=>endMatchDialog(true),150);}
+    return;
+  }
+  await planResetLiveScore();
+  $("setDoneTitle").textContent=`Set ${state.planIdx+1} vyhral ${ps[i].name}`;
+  $("setDoneScore").textContent=`${w[0]} : ${w[1]}`;
+  $("setDoneList").innerHTML=planBreakdownHtml(true);
+  const n=state.setPlan.sets[state.planIdx+1];
+  $("setDoneNextBtn").textContent=`Pokračovať · Set ${state.planIdx+2} · ${n.discipline} do ${n.raceTo}`;
+  $("setDoneOverlay").classList.remove("hidden");
+  render();
+}
+async function planStartNext(){
+  state.planIdx=Math.min(state.planResults.length,state.setPlan.sets.length-1);
+  const n=planCurrent();state.discipline=n.discipline;state.raceTo=n.raceTo;
+  activePlayers().forEach(p=>{p.score=0;p.innings=0;p.runs=0;p.breakRuns=0;p.runouts=0;p.errors=0;p.goldenBreaks=0;p.comboWins=0;p.threeFoulWins=0;p.eightOnBreaks=0;p.metrics={};});
+  state.period=1;state.runInput="";state.starter=(state.starter+1)%state.playerCount;state.currentIndex=breakerIndex();
+  invalidateScoreEventUndo();
+  addLog(`▶ Set ${state.planIdx+1} — ${n.discipline} do ${n.raceTo}`);
+  $("setDoneOverlay").classList.add("hidden");
+  render();await loadScoreActionDefinitions();render();
+}
+$("setDoneNextBtn").onclick=planStartNext;
+async function planLoadForMatch(row){
+  state.setPlan=null;state.planResults=[];state.planIdx=0;
+  try{
+    const {data:sp,error}=await cspAuth.client.rpc("get_scoreboard_match_sets",{p_match_id:MATCH_ID,p_match_token:MATCH_TOKEN});
+    if(error)throw error;
+    const plan=sp?.set_plan;
+    if(!(plan&&Array.isArray(plan.sets)&&plan.sets.length>=2&&state.sport==="billiard"))return;
+    state.setPlan={sets:plan.sets.map(x=>({discipline:SET_DISCIPLINES.includes(x.discipline)?x.discipline:"8-ball",raceTo:Math.max(1,Number(x.race_to)||4)}))};
+    const done=Array.isArray(sp.set_scores)?sp.set_scores:[];
+    state.planResults=done.map(r=>({set:r.set,discipline:r.discipline,raceTo:r.race_to,score:r.score,winner:r.winner}));
+    state.planIdx=Math.min(state.planResults.length,state.setPlan.sets.length-1);
+    const c=planCurrent();state.discipline=c.discipline;state.raceTo=c.raceTo;
+    const w=planWins();state.setsWon=[w[0],w[1],0];
+    const closed=["completed","forfeited","cancelled"].includes(row.match_status);
+    if(!closed){state.players[0].score=Number(row.score1||0);state.players[1].score=Number(row.score2||0);}
+    addLog(`Zápas na sety: ${state.setPlan.sets.map(x=>`${x.discipline} do ${x.raceTo}`).join(", ")}`);
+  }catch(err){console.warn("[scoreboard-te] set plan load failed:",err);}
+}
+
 /* ════════════════════ FRAME engine (biliard guľové) ════════════════════ */
 function frameAdd(i){
   invalidateScoreEventUndo();
   const p=activePlayers()[i];p.score++;addLog(`${p.name} +1 frame (${p.score})`);
+  if(p.score>=state.raceTo&&planActive()){render();void planSetWon(i);return;}
   if(p.score>=state.raceTo){
     addLog(`🏆 ${p.name} vyhral zápas!`);
     saveTrainingSession({mode:'frame',players:activePlayers().map(pl=>({name:pl.name,score:pl.score}))},p.name,elapsedSeconds());
@@ -2686,6 +2788,7 @@ async function loadTournamentMatch(){
       state.players[0].sets=loadedScore1;state.players[1].sets=loadedScore2;
     }
     lastTournamentLiveScore=`${loadedScore1}:${loadedScore2}`;
+    await planLoadForMatch(row);
 
     $("pageTitle").textContent=row.tournament_name||"Turnajový scoreboard";
     $("smartPill").textContent=SMART_MODE?"SMART AUTO":"MANUÁLNE ODOSLANIE";

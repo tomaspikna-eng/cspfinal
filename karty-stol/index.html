@@ -333,7 +333,7 @@ function drawClosed(){
   const v=$('closedView');if(!locked()){v.classList.remove('open');return}
   const players=sheet.players||[];
   const waiting=!finalRound()&&sheet.round?.status!=='completed'&&players.some(p=>p.table_place===adv().place&&p.outcome==='active'&&adv().extra>0&&p.table_place<players.length);
-  $('cText').textContent='Výsledok je odoslaný do turnaja a zápis je uzavretý.'+(waiting?' O postupe '+adv().place+'. miesta sa rozhodne po dohraní všetkých stolov.':'');
+  $('cText').textContent=finalRound()?'Konečné poradie finále je odoslané a zápis je uzavretý. Výsledky turnaja zverejní organizátor.':'Výsledok je odoslaný do turnaja a zápis je uzavretý.'+(waiting?' O postupe '+adv().place+'. miesta sa rozhodne po dohraní všetkých stolov.':'');
   const st=standings(scoreMap());
   $('cList').innerHTML=st.map((s,i)=>{const o=finalRound()?'':(s.p.outcome==='eliminated'?'VYPADOL':(waiting&&s.p.table_place===adv().place?'ČAKÁ':'POSTUPUJE'));return `<div class="mrow ${o==='POSTUPUJE'?'on':''}"><span class="pos">${i+1}.</span><span class="nm">${esc(s.p.name)}</span><span class="pt">${fmt(s.total)}</span>${o?`<span class="tag ${o==='POSTUPUJE'?'adv':o==='ČAKÁ'?'wait':'out'}">${o}</span>`:''}</div>`}).join('');
   if(!closeTimer)$('cNote').textContent='Opraviť výsledok môže len organizátor v generátore stolov („Znovu otvoriť“).';
