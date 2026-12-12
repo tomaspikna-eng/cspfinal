@@ -64,18 +64,6 @@ textarea{min-height:110px;resize:vertical}
 .series-scoring strong{display:block;color:var(--green);margin-bottom:7px}
 .series-scoring-points{font-weight:900;color:var(--text);line-height:1.55}
 .series-scoring-note{margin-top:6px;color:var(--soft);font-size:12px;line-height:1.45}
-.scoring-box{margin-top:16px;padding:14px;border:1px solid rgba(30,200,106,.28);border-radius:11px;background:rgba(30,200,106,.05)}
-.scoring-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}.scoring-head .series-box-title{color:var(--green)}.scoring-head select{width:auto;min-width:170px}
-.scoring-rows{display:grid;gap:8px}
-.scoring-row{display:grid;grid-template-columns:auto 64px auto 92px auto 84px 36px;justify-content:start;align-items:center;gap:10px;font-size:13px;color:var(--soft)}
-.scoring-row input{padding:8px 9px;text-align:center}
-.scoring-row .rm{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--soft);cursor:pointer;font-size:16px}
-.scoring-row .rm:hover{color:var(--red);border-color:var(--red)}
-.scoring-add{margin-top:10px}
-.scoring-extra{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-.scoring-lock{margin-bottom:10px;padding:9px 11px;border-radius:9px;background:rgba(212,168,67,.1);border:1px solid rgba(212,168,67,.35);color:var(--gold);font-size:12px}
-.scoring-box.locked input,.scoring-box.locked select,.scoring-box.locked button{opacity:.55;pointer-events:none}
-@media(max-width:640px){.scoring-row{grid-template-columns:auto 1fr auto 1fr;justify-content:stretch}.scoring-extra{grid-template-columns:1fr}.scoring-head{flex-direction:column}}
 .series-schedule{display:grid;gap:7px;margin-top:10px}
 .series-schedule a{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#0d0d11}
 .series-schedule a.current{border-color:rgba(212,168,67,.48);color:var(--gold)}
@@ -174,22 +162,6 @@ textarea{min-height:110px;resize:vertical}
             <button class="btn btn-dark" id="weeklyDatesBtn" type="button">Nastaviť týždenne</button>
           </div>
           <div class="series-dates" id="seriesDatesList"></div>
-          <div class="scoring-box" id="scoringBox">
-            <div class="scoring-head"><div><div class="series-box-title">Bodovanie rebríčka</div><div class="series-box-note">Koľko bodov do rebríčka série získa hráč za umiestnenie v každom kole.</div></div>
-              <select id="scoringPreset">
-                <option value="weekly_10">Týždenné (10 b.)</option>
-                <option value="kanianka_200">CSP 200 b.</option>
-                <option value="cards_80">Karty (80 b.)</option>
-                <option value="custom">Vlastné</option>
-              </select></div>
-            <div class="scoring-lock hidden" id="scoringLock">Bodovanie je uzamknuté, pretože už je dohrané prvé kolo série. Rebríček sa spätne neprepočítava.</div>
-            <div class="scoring-rows" id="scoringRows"></div>
-            <button class="btn btn-dark scoring-add" id="scoringAddRow" type="button">+ Pridať riadok</button>
-            <div class="scoring-extra">
-              <div><label for="scoringBest">Počet započítaných kôl</label><input id="scoringBest" type="number" min="1" max="52" step="1" placeholder="Všetky"></div>
-              <div><label for="scoringFinalMult">Násobok posledného kola</label><select id="scoringFinalMult"><option value="1">Bez násobku</option><option value="2">2×</option><option value="3">3×</option></select></div>
-            </div>
-          </div>
         </div>
 
         <div>
@@ -299,7 +271,6 @@ textarea{min-height:110px;resize:vertical}
   let currentEvent = null;
   let currentSeries = null;
   let currentSeriesEvents = [];
-  let currentSeriesScoringLocked = false;
   let editingEventId = null;
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -321,79 +292,6 @@ textarea{min-height:110px;resize:vertical}
   };
 
   const seriesEnabled = () => $('multiDateEnabled').value === 'true';
-
-  const SCORING_PRESETS = {
-    weekly_10:[[1,1,10],[2,2,8],[3,3,6],[4,4,5],[5,6,4],[7,8,3],[9,null,2]],
-    kanianka_200:[[1,1,200],[2,2,150],[3,3,120],[4,4,100],[5,6,70],[7,8,50],[9,null,30]],
-    cards_80:[[1,1,80],[2,2,60],[3,3,48],[4,4,40],[5,6,28],[7,8,20],[9,null,12]]
-  };
-  let scoringRows = SCORING_PRESETS.weekly_10.map(r=>r.slice());
-  let scoringTouched = false;
-  let scoringLocked = false;
-
-  function renderScoringRows(){
-    $('scoringRows').innerHTML = scoringRows.map((r,i)=>`<div class="scoring-row">
-        <span>Miesto od</span><input type="number" min="1" step="1" value="${r[0]??''}" data-sc="${i}" data-k="0" aria-label="Miesto od">
-        <span>do</span><input type="number" min="1" step="1" value="${r[1]??''}" placeholder="a ďalej" data-sc="${i}" data-k="1" aria-label="Miesto do">
-        <span class="pts-l">→ body</span><input type="number" min="0" step="1" value="${r[2]??''}" data-sc="${i}" data-k="2" aria-label="Body">
-        <button class="rm" type="button" data-sc-rm="${i}" title="Odobrať riadok">×</button>
-      </div>`).join('');
-  }
-  function applyScoringPreset(preset){
-    if(SCORING_PRESETS[preset]) scoringRows = SCORING_PRESETS[preset].map(r=>r.slice());
-    renderScoringRows();
-  }
-  function loadScoringConfig(cfg){
-    const pts = Array.isArray(cfg?.points) ? cfg.points : null;
-    scoringRows = pts && pts.length
-      ? pts.map(p=>[Number(p.min_position)||1, p.max_position==null?null:Number(p.max_position), Number(p.points)||0])
-      : SCORING_PRESETS[isCardSport()?'cards_80':'weekly_10'].map(r=>r.slice());
-    const preset = cfg?.preset;
-    const same = SCORING_PRESETS[preset] && JSON.stringify(SCORING_PRESETS[preset])===JSON.stringify(scoringRows);
-    $('scoringPreset').value = same ? preset : (pts ? 'custom' : (isCardSport()?'cards_80':'weekly_10'));
-    $('scoringBest').value = cfg?.best_results_count ? String(cfg.best_results_count) : '';
-    $('scoringFinalMult').value = String(Math.min(3,Math.max(1,Number(cfg?.final_round_multiplier)||1)));
-    scoringTouched = !!pts;
-    renderScoringRows();
-  }
-  function setScoringLocked(locked){
-    scoringLocked = !!locked;
-    $('scoringBox').classList.toggle('locked',scoringLocked);
-    $('scoringLock').classList.toggle('hidden',!scoringLocked);
-  }
-  function collectScoringConfig(){
-    const rows = scoringRows
-      .map(r=>[parseInt(r[0],10), r[1]===null||r[1]===''||Number.isNaN(parseInt(r[1],10))?null:parseInt(r[1],10), parseInt(r[2],10)])
-      .filter(r=>r[0]>=1 && r[2]>=0)
-      .sort((a,b)=>a[0]-b[0]);
-    if(!rows.length) throw new Error('SCORING_ROWS_REQUIRED');
-    rows.forEach((r,i)=>{
-      if(r[1]!==null && r[1]<r[0]) throw new Error('SCORING_RANGE_INVALID');
-      const next = rows[i+1];
-      if(next && (r[1]===null || next[0]<=r[1])) throw new Error('SCORING_RANGE_OVERLAP');
-    });
-    const best = parseInt($('scoringBest').value,10);
-    const mult = parseInt($('scoringFinalMult').value,10) || 1;
-    const preset = $('scoringPreset').value;
-    const base = (currentEvent?.series_id && currentSeries?.ranking_config && typeof currentSeries.ranking_config==='object') ? currentSeries.ranking_config : {};
-    const cfg = {
-      ...base,
-      version:Number(base.version||0)+1,
-      preset: preset==='custom' ? 'custom' : preset,
-      method:'placement_points',
-      attendance_bonus:0,
-      best_results_count: best>0 ? best : null,
-      points: rows.map(r=>({min_position:r[0],max_position:r[1],points:r[2]})),
-      tie_breakers:Array.isArray(base.tie_breakers)&&base.tie_breakers.length?base.tie_breakers:['victories','runner_up_finishes','third_places','best_position']
-    };
-    if(mult>1) cfg.final_round_multiplier = mult; else delete cfg.final_round_multiplier;
-    return cfg;
-  }
-  async function saveScoringConfig(seriesId, cfg){
-    if(!seriesId || !cfg || scoringLocked) return;
-    const r = await db.from('event_series').update({ranking_config:cfg}).eq('id',seriesId);
-    if(r.error) throw r.error;
-  }
   const isCardSport = () => ['karty','cards','card'].includes($('sport').value.trim().toLowerCase());
 
   function friendlyError(error){
@@ -403,10 +301,6 @@ textarea{min-height:110px;resize:vertical}
       SERIES_DATE_REQUIRED:'Vyplň dátum a čas každého kola.',
       SERIES_DATES_MUST_BE_UNIQUE:'Každé kolo musí mať vlastný termín.',
       SERIES_DATES_MUST_BE_ASCENDING:'Termíny musia nasledovať chronologicky od prvého po posledné kolo.',
-      SCORING_ROWS_REQUIRED:'Bodovanie rebríčka musí mať aspoň jeden riadok.',
-      SCORING_RANGE_INVALID:'V bodovaní je miesto „do“ menšie ako miesto „od“.',
-      SCORING_RANGE_OVERLAP:'Riadky bodovania sa prekrývajú. Každé miesto môže byť len v jednom riadku a „a ďalej“ môže byť len v poslednom.',
-      SERIES_SCORING_LOCKED_AFTER_FIRST_COMPLETED_ROUND:'Bodovanie sa už nedá zmeniť, prvé kolo série je dohrané.',
       REGISTRATION_DEADLINE_AFTER_FIRST_ROUND:'Deadline predregistrácie musí byť pred začiatkom prvého kola.',
       AUTHENTICATION_REQUIRED:'Pre vytvorenie alebo úpravu udalosti sa musíš prihlásiť.',
       SERIES_NOT_FOUND_OR_ACCESS_DENIED:'Sezónu sa nepodarilo nájsť alebo ju nemôžeš upravovať.'
@@ -456,8 +350,6 @@ textarea{min-height:110px;resize:vertical}
   }
 
   function resetSeriesControls(){
-    setScoringLocked(false);
-    loadScoringConfig(null);
     $('multiDateEnabled').disabled = false;
     $('multiDateEnabled').value = 'false';
     syncSeriesControls();
@@ -700,14 +592,6 @@ textarea{min-height:110px;resize:vertical}
       if(scheduleResult.error) throw scheduleResult.error;
       currentSeries = seriesResult.data;
       currentSeriesEvents = scheduleResult.data || [];
-      currentSeriesScoringLocked = false;
-      try{
-        const ids = currentSeriesEvents.map(e=>e.id);
-        if(ids.length){
-          const done = await db.from('tournaments').select('id').in('source_event_id',ids).in('status',['completed','archived']).limit(1);
-          currentSeriesScoringLocked = !done.error && (done.data||[]).length>0;
-        }
-      }catch(_){}
     }
 
     renderDetail(currentEvent);
@@ -735,8 +619,6 @@ textarea{min-height:110px;resize:vertical}
     $('multiDateEnabled').value = eventRow.series_id ? 'true' : 'false';
     $('multiDateEnabled').disabled = true;
     if(eventRow.series_id){
-      loadScoringConfig(currentSeries?.ranking_config || null);
-      setScoringLocked(currentSeriesScoringLocked);
       $('roundCount').value = String(currentSeries?.total_rounds || currentSeriesEvents.length || 2);
       syncSeriesControls(currentSeriesEvents.slice(1).map(round=>toLocalInputValue(round.starts_at)));
     }else{
@@ -816,7 +698,6 @@ textarea{min-height:110px;resize:vertical}
         throw Error('Deadline predregistrácie musí byť pred začiatkom udalosti.');
       }
 
-      const scoringConfig = (seriesEnabled() && !scoringLocked) ? collectScoringConfig() : null;
       const uploadedCover = await uploadCover(session.user.id);
 
       const payload = {
@@ -848,7 +729,6 @@ textarea{min-height:110px;resize:vertical}
           p_starts_at:seriesDates
         });
         if(updateSeries.error) throw updateSeries.error;
-        await saveScoringConfig(currentEvent.series_id, scoringConfig);
 
         const result = updateSeries.data || {};
         const round = Math.min(
@@ -881,8 +761,6 @@ textarea{min-height:110px;resize:vertical}
           p_starts_at:seriesDates
         });
         if(insertSeries.error) throw insertSeries.error;
-        try{ await saveScoringConfig(insertSeries.data.series_id, scoringConfig); }
-        catch(scoringError){ console.warn('[udalost] scoring save failed',scoringError); }
 
         $('eventForm').reset();
         resetSeriesControls();
@@ -1005,27 +883,6 @@ textarea{min-height:110px;resize:vertical}
   $('shareBtn').addEventListener('click', shareEvent);
   $('copyLinkBtn').addEventListener('click', copyLink);
   $('multiDateEnabled').addEventListener('change',()=>syncSeriesControls());
-  $('scoringPreset').addEventListener('change',e=>{ if(e.target.value!=='custom'){ applyScoringPreset(e.target.value); scoringTouched=true; } });
-  $('scoringRows').addEventListener('input',e=>{
-    const el=e.target.closest('[data-sc]'); if(!el) return;
-    const i=Number(el.dataset.sc), k=Number(el.dataset.k);
-    scoringRows[i][k] = el.value==='' ? (k===1?null:'') : Number(el.value);
-    $('scoringPreset').value='custom'; scoringTouched=true;
-  });
-  $('scoringRows').addEventListener('click',e=>{
-    const b=e.target.closest('[data-sc-rm]'); if(!b) return;
-    scoringRows.splice(Number(b.dataset.scRm),1); $('scoringPreset').value='custom'; scoringTouched=true; renderScoringRows();
-  });
-  $('scoringAddRow').addEventListener('click',()=>{
-    const last=scoringRows[scoringRows.length-1];
-    const from=last ? ((last[1]??last[0])+1) : 1;
-    if(last && last[1]===null) last[1]=last[0];
-    scoringRows.push([from,null,0]); $('scoringPreset').value='custom'; scoringTouched=true; renderScoringRows();
-  });
-  $('sport').addEventListener('input',()=>{
-    if(!scoringTouched && !scoringLocked && !currentEvent?.series_id){ const p=isCardSport()?'cards_80':'weekly_10'; $('scoringPreset').value=p; applyScoringPreset(p); }
-  });
-  renderScoringRows();
   $('roundCount').addEventListener('input',()=>{
     if(seriesEnabled()) renderSeriesDateInputs();
   });
