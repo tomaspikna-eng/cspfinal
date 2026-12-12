@@ -112,6 +112,17 @@ input:focus,select:focus{border-color:var(--gold)}
 /* ── DASHBOARD ── */
 .page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
 .page-head h1{font-size:1.8rem;font-weight:800}
+.tournament-mode-switch{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;vertical-align:middle}
+.tournament-mode-switch button{border:1px solid transparent;border-radius:5px;color:#fff;font-size:.67rem;font-weight:800;letter-spacing:.025em;line-height:1.3;padding:5px 9px;white-space:nowrap;cursor:pointer;opacity:.63;transition:opacity .15s,box-shadow .15s}
+.tournament-mode-switch button:hover:not(:disabled){opacity:1}
+.tournament-mode-switch .mode-test{background:#b91c1c}
+.tournament-mode-switch .mode-public{background:#15803d}
+.tournament-mode-switch button[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 1px #fff7;border-color:#fff9}
+.tournament-mode-switch button:disabled{cursor:default}
+.tournament-mode-switch.mode-settings{display:flex;margin:14px 0 18px}
+.tournament-mode-switch.mode-settings button{font-size:.82rem;padding:9px 15px}
+.tournament-mode-hint{font-size:.75rem;color:var(--muted);margin:0 0 16px}
+.tournament-title-row{flex-wrap:wrap}
 .page-head p{color:var(--muted);font-size:.9rem;margin-top:3px}
 .tournament-title-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .series-ranking-cta{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border:1px solid rgba(38,208,125,.42);border-radius:9px;background:var(--green-dim);color:var(--green);font-size:.76rem;font-weight:900;white-space:nowrap}
@@ -2369,7 +2380,72 @@ async function ensureWizardSeries(tournamentId){
   return data;
 }
 
+let tournamentModeBusy=false;
+function tournamentModeButtons(t,settings=false){
+  const test=t?.test_mode===true;
+  const closed=['completed','archived'].includes(t?.status);
+  const card=t?.format==='karty'||t?.sport==='Karty';
+  const unavailable=closed||card||tournamentModeBusy;
+  const handler=settings?'setWizardTournamentMode':'setDetailTournamentMode';
+  return '<div class="tournament-mode-switch'+(settings?' mode-settings':'')+'" role="group" aria-label="Režim turnaja">'+
+    '<button type="button" class="mode-test" aria-pressed="'+test+'" '+((unavailable||test)?'disabled':'')+' onclick="'+handler+'(true)">TEST MODE</button>'+
+    '<button type="button" class="mode-public" aria-pressed="'+(!test)+'" '+((unavailable||!test)?'disabled':'')+' onclick="'+handler+'(false)">PUBLIC</button></div>'+
+    (settings&&card?'<div class="tournament-mode-hint">Testovací režim zatiaľ nie je dostupný pre kartové turnaje.</div>':'');
+}
+function tournamentModeError(err){
+  const msg=String(err?.message||err||'');
+  if(msg.includes('TEST_MODE_REAL_RESULTS_EXIST'))return 'Testovací režim nemožno zapnúť po začatí alebo odohraní skutočného zápasu.';
+  if(msg.includes('TEST_MODE_INITIAL_DRAW'))return 'Chýba bezpečný pôvodný žreb. Turnaj zostáva v TEST MODE.';
+  if(msg.includes('TEST_MODE_CARD_TOURNAMENT_NOT_SUPPORTED'))return 'Testovací režim zatiaľ nie je dostupný pre kartové turnaje.';
+  if(msg.includes('TOURNAMENT_ALREADY_CLOSED'))return 'Ukončený turnaj nemožno prepínať do testovacieho režimu.';
+  return 'Režim turnaja sa nepodarilo zmeniť: '+cspErrorMessage(err);
+}
+function confirmTournamentMode(t,testing){
+  if(testing)return confirm('Zapnúť TEST MODE? Turnaj bude skrytý a testovacie výsledky sa nezapočítajú.');
+  return confirm('Zverejniť turnaj? Testovacie výsledky a rozbehnuté zápasy sa vynulujú. Pôvodný žreb a nastavenia zostanú zachované.');
+}
+async function requestTournamentMode(id,testing){
+  const {data,error}=await cspAuth.withTimeout(cspAuth.client.rpc('set_tournament_test_mode',{p_tournament_id:id,p_test_mode:testing}),20000,'change tournament mode');
+  if(error)throw error;
+  if(!data||data.test_mode!==testing)throw new Error('Zmena režimu nebola potvrdená.');
+  return data;
+}
+async function setDetailTournamentMode(testing){
+  if(isPublicReadOnly||!curT||tournamentModeBusy||curT.test_mode===testing)return;
+  if(!confirmTournamentMode(curT,testing))return;
+  tournamentModeBusy=true;pendingTournamentWrite=true;
+  const id=curT.id;
+  document.querySelectorAll('.tournament-mode-switch button').forEach(b=>b.disabled=true);
+  try{
+    await requestTournamentMode(id,testing);
+    toast(testing?'TEST MODE':'Turnaj zverejnený ✓');
+  }catch(err){toast(tournamentModeError(err),true);}
+  finally{tournamentModeBusy=false;pendingTournamentWrite=false;await go('detail',id);}
+}
+async function setWizardTournamentMode(testing){
+  if(isPublicReadOnly||!wiz||tournamentModeBusy||wiz.test_mode===testing)return;
+  if(!confirmTournamentMode(wiz,testing))return;
+  captureWizardInputs();tournamentModeBusy=true;stopWizardAutosave();
+  document.querySelectorAll('.tournament-mode-switch button').forEach(b=>b.disabled=true);
+  try{
+    await waitForWizardAutosaveIdle();
+    if(wiz.editId){
+      if(!await flushWizardAutosave(true))throw new Error('Nastavenia turnaja neboli uložené.');
+      const data=await requestTournamentMode(wiz.editId,testing);
+      Object.assign(wiz,{test_mode:data.test_mode,visibility:data.visibility,status:data.status,config:data.config||{}});
+      if(!testing){
+        tournamentModeBusy=false;
+        toast('Turnaj zverejnený ✓');
+        await editTournament(wiz.editId);
+        return;
+      }
+    }else{wiz.test_mode=testing;wiz.visibility=testing?'private':'public';}
+    toast(testing?'TEST MODE':'Turnaj zverejnený ✓');
+  }catch(err){toast(tournamentModeError(err),true);}
+  finally{tournamentModeBusy=false;if(document.getElementById('wizPanel')){renderWiz();startWizardAutosave();}}
+}
 async function completeTournament(id){
+  if(curT?.test_mode){toast('Testovací výsledok sa nearchivuje. Pre ostrý turnaj vyber PUBLIC.',true);return;}
   if(isPublicReadOnly){ toast('Verejný náhľad je iba na čítanie.',true); return; }
   if(!curT||curT.id!==id||!tournamentFlowFinished(curT)){
     toast('Turnaj ešte nemá korektne dohranú celú štruktúru. Skontroluj všetky kolá pavúka.',true);
@@ -3121,6 +3197,7 @@ async function viewDetail(id){
         <span class="fmt" style="display:inline-block;margin-bottom:8px">${esc(fmtLabel(curT))}</span>
         <div class="tournament-title-row">
           <h1>${esc(curT.name)}</h1>
+          ${isPublicReadOnly?'':tournamentModeButtons(curT)}
           ${curT.series_id?`<a class="series-ranking-cta" href="/rebricek/?id=${encodeURIComponent(curT.series_id)}">Rebríček →</a>`:''}
         </div>
         <p>${esc(curT.sport)}${curT.discipline?' · '+esc(curT.discipline):''}${curT.date?' · '+esc(curT.date):''}${curT.venue?' · '+esc(curT.venue):''} · <span class="status-chip ${esc(curT.status)}">${statusLabel(curT.status)}</span></p>
@@ -3128,17 +3205,17 @@ async function viewDetail(id){
       ${isPublicReadOnly?'':`<div style="display:flex;gap:10px">
         ${curT.status==='draft'?`<button class="btn btn-primary" onclick="setTournamentWorkflowStatus('${curT.id}','ready')">Označiť ako pripravený</button>`:''}
         ${curT.status==='ready'?`<button class="btn btn-green" onclick="setTournamentWorkflowStatus('${curT.id}','active')">▶ Spustiť turnaj</button>`:''}
-        ${curT.status==='active'?`<button class="btn btn-primary" id="completeTournamentBtn" onclick="completeTournament('${curT.id}')">✓ Ukončiť turnaj</button>`:''}
+        ${curT.status==='active'&&!curT.test_mode?`<button class="btn btn-primary" id="completeTournamentBtn" onclick="completeTournament('${curT.id}')">✓ Ukončiť turnaj</button>`:''}
         ${curT.status==='completed'?`<button class="btn btn-primary" onclick="archiveTournament('${curT.id}')">Archivovať</button>`:''}
         ${curT.status!=='draft'?`<button class="btn btn-ghost" onclick="openDisplayCenter('${curT.id}')">▣ ProjektorTV</button>${(String(currentProfile?.plan||'').toLowerCase()==='ultra'||currentProfile?.is_admin===true)?`<a class="btn btn-ghost" href="/broadcast/?tournament_id=${encodeURIComponent(curT.id)}">◉ Vysielanie</a>`:''}`:''}
         ${['draft','ready','active'].includes(curT.status)?`<button class="btn btn-ghost" onclick="editTournament('${curT.id}')">✎ Upraviť</button>`:''}
         <button class="btn btn-ghost btn-danger" onclick="deleteTournament('${curT.id}')">🗑 Zmazať</button>
       </div>`}
     </div>
-    <div class="social-bar">
+${curT.test_mode?'':`<div class="social-bar">
       <button class="btn btn-ghost social-like" id="tournamentLikeBtn" type="button" aria-pressed="false">♥ <span data-like-label>Páči sa mi</span> · <span id="tournamentLikeCount">0</span></button>
       <button class="btn btn-green" id="tournamentShareBtn" type="button">📤 Zdieľať</button>
-    </div>
+    </div>`}
     ${isPublicReadOnly?'':renderOperationsPanel()}
     <div class="tournament-info-strip" aria-label="Informácie o turnaji">
       <span class="tournament-info-item"><span class="k">Formát</span><span class="v">${esc(fmtLabel(curT))}</span></span>
@@ -3164,7 +3241,7 @@ async function viewDetail(id){
   <div id="matchModalArea"></div>`;
 }
 function bindTournamentSocial(){
-  if(!curT||!window.cspSocial)return;
+  if(!curT||curT.test_mode||!window.cspSocial)return;
   cspSocial.bind({
     entityType:'tournament',entityId:curT.id,
     likeButton:'tournamentLikeBtn',likeCount:'tournamentLikeCount',shareButton:'tournamentShareBtn',
@@ -3221,6 +3298,7 @@ async function editTournament(id){
     go('wizard', {
       ...t,
       ...(draftSnap||{}),
+      test_mode:t.test_mode===true,visibility:t.visibility,
       id:t.id,
       editId:t.id,
       status:t.status,
@@ -4264,7 +4342,7 @@ function patchTournamentCompletedUI(t){
   if(area)area.innerHTML=renderMatchArea(t);
 }
 async function maybeAutoCompleteTournament(t){
-  if(!t||isPublicReadOnly||t.status==='completed'||!tournamentFlowFinished(t)) return false;
+  if(!t||t.test_mode||isPublicReadOnly||t.status==='completed'||!tournamentFlowFinished(t)) return false;
   if(tournamentAutoCompletePromise) return tournamentAutoCompletePromise;
   tournamentAutoCompletePromise=(async()=>{
     try{
@@ -5781,7 +5859,7 @@ async function cancelWizard(){
 function playersKey(list){return JSON.stringify((list||[]).map(p=>[String(p.name||'').trim(),p.user_id||null]))}
 function playersLocked(){return !!(wiz&&wiz.structureLocked&&wiz.formatLocked)}
 function playersRedrawPending(){return !!(wiz&&wiz.editId&&wiz.structureLocked&&!wiz.formatLocked&&wiz.originalPlayersKey!=null&&playersKey(wizardParticipants())!==wiz.originalPlayersKey)}
-function blankWiz(){ return {step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null, createSeries:false, seriesRoundCount:null}; }
+function blankWiz(){ return {test_mode:false,visibility:'public',step:0, name:'', sport:'Biliard', discipline:'8-ball', date:'', venue:'', raceTo:5, config:{}, format:'sko', originalFormat:'sko', players:[], seedCount:0, dkoShortened:false, dkoCutover:8, groups:2, advance:1, protectedSeeds:0, thirdPlace:false, ihsCategories:[...IHS_ALL], showBulk:false, editId:null, structureLocked:false, formatLocked:false, seriesRosterMode:false, seriesRosterLoaded:false, series_id:null, series_round_number:null, createSeries:false, seriesRoundCount:null}; }
 function isCombo(){ return wiz.format==='rr_sko'||wiz.format==='rr_dko'; }
 function selectWizFormat(k){
   if(k==='rr'&&wiz.groupsOnly){renderWiz();return;}
@@ -5939,10 +6017,11 @@ function renderWiz(){
     if(!discs.includes(wiz.discipline)) wiz.discipline=discs[0];
     p.innerHTML=`
       <h2>Základné info</h2><div class="sub">Pomenuj turnaj, vyber šport a disciplínu.</div>
+      ${tournamentModeButtons(wiz,true)}
       ${wiz.source_event_id?`<div class="note-box" style="margin-bottom:18px"><b>Importované z udalosti.</b> Základné údaje a ${wiz.players.length} hráčov boli prenesené automaticky. Teraz nastav formát a herné parametre.</div>`:''}
       <div class="field"><label>Názov turnaja</label><input id="wName" value="${esc(wiz.name)}" placeholder="napr. Letný pool open 2026"/></div>
       <div class="field"><label>Šport</label>
-        <select id="wSport" ${wiz.structureLocked?'disabled':''} onchange="wiz.sport=this.value;wiz.discipline=(DISCIPLINES[this.value]||[])[0];if(wiz.sport==='Karty')wiz.format='karty';cspPlayerDirectory=null;cspPlayerDirectorySport=null;renderWiz();loadCspPlayerDirectory().then(()=>renderWiz())">
+        <select id="wSport" ${wiz.structureLocked?'disabled':''} onchange="if(wiz.test_mode&&this.value==='Karty'){this.value=wiz.sport;toast('Najprv prepni turnaj do PUBLIC.',true);return;}wiz.sport=this.value;wiz.discipline=(DISCIPLINES[this.value]||[])[0];if(wiz.sport==='Karty')wiz.format='karty';cspPlayerDirectory=null;cspPlayerDirectorySport=null;renderWiz();loadCspPlayerDirectory().then(()=>renderWiz())">
           ${SPORTS.map(s=>`<option ${s===wiz.sport?'selected':''}>${s}</option>`).join('')}
         </select></div>
       <div class="field"><label>Disciplína</label>
@@ -5955,9 +6034,10 @@ function renderWiz(){
         ? `<div class="note-box" style="margin-bottom:18px"><b>Séria:</b> tento turnaj už patrí do série.</div>`
         : `<div class="field">
             <label>Vytvoriť sériu</label>
+            ${wiz.test_mode?'<div class="hint">Novú sériu vytvoríš v režime PUBLIC.</div>':''}
             <div class="row2">
               <label class="presence-toggle ${wiz.createSeries?'is-present':''}" style="justify-content:flex-start" for="wCreateSeries">
-                <input id="wCreateSeries" type="checkbox" ${wiz.createSeries?'checked':''} style="display:none" onchange="wiz.createSeries=this.checked;renderWiz()"/>
+                <input id="wCreateSeries" type="checkbox" ${wiz.createSeries?'checked':''} ${wiz.test_mode?'disabled':''} style="display:none" onchange="wiz.createSeries=this.checked;renderWiz()"/>
                 <span class="presence-switch" aria-hidden="true"></span>
                 <span class="presence-label">${wiz.createSeries?'Áno':'Nie'}</span>
               </label>
@@ -6384,8 +6464,8 @@ async function createTournament(){
           .eq('id',wiz.editId)
           .eq('owner_id',currentSession.user.id);
         if(safeEditErr)throw safeEditErr;
-        if(wiz.createSeries&&!wiz.series_id)await ensureWizardSeries(wiz.editId);
-        await saveWizardScoring();
+        if(!wiz.test_mode&&wiz.createSeries&&!wiz.series_id)await ensureWizardSeries(wiz.editId);
+        if(!wiz.test_mode)await saveWizardScoring();
         toast(wiz.createSeries?'Zmeny uložené · séria pripravená ✓':'Zmeny turnaja uložené ✓');
         await go('detail',wiz.editId);
         return;
@@ -6398,7 +6478,7 @@ async function createTournament(){
     } else {
       const { data: created, error: cErr } = await cspAuth.client
         .from('tournaments')
-        .insert({ ...payload, owner_id: currentSession.user.id, status: 'draft', started_at: null })
+        .insert({ ...payload, owner_id: currentSession.user.id, status: 'draft', started_at: null, test_mode:!!wiz.test_mode, visibility:wiz.test_mode?'private':'public' })
         .select().single();
       if(cErr) throw cErr;
       tournamentId = created.id; tournamentRow = created;
@@ -6440,8 +6520,8 @@ async function createTournament(){
 
     if(isCombo()) saveBracketState(tournamentId,{protectedSeeds:wiz.format==='rr_sko'&&!wiz.groupsOnly?wiz.protectedSeeds:0});
 
-    if(wiz.createSeries&&!wiz.series_id)await ensureWizardSeries(tournamentId);
-    await saveWizardScoring();
+    if(!wiz.test_mode&&wiz.createSeries&&!wiz.series_id)await ensureWizardSeries(tournamentId);
+    if(!wiz.test_mode)await saveWizardScoring();
 
     let finalTournament = { ...tournamentRow, players: insertedPlayers.map(p => ({ name: p.name, seed: p.seed })) };
 
