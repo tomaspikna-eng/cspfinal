@@ -123,7 +123,27 @@ tr.editable td.lbl{cursor:pointer}
 .ccard .mrow{text-align:left}.ccard .cnote{color:var(--muted);font-size:.84rem;margin-top:14px}
 .empty-state{display:grid;place-items:center;text-align:center;padding:40px;color:var(--muted)}
 .empty-state h2{color:var(--fg);margin-bottom:8px}
-@media (max-width:860px){.wrap{grid-template-columns:1fr}.side{order:0}.rgrid{grid-template-columns:1fr}thead th.lbl{width:80px}.pm{width:30px}}
+@media (max-width:1024px),(max-height:620px){
+  html,body{height:auto}body{display:block;min-height:100dvh}
+  .wrap{grid-template-columns:minmax(0,1fr) 32%;padding:10px;gap:10px;align-items:start}
+  .tbl{flex:none}.tscroll{overflow-x:auto}.actions{margin-top:0}
+  .sw .tx{display:none}
+  .top{padding:8px 12px;gap:10px;flex-wrap:wrap}.top .t{font-size:.98rem}
+  .pills{gap:6px}.chip{padding:5px 10px;font-size:.74rem}
+  th,td{height:46px}thead th{height:54px;font-size:1rem}td.c{font-size:1.15rem}thead th.lbl{width:78px;font-size:.8rem}td.lbl{font-size:.82rem}
+  .cell input{height:38px;font-size:1.1rem}.pm{width:30px}
+  .rk{padding:8px 10px}.rk .n{font-size:.95rem}
+}
+@media (max-width:700px){
+  .wrap{grid-template-columns:1fr}.side{order:2;position:static}.rgrid{grid-template-columns:1fr}
+  .top .pills{margin-left:0;width:100%;justify-content:flex-start}
+  thead th{font-size:.9rem;padding:0 3px}thead th.lbl{width:58px;font-size:.7rem;letter-spacing:0}td.lbl{font-size:.74rem}
+  td.c{font-size:1.05rem}.cell{padding:0 3px}.cell input{font-size:1rem;padding:0 2px}
+  .cell{gap:3px}.pm{width:22px!important;min-width:22px;padding:0!important;font-size:.75rem}.cell input{min-width:0;flex:1;height:36px}
+  tfoot td.lbl,tr.sum td.lbl,td.lbl{font-size:.7rem}
+  .who{font-size:.82rem;padding:10px 12px}
+  .actions .btn{flex:1 1 auto}
+}
 </style>
 </head>
 <body>
