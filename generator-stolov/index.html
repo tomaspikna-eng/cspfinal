@@ -660,10 +660,22 @@ Martin Horváth"></textarea>
     const games=Number(scoreInfo?.rules?.games_per_table)||5,played=info?.games||0;
     wrap.innerHTML=`<div class="gp" style="margin-bottom:10px">${Array.from({length:Math.min(games,12)},(_,k)=>`<i class="${k<played?'on':''}"></i>`).join('')}<span>hra ${played}/${games}</span>${info?.token?`<span style="margin-left:14px" class="tc-a"><button type="button" data-qr="1">▦ QR zápisu</button><a href="${sheetUrl(info.token)}" target="_blank" rel="noopener">Otvoriť zápis ↗</a></span>`:''}</div>`;
     wrap.querySelector('[data-qr]')?.addEventListener('click',()=>openQr(table));
+    if(isCurrent&&state.settings?.status!=='completed'){
+      const closed=table.status==='completed';
+      const foot=document.createElement('div');foot.className='rnd-foot';foot.style.cssText='margin:0 0 12px;border-top:0;padding-top:0';
+      foot.innerHTML=closed?'<span><b style="color:var(--green)">✓ Finálový stôl je uzavretý</b> · poradie poslal zapisovateľ. Skontroluj ho a turnaj ukonči.</span>':(players.some(p=>p.final_position)?'<span>Poradie poslal zapisovateľ finálového stola. Skontroluj ho a turnaj ukonči.</span>':'<span>Poradie pošle zapisovateľ cez zápis stola, alebo ho nastav ručne.</span>');
+      const finish=document.createElement('button');finish.type='button';finish.className='btn btn-primary';
+      finish.textContent='Ukončiť turnaj a zverejniť výsledky';
+      finish.disabled=busy||!finalRankingValid(table.players);
+      finish.addEventListener('click',completeTournament);
+      foot.appendChild(finish);
+      if(closed){const re=document.createElement('button');re.type='button';re.className='btn btn-secondary';re.textContent='Znovu otvoriť stôl';re.addEventListener('click',()=>{if(confirm('Znovu otvoriť finálový stôl? Zapisovateľ potom môže opraviť body a poradie poslať znova.'))setTableStatus(table.id,'open')});foot.appendChild(re);}
+      wrap.appendChild(foot);
+    }
     for(const p of players){
       const pos=finalPlacements.get(p.id);const v=totals[p.id];
       const row=document.createElement('div');row.className='fin-row'+(pos===1?' p1':'');
-      row.innerHTML=`<span class="fp">${pos?pos+'.':'–'}</span><span class="fn">${escH(p.name)}</span><span class="pt" style="font-weight:900">${v!=null?'Σ '+fmtPts(Number(v)):''}</span>`;
+      row.innerHTML=`<span class="fp">${pos?pos+'.':'–'}</span><span class="fn">${escH(p.name)}</span><span class="pt" style="font-weight:900"></span>`;
       const select=document.createElement('select');
       select.disabled=!isCurrent||state.settings?.status==='completed'||busy;
       select.setAttribute('aria-label',`Umiestnenie: ${p.name}`);
@@ -673,15 +685,6 @@ Martin Horváth"></textarea>
       row.appendChild(select);wrap.appendChild(row);
     }
     container.appendChild(wrap);
-    if(isCurrent&&state.settings?.status!=='completed'){
-      const foot=document.createElement('div');foot.className='rnd-foot';
-      foot.innerHTML=players.some(p=>p.final_position)?'<span>Poradie poslal zapisovateľ finálového stola. Skontroluj ho a turnaj ukonči.</span>':'<span>Poradie pošle zapisovateľ cez zápis stola, alebo ho nastav ručne.</span>';
-      const finish=document.createElement('button');finish.type='button';finish.className='btn btn-primary';
-      finish.textContent='Ukončiť turnaj a zverejniť výsledky';
-      finish.disabled=busy||!finalRankingValid(table.players);
-      finish.addEventListener('click',completeTournament);
-      foot.appendChild(finish);container.appendChild(foot);
-    }
   }
   function renderFolds(){
     const R=scoreInfo?.rules;
