@@ -114,6 +114,13 @@ tr.editable td.lbl{cursor:pointer}
 .mrow input{width:22px;height:22px;accent-color:var(--green)}
 .mrow.on{border-color:rgba(38,208,125,.45);background:rgba(38,208,125,.08)}
 .mact{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.fsbtn{cursor:pointer;font-family:inherit}
+.closed{position:fixed;inset:0;z-index:60;background:rgba(6,6,10,.96);display:none;align-items:center;justify-content:center;padding:22px}
+.closed.open{display:flex}
+.ccard{width:min(560px,100%);background:#0f0f15;border:1px solid rgba(38,208,125,.45);border-radius:18px;padding:26px;text-align:center}
+.ccard .lock{width:58px;height:58px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:var(--greendim);color:var(--green);font-size:1.6rem;font-weight:900}
+.ccard h2{font-size:1.5rem;font-weight:900}.ccard>p{color:var(--muted2);margin:6px 0 16px;font-size:.92rem}
+.ccard .mrow{text-align:left}.ccard .cnote{color:var(--muted);font-size:.84rem;margin-top:14px}
 .empty-state{display:grid;place-items:center;text-align:center;padding:40px;color:var(--muted)}
 .empty-state h2{color:var(--fg);margin-bottom:8px}
 @media (max-width:860px){.wrap{grid-template-columns:1fr}.side{order:0}.rgrid{grid-template-columns:1fr}thead th.lbl{width:80px}.pm{width:30px}}
@@ -121,7 +128,7 @@ tr.editable td.lbl{cursor:pointer}
 </head>
 <body>
 <div class="top"><img src="/assets/csp-logo-mark.png" alt=""/><div><div class="t" id="hTitle">Zápis stola</div><div class="s" id="hSub">Načítavam…</div></div>
-<div class="pills"><span class="chip clk" id="clockChip">⏱ <span class="clock" id="clock">00:00</span></span><span class="chip" id="gameChip">—</span><span class="chip g" id="syncChip">● Pripájam</span></div></div>
+<div class="pills"><span class="chip clk" id="clockChip">⏱ <span class="clock" id="clock">00:00</span></span><span class="chip" id="gameChip">—</span><span class="chip g" id="syncChip">● Pripájam</span><button class="chip fsbtn" id="fsBtn" type="button" hidden>⛶ Celá obrazovka</button></div></div>
 <div class="wrap" id="app">
   <aside class="side" id="side"><h3>Priebežné poradie</h3><div id="ranking"></div><div class="lastw" id="lastWin" hidden></div></aside>
   <section class="main">
@@ -132,6 +139,7 @@ tr.editable td.lbl{cursor:pointer}
     <details class="rules" id="rules"><summary><b>Pravidlá turnaja</b><span id="rulesSum"></span><i>▾</i></summary><div class="rgrid" id="rulesGrid"></div></details>
   </section>
 </div>
+<div class="closed" id="closedView"><div class="ccard"><div class="lock">✓</div><h2>Stôl je ukončený</h2><p id="cText">Zápis je uzavretý. Body už nie je možné meniť.</p><div id="cList"></div><div class="cnote" id="cNote"></div></div></div>
 <div class="modal" id="finishModal"><div class="mcard"><h2 id="mTitle">Stôl dohraný</h2><p id="mText"></p><div id="mList"></div><div class="hint err" id="mErr"></div><div class="mact"><button class="btn" id="mCancel">Späť</button><button class="btn g" id="mOk">Potvrdiť</button></div></div></div>
 <script>
 (function(){
@@ -195,7 +203,9 @@ function render(){
     const fin=finalRound()&&players.some(p=>p.final_position);
     const waiting=!finalRound()&&sheet.round?.status!=='completed'&&players.some(p=>p.table_place===adv().place&&p.outcome==='active'&&adv().extra>0&&p.table_place<players.length);
     ban=`<div class="banner done">${tb.status==='completed'||fin?'✓ Stôl je ukončený a výsledok je odoslaný do turnaja.'+(waiting?' O postupe '+adv().place+'. miesta sa rozhodne po dohraní všetkých stolov.':''):'Zápis je uzavretý.'}</div>`;
-  }else if(finalRound()&&players.some(p=>p.final_position)){
+  }
+  drawClosed();
+  if(false){
     ban=`<div class="banner done">✓ Konečné poradie stola je odoslané. Turnaj ukončí organizátor.</div>`;
   }
   $('banner').innerHTML=ban;
@@ -298,6 +308,24 @@ function drawFinish(st){
   const fin=finalRound();
   $('mList').innerHTML=st.map((s,i)=>{const ps=placeStatus(i);const lab={adv:'POSTUPUJE',wait:'ČAKÁ NA POROVNANIE',out:'VYPADÁVA'}[ps]||'';return `<div class="mrow ${ps==='adv'?'on':ps==='wait'?'wait':''}"><span class="pos">${i+1}.</span><span class="nm">${esc(s.p.name)}</span><span class="pt">${fmt(s.total)}</span>${lab?`<span class="tag ${ps}">${lab}</span>`:''}</div>`}).join('');
 }
+let closeTimer=null;
+function drawClosed(){
+  const v=$('closedView');if(!locked()){v.classList.remove('open');return}
+  const players=sheet.players||[];
+  const waiting=!finalRound()&&sheet.round?.status!=='completed'&&players.some(p=>p.table_place===adv().place&&p.outcome==='active'&&adv().extra>0&&p.table_place<players.length);
+  $('cText').textContent='Výsledok je odoslaný do turnaja a zápis je uzavretý.'+(waiting?' O postupe '+adv().place+'. miesta sa rozhodne po dohraní všetkých stolov.':'');
+  const st=standings(scoreMap());
+  $('cList').innerHTML=st.map((s,i)=>{const o=finalRound()?'':(s.p.outcome==='eliminated'?'VYPADOL':(waiting&&s.p.table_place===adv().place?'ČAKÁ':'POSTUPUJE'));return `<div class="mrow ${o==='POSTUPUJE'?'on':''}"><span class="pos">${i+1}.</span><span class="nm">${esc(s.p.name)}</span><span class="pt">${fmt(s.total)}</span>${o?`<span class="tag ${o==='POSTUPUJE'?'adv':o==='ČAKÁ'?'wait':'out'}">${o}</span>`:''}</div>`}).join('');
+  if(!closeTimer)$('cNote').textContent='Opraviť výsledok môže len organizátor v generátore stolov („Znovu otvoriť“).';
+  v.classList.add('open');
+}
+function autoClose(){
+  let n=3;const tick=()=>{if(n>0){$('cNote').textContent=`Okno sa zatvorí o ${n} s…`;n--;closeTimer=setTimeout(tick,1000);return}
+    try{if(document.fullscreenElement)document.exitFullscreen?.()}catch(_){}
+    window.close();
+    setTimeout(()=>{closeTimer=null;$('cNote').textContent='Zápis je hotový – túto kartu môžeš zavrieť.'},400)};
+  tick();
+}
 async function confirmFinish(){
   const fin=finalRound(),players=sheet.players||[];
   let order=finishOrder,count=0;
@@ -306,7 +334,7 @@ async function confirmFinish(){
   const {data,error}=await client.rpc('finish_card_table',{p_token:TOKEN,p_order:order,p_advance_count:count});
   $('mOk').disabled=false;
   if(error){$('mErr').textContent=friendly(error);return}
-  sheet=data;$('finishModal').classList.remove('open');render();
+  sheet=data;$('finishModal').classList.remove('open');render();if(locked())autoClose();
 }
 
 document.addEventListener('click',e=>{
@@ -328,6 +356,9 @@ $('mList').addEventListener('change',e=>{const c=e.target.closest('[data-fs]');i
 $('mCancel').onclick=()=>$('finishModal').classList.remove('open');
 $('mOk').onclick=confirmFinish;
 
+(function(){const b=$('fsBtn'),d=document.documentElement,req=d.requestFullscreen||d.webkitRequestFullscreen,ex=()=>(document.exitFullscreen||document.webkitExitFullscreen).call(document),cur=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  if(!req)return;b.hidden=false;const sync=()=>{b.textContent=cur()?'⤡ Ukončiť celú obrazovku':'⛶ Celá obrazovka'};
+  b.onclick=()=>{try{cur()?ex():req.call(d)}catch(_){}};document.addEventListener('fullscreenchange',sync);document.addEventListener('webkitfullscreenchange',sync);})();
 async function load(silent){
   const {data,error}=await client.rpc('get_card_table_sheet',{p_token:TOKEN});
   if(error){$('syncChip').className='chip r';$('syncChip').textContent='● Offline';if(!silent&&!sheet){$('app').innerHTML=`<div class="empty-state"><div><h2>Stôl sa nepodarilo načítať</h2><p>${esc(friendly(error))}</p></div></div>`}return}
