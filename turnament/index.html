@@ -2286,7 +2286,7 @@ async function viewDashboard(){
   return `<div class="wrap">
     <div class="page-head">
       <div><h1>Moje turnaje</h1><p>História turnajov v prehľadnom zozname. Klikni na riadok pre detail.</p></div>
-      <button class="btn btn-primary" onclick="startNewTournament()">＋ Nový turnaj</button>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn btn-ghost" href="/turnament/friendly/">Moje hry</a><a class="btn btn-green" href="/hrat/?sport=cards&amp;friendly=1">＋ FRIENDLY</a><button class="btn btn-primary" onclick="startNewTournament()">＋ Nový turnaj</button></div>
     </div>
     ${ts.length ? `<div class="t-list-wrap"><div class="t-list" role="table" aria-label="Moje turnaje">
       <div class="t-list-head" role="row">

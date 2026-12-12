@@ -21,7 +21,7 @@ header{background:#101014;border-bottom:1px solid var(--line)}.header{max-width:
 @media(max-width:620px){.main{padding:20px 16px 40px}.header{padding:13px 16px}.nav{gap:10px}.nav a:not(.active){display:none}.layout{grid-template-columns:1fr;gap:18px}.sports{grid-template-columns:repeat(3,minmax(0,1fr))}.sport{padding:11px 5px;flex-direction:column;gap:8px;text-align:center;font-size:12px}.sport .arrow{display:none}.panel{padding:16px}h1{font-size:30px}.fields{gap:11px}}
 </style></head>
 <body><header><div class="header"><a class="brand" href="/profil/"><img src="/assets/csp-logo-mark.png" alt="CSP"><span><span class="gold">Connect</span>Sports<span class="gold">Pro</span></span></a><nav class="nav"><a href="/turnament/">TURNAJE</a><a href="/ligy/">LIGY</a><a class="active" href="/hrat/" aria-current="page">HRAŤ</a></nav></div></header>
-<main class="main"><h1>HRAŤ</h1><p class="sub">Vyber šport, nastav hru a začni hrať.</p><div class="layout"><aside><div class="sectionlabel">01 &nbsp; Výber športu</div><div class="sports" id="sports"></div></aside><section><div class="sectionlabel">02 &nbsp; Nastavenie hry</div><form class="panel" id="setupForm"><div class="paneltitle"><h2 id="sportTitle"></h2><small>Voľná hra</small></div><div id="gameFields"></div><div class="summary"><small>Pripravená hra</small><div id="summary"></div></div><p class="err" id="error" role="alert" hidden></p><button class="start" type="submit" id="startGame">ZAČAŤ HRU &nbsp; →</button><div class="resume"><a href="/scoreboard/">Pokračovať v scoreboarde</a><a href="/karty-hra/">Pokračovať v kartovej hre</a></div></form></section></div></main>
+<main class="main"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h1 id="hubTitle">HRAŤ</h1><a class="secondary" href="/turnament/friendly/">Moje hry</a></div><p class="sub" id="hubSub">Vyber šport, nastav hru a začni hrať.</p><div class="layout"><aside><div class="sectionlabel">01 &nbsp; Výber športu</div><div class="sports" id="sports"></div></aside><section><div class="sectionlabel">02 &nbsp; Nastavenie hry</div><form class="panel" id="setupForm"><div class="paneltitle"><h2 id="sportTitle"></h2><small id="gameModeLabel">Voľná hra</small></div><div id="gameFields"></div><div class="summary"><small>Pripravená hra</small><div id="summary"></div></div><p class="err" id="error" role="alert" hidden></p><button class="start" type="submit" id="startGame">ZAČAŤ HRU &nbsp; →</button><div class="resume"><a href="/scoreboard/">Pokračovať v scoreboarde</a><a href="/karty-hra/">Pokračovať v kartovej hre</a></div></form></section></div></main>
 <script>
 (()=>{
 'use strict';
@@ -41,9 +41,9 @@ const games={'Žolíky':'zoliky','Gin rummy':'gin_rummy','Mariáš':'marias','Vl
 const pointTargets={'Snooker':0,'Pyramída':8,'Karambol':100,'14.1 continuous':100};
 const setDisc=['8-ball','9-ball','10-ball'];
 const client=window.cspAuth?.client||null;
-const launchQuery=new URLSearchParams(location.search);
-let active=launchQuery.get('sport')==='cards'||launchQuery.has('partia')?'cards':'billiard',states={},session=null,parties=[],authReady=false,partyError='',busy=false;
-const initial=d=>({disc:d.disc[0],count:d.key==='cards'?4:d.key==='padel'?4:2,names:['','','','',''],race:5,format:'Jeden zápas',alt:true,first:0,double:true,solo:false,limit:1000,party:'none',partyName:'',members:[],close:-10,mult:2,hand:'Bez dokladania',ace:10,joker:50,min:2,full:100,points:11,sets:d.key==='padel'?2:3,custom:'',checkout:121,setRows:[{disc:'8-ball',race:4},{disc:'9-ball',race:4}],playAll:false});
+const launchQuery=new URLSearchParams(location.search),friendlyOnly=launchQuery.get('friendly')==='1';
+let active=friendlyOnly||launchQuery.get('sport')==='cards'||launchQuery.has('partia')?'cards':'billiard',states={},session=null,parties=[],authReady=false,partyError='',busy=false;
+const initial=d=>({disc:d.disc[0],count:d.key==='cards'?4:d.key==='padel'?4:2,names:['','','','',''],race:5,format:'Jeden zápas',alt:true,first:0,double:true,solo:false,limit:1000,party:'none',partyName:'',members:[],friendlyName:'',close:-10,mult:2,hand:'Bez dokladania',ace:10,joker:50,min:2,full:100,points:11,sets:d.key==='padel'?2:3,custom:'',checkout:121,setRows:[{disc:'8-ball',race:4},{disc:'9-ball',race:4}],playAll:false});
 defs.forEach(d=>states[d.key]=initial(d));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const curr=()=>states[active];
@@ -72,16 +72,19 @@ function applyParty(p){
 function seriesLabel(p){const a=p?.active_series;return a?a.name+' · '+a.rounds_played+(a.total_rounds!=null?' / '+a.total_rounds:'')+' kôl':'Bez aktívnej série'}
 function render(){
  const d=defs.find(x=>x.key===active),s=curr(),p=active==='cards'?party():null;
- $('sports').innerHTML=defs.map(x=>'<button type="button" class="sport '+(x.key===active?'active':'')+'" data-sport="'+x.key+'" aria-pressed="'+(x.key===active)+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+x.icon+'</svg><span>'+x.name+'</span>'+(x.key===active?'<span class="arrow">›</span>':'')+'</button>').join('');
+ $('sports').innerHTML=defs.filter(x=>!friendlyOnly||x.key==='cards').map(x=>'<button type="button" class="sport '+(x.key===active?'active':'')+'" data-sport="'+x.key+'" aria-pressed="'+(x.key===active)+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+x.icon+'</svg><span>'+x.name+'</span>'+(x.key===active?'<span class="arrow">›</span>':'')+'</button>').join('');
  $('sportTitle').textContent=d.name;
+ $('hubTitle').textContent=friendlyOnly?'FRIENDLY':'HRAŤ';$('hubSub').textContent=friendlyOnly?'Priateľská kartová hra · bez vyraďovania, do nastavenej bodovej hranice.':'Vyber šport, nastav hru a začni hrať.';
+ $('gameModeLabel').textContent=active==='cards'&&session?'FRIENDLY':'Voľná hra';
  if(active==='billiard'&&s.count!==2)s.format='Jeden zápas';
  const counts=active==='cards'?[2,3,4,5]:active==='padel'?[4]:['tabletennis','tennis','squash'].includes(active)?[2]:[2,3];
  if(!counts.includes(s.count))s.count=counts[0];
  let h='<div class="fields">'+field('Disciplína','disc',d.disc)+(p?readonly('Počet hráčov',s.members.length+' vybraných'):count(s)===1?readonly('Počet hráčov','1 hráč'):field('Počet hráčov','count',counts.map(n=>[n,n+(n===5?' hráčov':' hráči')])))+'</div>';
  if(active==='cards'){
+  if(session)h+='<div class="fields">'+inp('Názov hry (nepovinné)','friendlyName','text')+'</div><p class="note">FRIENDLY · priebeh sa ukladá do Mojich hier.</p>';
   h+='<div class="group"><div class="grouphead">Partia a séria</div>';
   if(!authReady)h+='<p class="note">Načítavam partie…</p>';
-  else if(!session)h+='<p class="note">Voľná hra je dostupná aj bez účtu. Pre Partiu a Série sa <a href="/login/?returnTo=%2Fhrat%2F">prihlás</a>.</p>';
+  else if(!session)h+='<p class="note">'+(friendlyOnly?'Na uloženie FRIENDLY hry sa <a href="/login/?returnTo=%2Fhrat%2F%3Fsport%3Dcards%26friendly%3D1">prihlás</a>.':'Voľná hra je dostupná aj bez účtu. Pre históriu hier, Partiu a Série sa <a href="/login/?returnTo=%2Fhrat%2F%3Fsport%3Dcards">prihlás</a>.')+'</p>';
   else{
    h+='<div class="fields">'+field('Partia','party',[['none','Bez partie'],...parties.map(x=>[x.id,x.name]),['new','+ Nová partia']])+(s.party==='new'?inp('Názov partie','partyName','text'):p?readonly('Aktívna séria',seriesLabel(p)):'')+'</div>';
    if(p)h+='<p class="note"><a href="/partia/?id='+encodeURIComponent(p.id)+'">Rebríček partie a nastavenia série ↗</a></p>';
@@ -155,7 +158,8 @@ $('setupForm').onsubmit=async e=>{
  try{
   let names=s.names.slice(0,count(s)).map(x=>x.trim()),p=kind==='cards'?party():null;
   if(!p&&!validNames(names))throw Error('Doplň mená všetkých hráčov. Mená sa nesmú opakovať.');
-  if(!(await checkExisting(kind)))return;
+  if(friendlyOnly&&!session)throw Error('Na FRIENDLY hru sa prihlás.');
+  if(!(kind==='cards'&&session)&&!(await checkExisting(kind)))return;
   let cfg;
   if(kind==='cards'){
    if(!int(s.limit,1,1000000)||!int(s.close,-10000,10000)||!int(s.joker,0,10000)||!int(s.min,0,10000)||!int(s.full,0,10000)||!games[s.disc])throw Error('Skontroluj pravidlá a bodovú hranicu.');
@@ -170,6 +174,12 @@ $('setupForm').onsubmit=async e=>{
    if(selected.length<2||selected.length>5)throw Error('Vyber 2 až 5 hráčov.');
    if(p?.active_series?.total_rounds!=null&&p.active_series.rounds_played>=p.active_series.total_rounds)throw Error('Plánovaný počet kôl série bol dosiahnutý.');
    cfg={kind,players:selected,partyId:p?.id||null,seriesId:p?.active_series?.id||null,limit:Number(s.limit),rules:cardRules(s)};
+   if(session){
+    const id=crypto.randomUUID(),name=s.friendlyName.trim()||s.disc+' · '+new Date().toLocaleDateString('sk-SK');
+    const result=await client.rpc('save_card_friendly_game',{p_id:id,p_revision:0,p_name:name,p_state:{...cfg,scores:[],scorer:null,referee:false}});
+    if(result.error||!result.data?.id)throw result.error||Error('Hru sa nepodarilo uložiť.');
+    location.href='/karty-hra/?friendly='+encodeURIComponent(result.data.id);return;
+   }
   }else{
    const sport=['bowling','squash','other'].includes(active)?'other':active;
    const rac=active==='bowling'?1:['tabletennis','tennis','padel','other','squash'].includes(active)?Number(s.sets):Number(s.race);

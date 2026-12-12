@@ -6,7 +6,9 @@ const fmt=n=>(n<0?'−'+Math.abs(n):String(n));
 const KEY='csp_karty_volna_hra_v1';
 const GAME_NAMES={zoliky:'Žolíky',gin_rummy:'Gin rummy',marias:'Mariáš',custom:'Vlastná hra'};
 
-let st=load()||blank();
+const friendlyRequested=new URLSearchParams(location.search).get('friendly');
+let st=friendlyRequested?blank():(load()||blank());
+let friendlyRevision=0,friendlyName='',friendlyBusy=false;
 let draft={},editing=null,errMsg='',timerId=null;
 const client=window.cspAuth?.client||null;
 let session=null,parties=[],partySel=new Set(),saveBusy=false,startBusy=false;
@@ -14,7 +16,7 @@ const curParty=()=>parties.find(p=>p.id===st.partyId)||null;
 
 function blank(){return{phase:'setup',players:['','','',''].map((n,i)=>({id:'p'+(i+1),name:n})),limit:1000,rules:{game:'zoliky',close_points:-10,hand_multiplier:2,hand_rule:'bez dokladania',ace_value:10,joker_value:50,min_points:2,full_hand_points:100},scores:[],scorer:null,referee:false,started_at:null,finished_at:null}}
 function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(_){return null}}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}}
+function persist(){if(friendlyRequested||st.friendlyId)return;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}}
 
 /* ---------- setup ---------- */
 function drawParty(){
@@ -165,6 +167,7 @@ function render(){
   $('hSub').textContent=(curParty()?curParty().name+' · ':'')+(st.seriesName?st.seriesName+' · ':'')+players.map(p=>p.name).join(' · ');
   $('gameChip').textContent=over()?`Koniec · ${done} hier`:`Hra ${cur}`;
   $('limChip').innerHTML=`Hranica <b>${st.limit}</b>`;
+  if(st.friendlyId){$('hTitle').textContent=friendlyName+' · '+st.limit+' b.'; $('friendlyStatus').hidden=false;$('friendlyStatus').innerHTML='<a href="/turnament/friendly/" style="color:var(--gold);font-weight:800">← Moje hry</a> · FRIENDLY · '+(over()?'Ukončená':'Rozhraná')+' · uložené v účte';}
   // who
   const sp=players.find(p=>p.id===st.scorer);
   $('who').innerHTML=over()?'':(!scorerSet()
@@ -194,6 +197,7 @@ function render(){
     if(editing)a+=`<button class="btn" data-act="cancel">Zrušiť opravu</button>`;
     a+=`<button class="btn" data-act="setup">Nastavenia</button><button class="btn g" data-act="save">Uložiť ${editRow}. hru</button>`;
   }
+  if(st.friendlyId){a=a.replace('<button class="btn" data-act="setup">Nastavenia</button>','');if(errMsg&&!scorerSet())a='<span class="hint err">'+esc(errMsg)+'</span>'+a;}
   $('actions').innerHTML=a;
   // ranking
   const sd=standings();
@@ -217,7 +221,8 @@ function inputRow(g,r){
   return `<tr class="cur"><td class="lbl">${g}. hra</td>${st.players.map(p=>{const v=draft[p.id]??(r[p.id]!=null?fmt(r[p.id]):'');return `<td><div class="cell"><button class="pm" type="button" data-pm="${p.id}" aria-label="Zmeniť znamienko">±</button><input inputmode="numeric" autocomplete="off" data-pid="${p.id}" value="${esc(v)}" placeholder="—"/></div></td>`}).join('')}</tr>`;
 }
 function parsePts(v){const s=String(v||'').replace(/\s/g,'').replace('−','-');if(!/^[+-]?\d+$/.test(s))return null;return parseInt(s,10)}
-function save(){
+async function save(){
+  if(friendlyBusy||over())return;
   const out={};let bad=null;
   document.querySelectorAll('input[data-pid]').forEach(i=>i.classList.remove('bad'));
   for(const p of st.players){const el=document.querySelector(`input[data-pid="${p.id}"]`);const n=parsePts(el?.value);
@@ -227,6 +232,12 @@ function save(){
   if(!bad&&Object.values(out).filter(v=>v<0).length>1)bad='Zápornými bodmi môže hru vyhrať len jeden hráč.';
   if(bad){errMsg=bad;render();return}
   errMsg='';
+  if(st.friendlyId){
+    const next=structuredClone(st);
+    if(editing)next.scores[editing-1]=out;else next.scores.push(out);
+    if(await commitFriendly(next)){editing=null;draft={};render();if(over())showEnd();else document.querySelector('input[data-pid]')?.focus();}
+    return;
+  }
   if(editing){st.scores[editing-1]=out}else st.scores.push(out);
   editing=null;draft={};
   if(reached()){st.phase='over';st.finished_at=new Date().toISOString();persist();render();showEnd();return}
@@ -240,24 +251,46 @@ function showEnd(){
   $('endList').innerHTML=sd.map((s,i)=>`<div class="endrow${i===0?' p1':''}${s.total>=st.limit?' over':''}"><span class="pos">${i+1}.</span><span class="nm">${esc(s.p.name)}</span><span class="pt">${fmt(s.total)}</span></div>`).join('');
   $('endOv').classList.add('open');
   drawSaved();
-  if(curParty()&&!st.savedGameId)saveToParty();
+  if(st.friendlyId){
+    $('endFix').hidden=true;$('endNew').hidden=true;$('endSetup').textContent='Moje hry';
+    $('endSaved').innerHTML='<div class="saved">Uložené v Mojich hrách'+(st.partyId?' aj v Partii':'')+'. <a href="/turnament/friendly/">História hier</a></div>';
+  }else if(curParty()&&!st.savedGameId)saveToParty();
 }
 
-document.addEventListener('change',e=>{const sw=e.target.closest('input[data-scorer]');if(!sw)return;if(!sw.checked){sw.checked=true;return}st.scorer=sw.dataset.scorer;st.referee=false;st.started_at=st.started_at||new Date().toISOString();persist();render();document.querySelector('input[data-pid]')?.focus()});
+async function commitFriendly(next){
+  if(friendlyBusy||!st.friendlyId||over())return false;
+  friendlyBusy=true;
+  const inputs=[...document.querySelectorAll('#app input,#app button')];inputs.forEach(el=>el.disabled=true);
+  try{
+    const r=await client.rpc('save_card_friendly_game',{p_id:st.friendlyId,p_revision:friendlyRevision,p_name:friendlyName,p_state:next});
+    if(r.error||!r.data?.state)throw r.error||Error('Chýba potvrdenie uloženia.');
+    st=r.data.state;friendlyRevision=r.data.revision;errMsg='';return true;
+  }catch(e){
+    const msg=String(e.message||e);
+    errMsg=msg.includes('FRIENDLY_VERSION_CONFLICT')?'Hra bola zmenená v inom zariadení. Obnov stránku.':msg.includes('SERIES_NOT_ACTIVE')?'Séria už bola ukončená. Výsledok sa neuložil.':msg.includes('SERIES_ROUND_LIMIT_REACHED')?'Počet kôl série bol dosiahnutý. Zvýš ho v nastaveniach série.':'Uloženie sa nepodarilo. Skús znova. '+msg;
+    render();return false;
+  }finally{friendlyBusy=false;inputs.forEach(el=>el.disabled=false);}
+}
+async function setFriendlyScorer(scorer,referee){
+  if(friendlyBusy||over())return;
+  if(await commitFriendly({...st,scorer,referee})){render();document.querySelector('input[data-pid]')?.focus();}
+}
+
+document.addEventListener('change',e=>{const sw=e.target.closest('input[data-scorer]');if(!sw)return;if(!sw.checked){sw.checked=true;return}if(st.friendlyId){setFriendlyScorer(sw.dataset.scorer,false);return}st.scorer=sw.dataset.scorer;st.referee=false;st.started_at=st.started_at||new Date().toISOString();persist();render();document.querySelector('input[data-pid]')?.focus()});
 document.addEventListener('input',e=>{const i=e.target.closest('input[data-pid]');if(i){draft[i.dataset.pid]=i.value;i.classList.remove('bad')}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[data-pid]')){e.preventDefault();const all=[...document.querySelectorAll('input[data-pid]')];const i=all.indexOf(e.target);if(i<all.length-1)all[i+1].focus();else save()}});
 document.addEventListener('click',e=>{
   const pm=e.target.closest('[data-pm]');
   if(pm){const el=document.querySelector(`input[data-pid="${pm.dataset.pm}"]`);if(el){const v=String(el.value||'').replace('−','-');el.value=v.startsWith('-')?v.slice(1):('-'+v);draft[pm.dataset.pm]=el.value;el.focus()}return}
-  if(e.target.closest('[data-ref]')){st.scorer=null;st.referee=true;st.started_at=st.started_at||new Date().toISOString();persist();render();return}
+  if(e.target.closest('[data-ref]')){if(st.friendlyId){setFriendlyScorer(null,true);return}st.scorer=null;st.referee=true;st.started_at=st.started_at||new Date().toISOString();persist();render();return}
   const act=e.target.closest('[data-act]')?.dataset.act;
   if(act==='save')save();
   if(act==='cancel'){editing=null;draft={};errMsg='';render()}
   if(act==='showend')showEnd();
   if(act==='retrysave')saveToParty();
-  if(act==='setup'){if(rows().length&&!confirm('Vrátiť sa do nastavení? Po stlačení „Začať hru“ sa rozohraná hra vymaže.'))return;st.phase='setup';persist();render()}
+  if(act==='setup'){if(st.friendlyId){location.href='/turnament/friendly/';return}if(rows().length&&!confirm('Vrátiť sa do nastavení? Po stlačení „Začať hru“ sa rozohraná hra vymaže.'))return;st.phase='setup';persist();render()}
   const tr=e.target.closest('tr.editable[data-game]');
-  if(tr&&e.target.closest('td.lbl')&&scorerSet()){editing=Number(tr.dataset.game);draft={};errMsg='';render()}
+  if(tr&&!friendlyBusy&&!over()&&e.target.closest('td.lbl')&&scorerSet()){editing=Number(tr.dataset.game);draft={};errMsg='';render()}
 });
 $('endFix').onclick=()=>{if(st.savedGameId&&!confirm('Hra je už uložená v partii. Oprava sa do rebríčka nepremietne, kým hru v partii nezmažeš. Pokračovať?'))return;$('endOv').classList.remove('open');st.phase='play';st.finished_at=null;editing=rows().length;draft={};persist();render()};
 function canLeaveFinishedGame(){
@@ -266,7 +299,7 @@ function canLeaveFinishedGame(){
   return true;
 }
 $('endNew').onclick=()=>{if(!canLeaveFinishedGame())return;$('endOv').classList.remove('open');st.phase=st.partyId?'setup':'play';st.gameId=crypto.randomUUID();st.savedGameId=null;st.scores=[];st.scorer=null;st.referee=false;st.started_at=null;st.finished_at=null;editing=null;draft={};persist();render();if(st.partyId)loadParties()};
-$('endSetup').onclick=()=>{if(!canLeaveFinishedGame())return;$('endOv').classList.remove('open');st.phase='setup';st.savedGameId=null;st.scores=[];st.started_at=null;st.finished_at=null;persist();render();loadParties()};
+$('endSetup').onclick=()=>{if(st.friendlyId){location.href='/turnament/friendly/';return}if(!canLeaveFinishedGame())return;$('endOv').classList.remove('open');st.phase='setup';st.savedGameId=null;st.scores=[];st.started_at=null;st.finished_at=null;persist();render();loadParties()};
 
 
 async function applyPlayHubLaunch(){
@@ -306,6 +339,20 @@ async function applyPlayHubLaunch(){
   persist();clear();render();return true;
 }
 async function bootCardGame(){
+  if(friendlyRequested){
+    $('setup').hidden=true;$('app').hidden=true;$('friendlyStatus').hidden=false;
+    $('friendlyStatus').textContent='Načítavam FRIENDLY hru…';
+    try{
+      if(!client)throw Error('Pripojenie nie je dostupné.');
+      const auth=await client.auth.getSession();session=auth?.data?.session||null;
+      if(!session){location.href='/login/?returnTo='+encodeURIComponent(location.pathname+location.search);return;}
+      const r=await client.rpc('get_card_friendly_game',{p_id:friendlyRequested});
+      if(r.error||!r.data?.state)throw r.error||Error('Hra nie je dostupná.');
+      st=r.data.state;friendlyRevision=r.data.revision;friendlyName=r.data.name;
+      render();if(over())showEnd();
+    }catch(e){$('friendlyStatus').textContent='Hru sa nepodarilo načítať. '+String(e.message||e);const a=document.createElement('a');a.href='/turnament/friendly/';a.textContent=' · Späť na Moje hry';a.style.color='var(--gold)';$('friendlyStatus').append(a);}
+    return;
+  }
   if(await applyPlayHubLaunch())return;
   if(st.phase==="setup")drawSetup();else render();
   if(st.phase==="over")showEnd();
