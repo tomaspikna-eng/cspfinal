@@ -6,120 +6,112 @@
 <title>Kartový turnaj | Connect Sports Pro</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
   <script src="/assets/csp-auth.js"></script>
-  <style>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"/>
+<style>
     :root{
-      --bg:#05070d;
-      --bg2:#0a101a;
-      --panel:rgba(8,8,10,.88);
-      --panel-soft:rgba(16,16,20,.82);
-      --line:rgba(255,255,255,.12);
-      --line-soft:rgba(255,255,255,.07);
-      --text:#f5f5f5;
-      --muted:rgba(255,255,255,.74);
-      --gold:#d8b04b;
-      --green1:#5a9a38;
-      --green2:#2f6724;
-      --danger:#d96a6a;
-      --shadow:0 22px 60px rgba(0,0,0,.34);
+      --bg:#08080c;--bg-2:#0c0c12;--card:#13131a;--card-2:#181820;
+      --line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.05);
+      --fg:#f4f4f6;--text:#f4f4f6;--muted:#82828e;--muted-2:#a2a2ae;
+      --gold:#d4a843;--gold-dim:rgba(212,168,67,.12);--gold-b:rgba(212,168,67,.32);
+      --green:#26d07d;--green-dark:#06230f;--green-dim:rgba(38,208,125,.14);
+      --red:#e35149;--red-dim:rgba(227,81,73,.14);--danger:#e35149;
+      --radius:14px;--font:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
     }
-    *{box-sizing:border-box}
+    *,*::before,*::after{box-sizing:border-box}
     html,body{margin:0;min-height:100%}
-    body{
-      font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      color:var(--text);
-      background:
-        linear-gradient(rgba(0,0,0,.80), rgba(0,0,0,.90)),
-        radial-gradient(circle at 50% 30%, rgba(216,176,75,.06), transparent 22%),
-        linear-gradient(180deg, var(--bg) 0%, var(--bg2) 48%, var(--bg) 100%);
-    }
-    .page{max-width:1200px;margin:0 auto;padding:28px 18px 42px}
-    .brand{display:flex;align-items:center;gap:14px;margin-bottom:22px}
-    .logo-mark{
-      min-width:76px;height:44px;padding:0 12px;border-radius:12px;
-      display:inline-flex;align-items:center;justify-content:center;
-      background:rgba(0,0,0,.38);border:1px solid rgba(216,176,75,.34);
-      color:var(--gold);font-size:1.48rem;font-weight:900;letter-spacing:-.07em;
-    }
-    .brand-title{font-size:2rem;font-weight:900;letter-spacing:-.05em}
-    .brand-title .gold{color:var(--gold)}
-    .brand-title .white{color:#fff}
-    .hero{margin-bottom:24px}
-    .hero h1{margin:0 0 10px;color:var(--gold);font-size:clamp(2.1rem,4vw,3rem);letter-spacing:-.04em}
-    .hero p{margin:0;color:var(--muted);font-size:1.08rem;line-height:1.5;max-width:760px}
-    .card{background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
-    .card-inner{padding:28px}
-    .section-title{margin:0 0 26px;font-size:clamp(1.5rem,2.4vw,2rem);font-weight:800;letter-spacing:-.03em}
-    .grid{display:grid;grid-template-columns:1.35fr .9fr;gap:22px;align-items:start}
-    .panel{background:var(--panel-soft);border:1px solid var(--line-soft);border-radius:20px;padding:20px}
-    .panel h3{margin:0 0 16px;font-size:1.1rem;font-weight:800;color:var(--gold)}
-    label{display:block;margin-bottom:10px;color:var(--muted);font-size:.95rem;font-weight:700}
-    textarea,input,select{
-      width:100%;border:1px solid rgba(255,255,255,.10);background:rgba(0,0,0,.22);
-      color:var(--text);border-radius:16px;outline:none;font:inherit;
-    }
-    textarea{min-height:320px;resize:vertical;padding:18px;line-height:1.7;font-size:1.04rem}
-    textarea:focus,input:focus,select:focus{border-color:rgba(216,176,75,.55);box-shadow:0 0 0 3px rgba(216,176,75,.12)}
-    .field{margin-bottom:16px}
-    .field:last-child{margin-bottom:0}
-    .number-row{display:grid;gap:14px}
-    .number-row input,.number-row select{min-height:50px;padding:0 14px;font-size:1rem;font-weight:700}
-    .helper{margin-top:8px;color:rgba(255,255,255,.56);font-size:.88rem;line-height:1.45}
-    .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-    .stat{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:14px}
-    .stat-label{color:var(--muted);font-size:.82rem;margin-bottom:6px}
-    .stat-value{font-size:1.3rem;font-weight:900;letter-spacing:-.03em}
-    .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
-    .btn{border:none;border-radius:16px;min-height:52px;padding:0 22px;font-weight:800;font-size:1rem;cursor:pointer}
-    .btn-primary{background:linear-gradient(180deg, rgba(90,154,56,.98), rgba(47,103,36,.98));color:#fff;box-shadow:0 10px 22px rgba(0,0,0,.22)}
-    .btn-secondary{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text)}
-    .btn-danger{background:rgba(217,106,106,.12);border:1px solid rgba(217,106,106,.35);color:#ffb5b5}
-    .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
-    .duplicates{margin-top:18px;padding:14px 16px;border-radius:16px;border:1px solid rgba(217,106,106,.25);background:rgba(217,106,106,.08);color:#ffb5b5;display:none}
+    body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
+    .topbar{position:sticky;top:0;z-index:40;background:rgba(8,8,12,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+    .topbar-in{max-width:1200px;margin:0 auto;padding:0 22px;height:62px;display:flex;align-items:center;gap:16px}
+    .brand{display:flex;align-items:center;gap:11px}
+    .brand-mark{width:34px;height:34px;border-radius:9px;display:block;object-fit:cover;box-shadow:0 4px 12px rgba(212,168,67,.2)}
+    .brand-word{font-weight:800;font-size:.96rem}.brand-word .g{color:var(--gold)}.brand-word .w{color:#fff}
+    .brand-sub{font-family:var(--mono);font-size:.58rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);display:block;margin-top:1px}
+    .tb-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+    .link-btn{font-size:.82rem;font-weight:600;color:var(--muted-2)}.link-btn:hover{color:var(--gold)}
+    .page{max-width:1200px;margin:0 auto;padding:28px 22px 70px}
+    .hero{margin-bottom:18px}
+    .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+    .fmt{display:inline-block;margin-bottom:8px;font-family:var(--mono);font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);background:var(--gold-dim);border:1px solid var(--gold-b);padding:4px 9px;border-radius:99px}
+    .hero h1{margin:0;font-size:1.8rem;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
+    .hero p{margin:3px 0 0;color:var(--muted);font-size:.9rem}
+    .hero-actions{display:flex;flex-wrap:wrap;gap:10px}
+    .tournament-info-strip{display:flex;align-items:center;flex-wrap:wrap;margin:0 0 6px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:11px 16px}
+    .tournament-info-item{display:flex;align-items:center;gap:6px;font-size:.78rem;white-space:nowrap}
+    .tournament-info-item .k{color:var(--muted)}.tournament-info-item .v{color:var(--fg);font-weight:750}
+    .tournament-info-item+.tournament-info-item:before{content:"·";color:var(--gold);margin:0 12px;font-weight:900}
+    .sync-line{display:flex;align-items:center;gap:8px;margin:8px 0 18px;color:var(--muted);font-size:.78rem}
+    .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(38,208,125,.6)}
+    .sync-line.offline .sync-dot{background:var(--red);box-shadow:none}
+    .card{background:transparent;border:0}
+    .card-inner{padding:0}
+    .section-title{margin:0 0 14px;font-size:1.05rem;font-weight:800}
+    .grid{display:grid;grid-template-columns:1.35fr .9fr;gap:16px;align-items:start}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+    .panel h3{margin:0 0 14px;font-size:.96rem;font-weight:800;color:var(--fg)}
+    label{display:block;margin-bottom:7px;color:var(--muted);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+    textarea,input,select{width:100%;font-family:inherit;background:var(--bg-2);border:1px solid var(--line);color:var(--fg);border-radius:9px;outline:none;font-size:14px}
+    textarea{min-height:300px;resize:vertical;padding:12px 13px;line-height:1.7}
+    textarea:focus,input:focus,select:focus{border-color:var(--gold)}
+    textarea:disabled,input:disabled,select:disabled{opacity:.6}
+    .field{margin-bottom:16px}.field:last-child{margin-bottom:0}
+    .number-row{display:grid;gap:4px}
+    .number-row input,.number-row select{min-height:44px;padding:0 13px;font-weight:600}
+    .helper{margin-top:6px;color:var(--muted);font-size:.76rem;line-height:1.45}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .stat{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+    .stat-label{color:var(--muted);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+    .stat-value{font-size:1.4rem;font-weight:900;font-variant-numeric:tabular-nums}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:700;font-size:.88rem;font-family:inherit;transition:.14s;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;min-height:0}
+    .btn-primary{background:var(--green);border-color:var(--green);color:var(--green-dark)}.btn-primary:hover{background:#33dd8a}
+    .btn-secondary:hover{border-color:var(--gold);color:var(--gold)}
+    .btn-danger{color:var(--red);border-color:rgba(227,81,73,.4)}.btn-danger:hover{background:var(--red-dim)}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .duplicates{margin-top:14px;padding:12px 14px;border-radius:10px;border:1px solid rgba(227,81,73,.35);background:var(--red-dim);color:#ff9d97;font-size:.84rem;display:none}
     .duplicates.show{display:block}
-    .tables-output{margin-top:24px;display:grid;gap:14px}
-    .notice{display:none;margin-top:22px;padding:14px 16px;border-radius:16px;border:1px solid rgba(216,176,75,.28);background:rgba(216,176,75,.08);color:#f4df9c;line-height:1.5}
+    .tables-output{margin-top:16px;display:grid;gap:16px}
+    .notice{display:none;margin-top:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--gold-b);background:var(--gold-dim);color:var(--muted-2);font-size:.86rem;line-height:1.5}
     .notice.show{display:block}
-    .notice.error{border-color:rgba(217,106,106,.35);background:rgba(217,106,106,.09);color:#ffb5b5}
-    .notice.success{border-color:rgba(90,154,56,.42);background:rgba(90,154,56,.10);color:#c9f2b8}
-    .round-block{background:rgba(255,255,255,.018);border:1px solid var(--line-soft);border-radius:22px;padding:18px}
-    .round-block.current{border-color:rgba(216,176,75,.30)}
+    .notice.error{border-color:rgba(227,81,73,.4);background:var(--red-dim);color:#ff9d97}
+    .notice.success{border-color:rgba(38,208,125,.4);background:var(--green-dim);color:#8ff0bd}
+    .round-block{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+    .round-block.current{border-color:var(--gold-b);box-shadow:0 0 0 1px rgba(212,168,67,.08) inset}
     .round-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
-    .round-header h3{margin:0;color:var(--gold);font-size:1.2rem}
-    .round-meta{margin-top:5px;color:var(--muted);font-size:.9rem}
-    .round-tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-    .table-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:16px}
+    .round-header h3{margin:0;color:var(--fg);font-size:1.05rem;font-weight:800}
+    .round-block.current .round-header h3{color:var(--gold)}
+    .round-meta{margin-top:2px;color:var(--muted);font-size:.8rem}
+    .round-tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+    .table-card{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:14px}
     .table-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-    .table-card h4{margin:0;color:var(--gold);font-size:1rem}
-    .status-badge{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:rgba(216,176,75,.10);border:1px solid rgba(216,176,75,.25);color:#f4df9c;font-size:.76rem;font-weight:800}
-    .status-badge.closed{background:rgba(90,154,56,.10);border-color:rgba(90,154,56,.35);color:#c9f2b8}
-    .player-list{display:grid;gap:8px}
-    .player-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);font-size:.96rem}
-    .player-item.eliminated{border-color:rgba(217,106,106,.28);background:rgba(217,106,106,.07);color:#ffb5b5}
-    .elimination-label{display:inline-flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:.82rem;white-space:nowrap;cursor:pointer}
-    .elimination-label input{width:18px;height:18px;margin:0;accent-color:var(--danger)}
+    .table-card h4{margin:0;color:var(--gold);font-size:.95rem;font-weight:800}
+    .status-badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:99px;font-family:var(--mono);font-size:.62rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;background:var(--gold-dim);color:var(--gold)}
+    .status-badge.closed{background:var(--green-dim);color:var(--green)}
+    .player-list{display:grid;gap:6px}
+    .player-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:9px;background:var(--card);border:1px solid var(--line-2);font-size:.95rem;font-weight:700}
+    .player-item.eliminated{border-color:rgba(227,81,73,.3);background:var(--red-dim);color:#ff9d97}
+    .elimination-label{display:inline-flex;align-items:center;gap:7px;margin:0;color:var(--muted-2);font-size:.72rem;font-weight:700;text-transform:none;letter-spacing:0;white-space:nowrap;cursor:pointer}
+    .elimination-label input{width:17px;height:17px;margin:0;accent-color:var(--red)}
     .table-actions{display:flex;gap:8px;margin-top:12px}
-    .table-actions .btn{min-height:42px;padding:0 15px;font-size:.88rem}
-    .round-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft)}
-    .round-summary{color:var(--muted);font-size:.92rem;line-height:1.5}
+    .table-actions .btn{padding:8px 14px;font-size:.82rem}
+    .round-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+    .round-summary{color:var(--muted-2);font-size:.86rem;line-height:1.5}
+    .round-summary strong{color:var(--fg)}
     .csp-next-round-control{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
-    .csp-next-round-control label{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:.85rem;font-weight:800}
-    .csp-next-round-control select{width:auto;min-width:76px;min-height:42px;padding:0 10px}
-    .csp-fair-hint{color:rgba(255,255,255,.72);font-size:.82rem;font-weight:700}
-    .final-ranking{display:grid;gap:10px;margin-top:14px}
-    .final-ranking-row{display:grid;grid-template-columns:1fr 130px;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
-    .final-ranking-row select{min-height:42px;padding:0 10px;border-radius:12px;font-weight:800}
-    .winner-banner{padding:18px;border-radius:18px;border:1px solid rgba(216,176,75,.36);background:rgba(216,176,75,.10);color:#f4df9c;font-size:1.05rem;line-height:1.55}
-    .winner-banner strong{color:var(--gold);font-size:1.2rem}
-    .footer-note{margin-top:18px;color:rgba(255,255,255,.54);font-size:.9rem;line-height:1.5}
-    .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-    .hero-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-    .sync-line{display:flex;align-items:center;gap:8px;margin-top:10px;color:rgba(255,255,255,.58);font-size:.86rem}
-    .sync-dot{width:8px;height:8px;border-radius:50%;background:#5a9a38;box-shadow:0 0 12px rgba(90,154,56,.65)}
-    .sync-line.offline .sync-dot{background:var(--danger);box-shadow:none}
+    .csp-next-round-control label{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:.72rem}
+    .csp-next-round-control select{width:auto;min-width:76px;min-height:38px;padding:0 10px}
+    .csp-fair-hint{color:var(--muted-2);font-size:.8rem;font-weight:600}
+    .final-ranking{display:grid;gap:8px;margin-top:10px}
+    .final-ranking-row{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:12px;padding:9px 11px;border-radius:9px;background:var(--card);border:1px solid var(--line-2)}
+    .final-ranking-row select{min-height:38px;padding:0 10px;font-weight:700}
+    .winner-banner{padding:16px 18px;border-radius:var(--radius);border:1px solid var(--gold-b);background:var(--gold-dim);color:var(--muted-2);font-size:.95rem;line-height:1.55}
+    .winner-banner strong{color:var(--gold);font-size:1.15rem}
+    .footer-note{margin-top:16px;color:var(--muted);font-size:.8rem;line-height:1.5}
     .busy{pointer-events:none;opacity:.62}
     @media (max-width: 920px){
       .grid{grid-template-columns:1fr}
-      textarea{min-height:260px}
+      textarea{min-height:240px}
       .round-actions{align-items:stretch;flex-direction:column}
       .csp-next-round-control{margin-left:0;align-items:flex-start;flex-direction:column}
       .final-ranking-row{grid-template-columns:1fr}
@@ -130,24 +122,36 @@
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
-  <main class="page">
-    <div class="brand">
-      <div class="logo-mark">CSP</div>
-      <div class="brand-title"><span class="gold">Connect Sports</span><span class="white"> Pro</span></div>
+  <div class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="/turnament/">
+        <img class="brand-mark" src="/assets/csp-logo-mark.png" alt=""/>
+        <span><span class="brand-word"><span class="g">Connect</span><span class="w">Sports</span><span class="g">Pro</span></span><span class="brand-sub">Tournament Manager</span></span>
+      </a>
+      <div class="tb-right"><a class="link-btn" id="backTournamentBtn" href="/turnament/">← Späť na turnaj</a></div>
     </div>
-
+  </div>
+  <main class="page">
     <section class="hero">
-      <h1>Nastavenie turnaja</h1>
-      <p>Rozdeľ hráčov k stolom, označ postupujúcich a veď turnaj až po finálové poradie.</p>
-      <div id="tournamentContext" style="display:none;margin-top:14px;padding:12px 14px;border:1px solid rgba(216,176,75,.28);background:rgba(216,176,75,.07);border-radius:14px;color:var(--muted)">
-        <strong id="tournamentContextName" style="color:var(--gold)"></strong>
-        <span id="tournamentContextDiscipline"></span>
+      <div class="page-head">
+        <div>
+          <span class="fmt">Karty · generátor stolov</span>
+          <h1>Kartový turnaj</h1>
+          <p>Rozdeľ hráčov k stolom, označ postupujúcich a veď turnaj až po finálové poradie.</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-secondary" id="projectorBtn" href="/displayview/">▣ ProjektorTV</a>
+          <a class="btn btn-secondary" id="seriesBtn" href="/turnament-konverzia/?mode=series">Vytvoriť sériu</a>
+          <a class="btn btn-secondary" id="cspCreateLeagueFromTournament" href="/turnament-konverzia/?mode=league">Vytvoriť ligu</a>
+        </div>
       </div>
-      <div class="hero-actions">
-        <a class="btn btn-secondary" id="backTournamentBtn" href="/turnament/">Späť na turnaj</a>
-        <a class="btn btn-secondary" id="projectorBtn" href="/displayview/">ProjektorTV</a>
-        <a class="btn btn-secondary" id="seriesBtn" href="/turnament-konverzia/?mode=series">Vytvoriť sériu</a>
-        <a class="btn btn-secondary" id="cspCreateLeagueFromTournament" href="/turnament-konverzia/?mode=league">Vytvoriť ligu</a>
+      <div class="tournament-info-strip" id="tournamentContext">
+        <span class="tournament-info-item"><span class="k">Formát</span><span class="v">Karty</span></span>
+        <span class="tournament-info-item"><span class="k">Disciplína</span><span class="v" id="tournamentContextDiscipline">—</span></span>
+        <span class="tournament-info-item"><span class="k">Hráči</span><span class="v" id="infoPlayers">0</span></span>
+        <span class="tournament-info-item"><span class="k">Stoly</span><span class="v" id="infoTables">—</span></span>
+        <span class="tournament-info-item"><span class="k">Stav</span><span class="v" id="infoRound">Príprava</span></span>
+        <strong id="tournamentContextName" hidden></strong>
       </div>
       <div class="sync-line" id="syncLine"><span class="sync-dot"></span><span id="syncText">Pripájam turnaj…</span></div>
     </section>
@@ -393,9 +397,13 @@ Martin Horváth"></textarea>
   function setupContext(){
     const tournament=state?.tournament||{};
     const context=$('tournamentContext');
-    context.style.display='block';
+    context.style.display='flex';
     $('tournamentContextName').textContent=tournament.name||'Kartový turnaj';
-    $('tournamentContextDiscipline').textContent=tournament.discipline?' · '+tournament.discipline:'';
+    $('tournamentContextDiscipline').textContent=tournament.discipline||'—';
+    const cur=(state?.rounds||[])[ (state?.rounds||[]).length-1 ];
+    $('infoPlayers').textContent=String((state?.players||[]).length);
+    $('infoTables').textContent=cur?String((cur.tables||[]).length):'—';
+    $('infoRound').textContent=state?.settings?.status==='completed'?'Ukončený':cur?(cur.type==='final'?'Finále':`Kolo ${cur.number}`):'Príprava';
     document.querySelector('.hero h1').textContent=tournament.name||'Kartový turnaj';
     document.title=(tournament.name||'Kartový turnaj')+' | Connect Sports Pro';
   }

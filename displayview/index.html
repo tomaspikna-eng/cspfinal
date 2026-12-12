@@ -156,6 +156,45 @@ button{font:inherit}
 .card-outcome{font-size:.7rem;font-weight:900;letter-spacing:.07em;color:var(--muted)}
 .card-outcome.advanced{color:var(--green)}.card-outcome.placed{color:var(--gold)}
 .match-bottom{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}
+.kr-strip{display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap;padding:.8rem 1.2rem;border:1px solid var(--line);border-radius:.9rem;background:var(--panel)}
+.kr-round{font-size:1.7rem;font-weight:900;color:var(--gold);letter-spacing:-.01em}
+.kr-stats{display:flex;gap:1.4rem;font-size:1.1rem;color:var(--muted);font-weight:700}.kr-stats b{color:var(--fg);font-size:1.25rem}.kr-stats .out b{color:var(--red)}
+.kr-bar{flex:1;min-width:8rem;height:.55rem;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.kr-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#5be39a);border-radius:inherit;transition:width .6s}
+.kr-pages{display:flex;gap:.35rem}.kr-pages i{width:.6rem;height:.6rem;border-radius:50%;background:rgba(255,255,255,.18)}.kr-pages i.on{background:var(--gold)}
+.main:has(.kr-strip){grid-template-rows:auto minmax(0,1fr)}
+.kt-grid{min-height:0;display:grid;gap:.9rem;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));grid-template-rows:repeat(var(--rows,1),minmax(0,1fr));--pn:1.6rem}
+.kt-grid.big{--pn:2.3rem}.kt-grid.big .kt-p{padding:.8rem 1rem}.kt-grid.big .kt-seat{width:2.6rem;height:2.6rem;font-size:1.05rem}
+.kt{min-width:0;min-height:0;overflow:hidden;border:1px solid rgba(212,168,67,.32);border-radius:1.1rem;background:radial-gradient(circle at 50% -35%,rgba(212,168,67,.10),transparent 55%),var(--panel);padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.8rem}
+.kt.closed{border-color:rgba(24,201,100,.4);background:radial-gradient(circle at 50% -35%,rgba(24,201,100,.10),transparent 55%),var(--panel)}
+.kt-head{display:flex;justify-content:space-between;align-items:center;gap:.8rem}
+.kt-name{font-size:1.5rem;font-weight:900;color:var(--gold);letter-spacing:.02em}
+.kt-state{padding:.3rem .75rem;border-radius:999px;font-size:.8rem;font-weight:900;letter-spacing:.08em;border:1px solid rgba(212,168,67,.4);color:var(--gold)}
+.kt.closed .kt-state{color:var(--green);border-color:rgba(24,201,100,.45)}
+.kt-list{flex:1;display:grid;gap:.5rem;align-content:center}
+.kt-p{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.8rem;align-items:center;padding:.55rem .8rem;border-radius:.7rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-left:4px solid transparent}
+.kt-p.adv{border-left-color:var(--green);background:rgba(24,201,100,.07)}
+.kt-p.out{opacity:.5}.kt-p.out .kt-pn{text-decoration:line-through;text-decoration-color:rgba(237,91,100,.8);text-decoration-thickness:3px}
+.kt-seat{width:2.1rem;height:2.1rem;display:grid;place-items:center;border-radius:50%;background:rgba(212,168,67,.14);color:var(--gold);font-weight:900;font-size:.9rem}
+.kt-pn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--pn);font-weight:900;line-height:1.15}
+.kt-tag{font-size:.75rem;font-weight:900;letter-spacing:.08em;color:var(--muted)}.kt-p.adv .kt-tag{color:var(--green)}.kt-p.out .kt-tag{color:var(--red)}
+.kf-wrap{height:100%;display:grid;place-items:center}
+.kf{width:100%;max-width:1500px;border:2px solid rgba(212,168,67,.55);border-radius:1.6rem;padding:1.8rem 2.6rem 2.2rem;background:linear-gradient(180deg,rgba(212,168,67,.12),rgba(212,168,67,.02) 45%),var(--panel);box-shadow:0 0 60px rgba(212,168,67,.18)}
+@media (prefers-reduced-motion:no-preference){.kf:not(.done){animation:fcglow 3.2s ease-in-out infinite}}
+.kf-top{display:flex;flex-direction:column;align-items:center;gap:.3rem;text-align:center}
+.kf-top .trophy{flex:none;height:clamp(3.4rem,6vw,5.4rem);filter:drop-shadow(0 0 18px rgba(212,168,67,.55));order:0}
+.kf-title{font-size:clamp(2.2rem,4vw,3.6rem);font-weight:900;color:var(--gold);letter-spacing:-.02em;line-height:1.05}
+.kf-sub{font-size:1.2rem;color:var(--muted);font-weight:700}
+.kf-players{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.6rem}.kf-players.port{grid-template-columns:1fr}
+.kf-player{display:flex;align-items:center;gap:1.1rem;padding:1.1rem 1.4rem;border-radius:1rem;border:1px solid rgba(212,168,67,.3);background:rgba(255,255,255,.04)}
+.kf-seat{width:3rem;height:3rem;display:grid;place-items:center;border-radius:50%;background:rgba(212,168,67,.16);color:var(--gold);font-weight:900;font-size:1.2rem;flex:none}
+.kf-pname{font-size:clamp(2rem,3.6vw,3.2rem);font-weight:900;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kf-winner{text-align:center;margin:1.2rem 0 1.4rem}.kf-winner small{display:block;font-size:1rem;font-weight:900;letter-spacing:.14em;color:var(--muted)}.kf-winner b{display:block;font-size:clamp(3rem,6vw,5.4rem);font-weight:900;color:#fff;line-height:1.05;text-shadow:0 0 40px rgba(212,168,67,.4)}
+.kf-podium{display:grid;gap:.7rem;max-width:900px;margin:0 auto}
+.kf-place{display:flex;align-items:center;gap:1.2rem;padding:.8rem 1.3rem;border-radius:.9rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.kf-pos{font-size:1.8rem;font-weight:900;width:3rem;color:var(--muted)}.kf-name{font-size:1.9rem;font-weight:900}
+.kf-place.gold{border-color:rgba(212,168,67,.6);background:rgba(212,168,67,.12)}.kf-place.gold .kf-pos{color:var(--gold)}
+.kf-place.silver{border-color:rgba(200,206,214,.45)}.kf-place.silver .kf-pos{color:#c8ced6}
+.kf-place.bronze{border-color:rgba(205,127,50,.5)}.kf-place.bronze .kf-pos{color:#cd7f32}
 </style>
 </head>
 <body>
@@ -477,22 +516,59 @@ function renderEmpty(title,copy,isError){
 }
 
 /* ---------- card tournaments (Karty) ---------- */
+const TROPHY_SVG=`<svg class="trophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 8h24v14a12 12 0 0 1-24 0z" fill="url(#tgk)"/><path d="M20 12h-8a8 8 0 0 0 8 12M44 12h8a8 8 0 0 1-8 12" fill="none" stroke="#d4a843" stroke-width="3"/><rect x="29" y="33" width="6" height="11" fill="#b8902f"/><rect x="21" y="44" width="22" height="6" rx="1.5" fill="#d4a843"/><rect x="17" y="50" width="30" height="6" rx="1.5" fill="#a57f25"/><defs><linearGradient id="tgk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6df9a"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs></svg>`;
 function renderCards(){
   const p=cardPayload,tables=Array.isArray(p.items)?p.items:[],round=p.round||null,t=p.tournament||{};
+  const portrait=isPortrait();
   $('tName').textContent=t.name||'Kartový turnaj';
-  const size=isPortrait()?4:6,pages=Math.max(1,Math.ceil(tables.length/size));
+  const isFinal=round?.type==='final';
+  const allPlayers=tables.flatMap(tb=>Array.isArray(tb.players)?tb.players:[]);
+  const done=tables.filter(tb=>tb.status==='completed').length;
+  const elim=allPlayers.filter(pl=>pl.outcome==='eliminated').length;
+  const roundLabel=round?(isFinal?'Finále':`Kolo ${Number(round.number||1)}`):'Čaká na spustenie';
+  $('tMeta').textContent=['Karty',t.discipline,t.venue].filter(Boolean).join(' · ');
+  if(!tables.length){setLive(true,'PRÍPRAVA');renderEmpty('Čaká sa na rozdelenie stolov','Po spustení kartového turnaja sa tu zobrazia všetky stoly.');return}
+  // Finished tournament or final table
+  if(isFinal){
+    const tb=tables[0],players=Array.isArray(tb.players)?tb.players:[];
+    const placed=players.filter(pl=>Number(pl.final_position)>0).sort((a,b)=>a.final_position-b.final_position);
+    const finished=t.status==='completed'||(placed.length===players.length&&placed.length>0);
+    setLive(true,finished?'DOHRANÉ':'LIVE');
+    if(finished){
+      const medal=['gold','silver','bronze'];
+      $('main').innerHTML=`<div class="kf-wrap" style="grid-column:1/-1"><div class="kf done">
+        <div class="kf-top">${TROPHY_SVG}<div class="kf-title">Konečné poradie</div></div>
+        <div class="kf-winner"><small>VÍŤAZ TURNAJA</small><b>${esc(placed[0]?.name||'—')}</b></div>
+        <div class="kf-podium">${placed.map(pl=>`<div class="kf-place ${medal[pl.final_position-1]||''}"><span class="kf-pos">${Number(pl.final_position)}.</span><span class="kf-name">${esc(pl.name||'—')}</span></div>`).join('')}</div>
+      </div></div>`;
+      return;
+    }
+    $('main').innerHTML=`<div class="kf-wrap" style="grid-column:1/-1"><div class="kf">
+      <div class="kf-top">${TROPHY_SVG}<div class="kf-title">Finálový stôl</div><div class="kf-sub">${players.length} finalisti · hrá sa o víťaza turnaja</div></div>
+      <div class="kf-players ${portrait?'port':''}">${players.map(pl=>`<div class="kf-player"><span class="kf-seat">${Number(pl.seat||0)}</span><span class="kf-pname">${esc(pl.name||'—')}</span></div>`).join('')}</div>
+    </div></div>`;
+    return;
+  }
+  setLive(true,'LIVE');
+  const size=portrait?4:6,pages=Math.max(1,Math.ceil(tables.length/size));
   if(cardPage>=pages)cardPage=0;
   const shown=tables.slice(cardPage*size,cardPage*size+size);
-  const roundLabel=round?(round.type==='final'?'Finále':`Kolo ${Number(round.number||1)}`):'Čaká na spustenie';
-  $('tMeta').textContent=[roundLabel,pages>1?`strana ${cardPage+1} z ${pages}`:'',t.discipline,t.venue].filter(Boolean).join(' · ');
-  if(!tables.length){renderEmpty('Čaká sa na rozdelenie stolov','Po spustení kartového turnaja sa tu zobrazia všetky stoly.');return}
-  const cols=isPortrait()?(shown.length>2?2:1):Math.min(3,shown.length),rows=Math.ceil(shown.length/cols);
-  $('main').innerHTML=`<div class="cards-grid" style="grid-column:1/-1;--cols:${cols};--rows:${rows}">${shown.map(table=>{
-    const players=Array.isArray(table.players)?table.players:[],done=table.status==='completed';
-    return `<article class="match-card"><div class="match-top"><div class="station">${esc(table.table_label||`Stôl ${Number(table.table_number||0)}`)}</div><div class="state ${done?'completed':'live'}">${done?'UKONČENÝ':'PREBIEHA'}</div></div>
-      <div class="card-roster">${players.map(pl=>{const o=pl.final_position?{l:`${Number(pl.final_position)}. MIESTO`,c:'placed'}:pl.outcome==='eliminated'?{l:'VYRADENÝ',c:''}:{l:pl.outcome==='advanced'||done?'POSTUPUJE':'V HRE',c:'advanced'};
-        return `<div class="card-player ${pl.outcome==='eliminated'?'eliminated':''}"><div class="card-seat">${Number(pl.seat||0)}</div><div class="card-player-name">${esc(pl.name||'—')}</div><div class="card-outcome ${o.c}">${o.l}</div></div>`}).join('')}</div>
-      <div class="match-bottom"><span>${round?.type==='final'?'Finálový stôl':`Kolo ${Number(round?.number||1)}`}</span><span>${players.length} hráčov</span></div></article>`}).join('')}</div>`;
+  const pct=tables.length?Math.round(done/tables.length*100):0;
+  const strip=`<div class="kr-strip" style="grid-column:1/-1">
+    <div class="kr-round">${esc(roundLabel)}</div>
+    <div class="kr-stats"><span><b>${done}/${tables.length}</b> stolov ukončených</span><span><b>${allPlayers.length-elim}</b> v hre</span>${elim?`<span class="out"><b>${elim}</b> vypadáva</span>`:''}</div>
+    <div class="kr-bar"><i style="width:${pct}%"></i></div>
+    ${pages>1?`<div class="kr-pages">${Array.from({length:pages},(_,k)=>`<i class="${k===cardPage?'on':''}"></i>`).join('')}</div>`:''}
+  </div>`;
+  const cols=portrait?(shown.length>2?2:1):Math.min(3,shown.length),rows=Math.ceil(shown.length/cols);
+  const big=!portrait&&rows===1;
+  const fn=$('footNote');if(fn)fn.textContent='Postupujúcich a vypadávajúcich označuje rozhodca v CSP';
+  $('main').innerHTML=strip+`<div class="kt-grid ${big?'big':''}" style="grid-column:1/-1;--cols:${cols};--rows:${rows}">${shown.map(table=>{
+    const players=Array.isArray(table.players)?table.players:[],closed=table.status==='completed';
+    return `<article class="kt ${closed?'closed':''}"><div class="kt-head"><div class="kt-name">${esc(table.table_label||`Stôl ${Number(table.table_number||0)}`)}</div><div class="kt-state">${closed?'✓ UKONČENÝ':'● HRÁ SA'}</div></div>
+      <div class="kt-list">${players.map(pl=>{const out=pl.outcome==='eliminated',adv=!out&&(pl.outcome==='advanced'||closed);
+        return `<div class="kt-p ${out?'out':adv?'adv':''}"><span class="kt-seat">${Number(pl.seat||0)}</span><span class="kt-pn">${esc(pl.name||'—')}</span><span class="kt-tag">${out?'VYPADÁVA':adv?'POSTUPUJE':''}</span></div>`}).join('')}</div>
+    </article>`}).join('')}</div>`;
 }
 
 /* ---------- data ---------- */
