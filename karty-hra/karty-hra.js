@@ -9,7 +9,7 @@ const GAME_NAMES={zoliky:'Žolíky',gin_rummy:'Gin rummy',marias:'Mariáš',cust
 let st=load()||blank();
 let draft={},editing=null,errMsg='',timerId=null;
 const client=window.cspAuth?.client||null;
-let session=null,parties=[],partySel=new Set();
+let session=null,parties=[],partySel=new Set(),saveBusy=false,startBusy=false;
 const curParty=()=>parties.find(p=>p.id===st.partyId)||null;
 
 function blank(){return{phase:'setup',players:['','','',''].map((n,i)=>({id:'p'+(i+1),name:n})),limit:1000,rules:{game:'zoliky',close_points:-10,hand_multiplier:2,hand_rule:'bez dokladania',ace_value:10,joker_value:50,min_points:2,full_hand_points:100},scores:[],scorer:null,referee:false,started_at:null,finished_at:null}}
@@ -29,6 +29,11 @@ function drawParty(){
   $('memberWrap').hidden=!party;
   $('playersCard').hidden=!!party;
   $('partyLink').innerHTML=party?`<span class="plink">Rebríček partie: <a href="/partia/?id=${party.id}" target="_blank" rel="noopener">otvoriť ↗</a></span>`:(st.newParty?'<span class="hint">Hráčov zadaj nižšie, pri štarte sa uložia do novej partie.</span>':'');
+  if(party?.active_series){
+    const s=party.active_series;
+    const complete=s.total_rounds!=null&&s.rounds_played>=s.total_rounds;
+    $('partySub').textContent=s.name+' · '+(complete?'Počet kôl dosiahnutý. Uprav alebo ukonči sériu.':'Nasleduje '+(Number(s.rounds_played)+1)+'. kolo'+(s.total_rounds!=null?' z '+s.total_rounds:''));
+  }
   if(party){$('memberChips').innerHTML=party.members.map(m=>`<button type="button" data-mid="${m.id}" class="${partySel.has(m.id)?'on':''}">${esc(m.name)}</button>`).join('')||'<span class="hint">Partia zatiaľ nemá hráčov. Pridaj ich nižšie.</span>'}
 }
 async function loadParties(){
@@ -72,6 +77,7 @@ $('plist').addEventListener('click',e=>{const b=e.target.closest('[data-prm]');i
 $('qv').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;$('limit').value=b.dataset.v;markQuick()});
 $('limit').addEventListener('input',markQuick);
 $('startBtn').onclick=async()=>{
+  if(startBusy)return;
   readSetup();
   const party=curParty();
   if(party){
@@ -96,17 +102,37 @@ $('startBtn').onclick=async()=>{
   if(new Set(names.map(n=>n.toLowerCase())).size!==names.length){$('setupErr').textContent='Mená hráčov sa nesmú opakovať.';return}
   if(!(st.limit>0)){$('setupErr').textContent='Zadaj hranicu hry.';return}
   $('setupErr').textContent='';
+  if(st.partyId){
+    startBusy=true;$('startBtn').disabled=true;
+    try{
+      const {data,error}=await client.rpc('get_my_card_parties');if(error)throw error;
+      parties=Array.isArray(data)?data:[];
+      const p=curParty();if(!p)throw new Error('Partia nie je dostupná.');
+      const s=p.active_series;
+      if(s&&s.total_rounds!=null&&s.rounds_played>=s.total_rounds)throw new Error('Plánovaný počet kôl série bol dosiahnutý. Pred ďalšou hrou zvýš počet kôl alebo ukonči sériu.');
+      st.seriesId=s?.id||null;st.seriesName=s?.name||null;
+    }catch(e){$('setupErr').textContent=e.message||'Sériu sa nepodarilo overiť.';return}
+    finally{startBusy=false;$('startBtn').disabled=false}
+  }else{st.seriesId=null;st.seriesName=null}
+  st.gameId=crypto.randomUUID();
   st.phase='play';st.scores=[];st.scorer=null;st.referee=false;st.started_at=null;st.finished_at=null;st.savedGameId=null;draft={};editing=null;errMsg='';
   persist();render();
 };
 async function saveToParty(){
-  const party=curParty();if(!party||st.savedGameId||!client)return;
+  const party=curParty();if(!party||st.savedGameId||!client||saveBusy)return;
+  saveBusy=true;st.gameId=st.gameId||crypto.randomUUID();persist();
   const t=totals(),wins={};for(const p of st.players)wins[p.id]=0;for(const r of rows())for(const w of winnersOf(r))wins[w]++;
-  const payload={limit:st.limit,rules:st.rules,started_at:st.started_at,finished_at:st.finished_at,rows:st.scores,players:st.players.map(p=>({member_id:p.id,total:t[p.id],wins:wins[p.id]}))};
+  const payload={game_id:st.gameId,...(st.seriesId!==undefined?{series_id:st.seriesId}:{}),limit:st.limit,rules:st.rules,started_at:st.started_at,finished_at:st.finished_at,rows:st.scores,players:st.players.map(p=>({member_id:p.id,total:t[p.id],wins:wins[p.id]}))};
   $('endSaved').innerHTML='<div class="saved" style="background:var(--golddim);border-color:var(--goldb);color:var(--muted2)">Ukladám do partie…</div>';
-  const {data,error}=await client.rpc('save_card_party_game',{p_party_id:party.id,p_game:payload});
-  if(error){$('endSaved').innerHTML='<div class="saved" style="background:rgba(227,81,73,.12);border-color:rgba(227,81,73,.45);color:#ff8f88">Hru sa nepodarilo uložiť do partie. <button class="btn" data-act="retrysave" type="button">Skúsiť znova</button></div>';return}
-  st.savedGameId=data;persist();party.games=(party.games||0)+1;drawSaved();
+  try{
+    const {data,error}=await client.rpc('save_card_party_game',{p_party_id:party.id,p_game:payload});
+    if(error)throw error;
+    st.savedGameId=data;persist();party.games=(party.games||0)+1;if(party.active_series&&party.active_series.id===st.seriesId)party.active_series.rounds_played=Number(party.active_series.rounds_played||0)+1;drawSaved();
+  }catch(error){
+    const msg=String(error?.message||error);
+    const reason=msg.includes('SERIES_ROUND_LIMIT_REACHED')?'Počet kôl série bol dosiahnutý. Zvýš ho v nastaveniach série.':msg.includes('SERIES_NOT_ACTIVE')?'Séria už bola ukončená. Výsledok zostáva v zariadení.':'Hru sa nepodarilo uložiť do partie.';
+    $('endSaved').innerHTML='<div class="saved" style="background:rgba(227,81,73,.12);border-color:rgba(227,81,73,.45);color:#ff8f88">'+esc(reason)+' <button class="btn" data-act="retrysave" type="button">Skúsiť znova</button></div>';
+  }finally{saveBusy=false}
 }
 function drawSaved(){const party=curParty();$('endSaved').innerHTML=st.savedGameId&&party?`<div class="saved">✓ Uložené do partie <b>${esc(party.name)}</b> · <a href="/partia/?id=${party.id}" target="_blank" rel="noopener">Rebríček partie ↗</a></div>`:(party?'':'')}
 
@@ -136,7 +162,7 @@ function render(){
   const R=st.rules,players=st.players,t=totals(),done=rows().length,cur=over()?null:done+1;
   const editRow=editing??cur;
   $('hTitle').textContent=`${GAME_NAMES[R.game]||'Karty'} · hra do ${st.limit}`;
-  $('hSub').textContent=(curParty()?curParty().name+' · ':'')+players.map(p=>p.name).join(' · ');
+  $('hSub').textContent=(curParty()?curParty().name+' · ':'')+(st.seriesName?st.seriesName+' · ':'')+players.map(p=>p.name).join(' · ');
   $('gameChip').textContent=over()?`Koniec · ${done} hier`:`Hra ${cur}`;
   $('limChip').innerHTML=`Hranica <b>${st.limit}</b>`;
   // who
@@ -234,8 +260,13 @@ document.addEventListener('click',e=>{
   if(tr&&e.target.closest('td.lbl')&&scorerSet()){editing=Number(tr.dataset.game);draft={};errMsg='';render()}
 });
 $('endFix').onclick=()=>{if(st.savedGameId&&!confirm('Hra je už uložená v partii. Oprava sa do rebríčka nepremietne, kým hru v partii nezmažeš. Pokračovať?'))return;$('endOv').classList.remove('open');st.phase='play';st.finished_at=null;editing=rows().length;draft={};persist();render()};
-$('endNew').onclick=()=>{$('endOv').classList.remove('open');st.phase='play';st.savedGameId=null;st.scores=[];st.scorer=null;st.referee=false;st.started_at=null;st.finished_at=null;editing=null;draft={};persist();render()};
-$('endSetup').onclick=()=>{$('endOv').classList.remove('open');st.phase='setup';st.savedGameId=null;st.scores=[];st.started_at=null;st.finished_at=null;persist();render()};
+function canLeaveFinishedGame(){
+  if(saveBusy){alert('Výsledok sa ešte ukladá.');return false}
+  if(st.partyId&&!st.savedGameId){alert('Výsledok partie zatiaľ nie je uložený. Skús uloženie znova.');return false}
+  return true;
+}
+$('endNew').onclick=()=>{if(!canLeaveFinishedGame())return;$('endOv').classList.remove('open');st.phase=st.partyId?'setup':'play';st.gameId=crypto.randomUUID();st.savedGameId=null;st.scores=[];st.scorer=null;st.referee=false;st.started_at=null;st.finished_at=null;editing=null;draft={};persist();render();if(st.partyId)loadParties()};
+$('endSetup').onclick=()=>{if(!canLeaveFinishedGame())return;$('endOv').classList.remove('open');st.phase='setup';st.savedGameId=null;st.scores=[];st.started_at=null;st.finished_at=null;persist();render();loadParties()};
 
 if(st.phase==='setup')drawSetup();else render();
 if(st.phase==='over')showEnd();
