@@ -1503,6 +1503,46 @@ function loadState(){
 }
 function addLog(t){state.log.push(t);}
 
+
+/* One-time hand-off from the standalone HRAŤ page. Existing station and
+   tournament routes do not use this payload. Refresh resumes the saved game. */
+function loadPlayHubSetup(){
+  if(URL_PARAMS.get("launch")!=="1"||STATION_NAME||CLUB_STATION_ID||TRAINING_SESSION_ID||URL_PARAMS.has("match_id")||URL_PARAMS.has("device_token"))return false;
+  let cfg=null;
+  try{cfg=JSON.parse(sessionStorage.getItem("csp_play_launch_v1")||"null");}catch(_){}
+  if(!cfg||cfg.kind!=="scoreboard")return false;
+  const clear=()=>{try{sessionStorage.removeItem("csp_play_launch_v1");const u=new URL(location.href);u.searchParams.delete("launch");history.replaceState(null,"",u.pathname+u.search+u.hash);}catch(_){}};
+  if(restoredTrainingSessionId){
+    clear();alert("Najprv ukonči rozpracovaný tréning. Pôvodný scoreboard zostáva zachovaný.");return false;
+  }
+  const int=(v,min,max,fallback)=>Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):fallback;
+  if(!SPORTS[cfg.sport]||!SPORTS[cfg.sport].disciplines.includes(cfg.discipline)){clear();alert("Nastavenie hry nie je platné.");return false;}
+  const count=int(cfg.playerCount,1,3,2);
+  const names=Array.isArray(cfg.names)?cfg.names.slice(0,count).map(n=>String(n||"").trim().slice(0,80)):[];
+  if(names.length!==count||names.some(n=>!n)){clear();alert("Chýba meno hráča.");return false;}
+  const next=structuredClone(defaultState);
+  Object.assign(next,{sport:cfg.sport,discipline:cfg.discipline,customLabel:String(cfg.customLabel||"Univerzál").slice(0,80),
+    playerCount:count,raceTo:int(cfg.raceTo,1,99,5),pointsTarget:int(cfg.pointsTarget,0,10000,0),
+    setTarget:int(cfg.setTarget,0,10000,11),doubleOut:cfg.doubleOut!==false,alternateBreak:cfg.alternateBreak!==false,
+    soloTraining:cfg.sport==="darts"&&!!cfg.soloTraining,checkoutStart:int(cfg.checkoutStart,2,501,null),
+    checkoutStartUserSet:cfg.checkoutStart!=null,starter:int(cfg.starter,0,count-1,0)});
+  if(["tennis","padel","tabletennis"].includes(next.sport))next.playerCount=2;
+  if(next.sport==="darts"&&next.discipline==="Tréning zatvárania"){if(next.checkoutStart===null){clear();return false;}next.soloTraining=true;next.playerCount=1;}
+  if(next.soloTraining)next.playerCount=1;
+  if(next.playerCount!==names.length){clear();return false;}
+  next.players.forEach((p,i)=>{if(names[i])p.name=names[i]});
+  next.currentIndex=Math.min(next.starter,next.playerCount-1);
+  next.starter=next.currentIndex;
+  if(next.sport==="billiard"&&next.playerCount===2&&Array.isArray(cfg.setPlan?.sets)&&cfg.setPlan.sets.length>=2&&cfg.setPlan.sets.length<=21){
+    const sets=cfg.setPlan.sets.map(x=>({discipline:String(x.discipline),raceTo:int(x.raceTo,1,99,4)}));
+    if(sets.every(x=>["8-ball","9-ball","10-ball"].includes(x.discipline)))next.setPlan={sets,playAll:!!cfg.setPlan.playAll};
+  }
+  state=next;
+  if(state.setPlan)planReset();
+  resetScoresForMode();
+  saveState();clear();return true;
+}
+
 /* ════════════════════ URL PARAMS ════════════════════ */
 function applyUrlParams(){
   if([...URL_PARAMS.keys()].length===0)return;
@@ -2476,7 +2516,7 @@ function render(){
   else if(m==="tabletennis"){periodWord="Set";fmt=`Do 11 · rozdiel 2 · ${state.raceTo} set(y) na výhru`;newBtn="Nový set";}
   else if(m==="racket"){
     periodWord="Set";
-    fmt=state.sport==="tennis"?"3 víťazné sety · tiebreak pri 6:6":`${state.raceTo} set(y) na výhru · tiebreak pri 6:6`;
+    fmt=`${state.raceTo} set(y) na výhru · tiebreak pri 6:6`;
     newBtn="Nový set";
   }
   else if(m==="points"){fmt = state.pointsTarget>0?`Cieľ ${state.pointsTarget} b. · Race to ${state.raceTo}`:`Race to ${state.raceTo}`;}
@@ -3238,7 +3278,7 @@ function applySettings(){
     }
     state.soloTraining=true;state.playerCount=1;
   }
-  state.raceTo=state.sport==="tennis"?3:Math.max(1,Number($("raceTo").value||5));
+  state.raceTo=Math.max(1,Number($("raceTo").value||5));
   state.pointsTarget=Math.max(0,Number($("pointsTarget").value||0));
   state.setTarget=Math.max(0,Number($("setTarget").value||0));
   state.doubleOut=$("doubleOutSwitch").checked;
@@ -3275,7 +3315,6 @@ function syncStarterOptionsFromInputs(){
   select.value=String(current);
 }
 function syncSettingsUI(){
-  if(state.sport==="tennis")state.raceTo=3;
   $("sportSelect").value=state.sport;
   fillDisciplines();
   $("playerCount").value=String(state.playerCount===1?2:state.playerCount);
@@ -3309,7 +3348,7 @@ function syncSettingsUI(){
   $("playerCount").disabled=state.soloTraining||["tabletennis","racket"].includes(m);
   $("altBreakWrap").classList.toggle("hidden",m!=="frame"&&m!=="points");
   $("starterWrap").classList.toggle("hidden",m!=="frame"&&m!=="points");
-  $("raceTo").disabled=state.sport==="tennis"||m==="darts_variant";
+  $("raceTo").disabled=m==="darts_variant";
   const planAllowed=state.sport==="billiard"&&(SET_DISCIPLINES.includes(state.discipline)||!!state.setPlan)&&Number($("playerCount").value||state.playerCount)===2&&!MATCH_ID;
   $("setPlanWrap").classList.toggle("hidden",!planAllowed);
   if(planAllowed){if(state.setPlan){uiPlan=structuredClone(state.setPlan);$("setPlanMode").value="sets";}drawPlanEditor();}
@@ -3627,7 +3666,7 @@ if(DEVICE_TOKEN){
   initFixedStationTablet();
 }else{
   loadState();
-  applyUrlParams();
+  if(!loadPlayHubSetup())applyUrlParams();
   syncSettingsUI();
   render();
   loadScoreActionDefinitions();

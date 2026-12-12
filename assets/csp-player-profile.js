@@ -44,7 +44,7 @@ function sidebar(profile){
   const create=(icon,label,href)=>`<a class="nav-link plan-create" data-create-feature href="${href}"${createDisabled?' aria-disabled="true"':""}><span class="nav-icon">${icon}</span>${label}</a>`;
   const nav=[
     link("home","⌂","Domov","/"),
-    link("play","◎","Hrať","/scoreboard/"),
+    link("play","◎","Hrať","/hrat/"),
     link("tournaments","▦","Turnaje","/profil/turnaje/"),
     link("training","◉","Tréningy","/profil/treningy/"),
     link("challenges","◆","Výzvy","/profil-pro-plus/vyzvy/"),

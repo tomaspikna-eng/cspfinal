@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08080c"><title>Hrať · Connect Sports Pro</title>
+<link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkmQtONt8KNf" crossorigin="anonymous"></script>
+<script src="/assets/csp-auth.js"></script>
+<style>
+:root{--gold:#d4a843;--green:#18c964;--muted:#9999a4;--line:#ffffff16;--bg:#08080c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f4f6;font-family:Inter,system-ui,sans-serif;font-size:14px}button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}button:disabled{opacity:.55;cursor:not-allowed}
+header{background:#101014;border-bottom:1px solid var(--line)}.header{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:15px 28px;gap:16px}.brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:17px;letter-spacing:-.4px}.brand img{width:34px;height:34px;border-radius:8px}.gold{color:var(--gold)}.nav{display:flex;gap:22px;color:var(--muted);font-size:11px;letter-spacing:.8px;font-weight:750}.nav .active{color:var(--gold)}.nav a:hover{color:var(--gold)}
+.main{max-width:1120px;margin:auto;padding:32px 28px 60px}h1{font-size:36px;font-weight:850;letter-spacing:-1.3px;margin:0 0 7px}.sub{color:var(--muted);margin:0 0 29px;font-size:14px;line-height:1.6}
+.layout{display:grid;grid-template-columns:minmax(190px,0.8fr) minmax(0,2fr);gap:24px;align-items:start}.sectionlabel{text-transform:uppercase;font-size:11px;letter-spacing:1.4px;color:var(--muted);font-weight:750;margin:0 0 13px}.sports{display:grid;gap:8px}.sport{display:flex;align-items:center;gap:13px;padding:15px 14px;text-align:left;background:#121218;border:1px solid var(--line);border-radius:8px;color:#ddd;font-weight:650;transition:background .15s,border .15s}.sport:hover{border-color:#d4a84388}.sport.active{border-color:var(--gold);background:#d4a84313;color:var(--gold)}.sport svg{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.sport .arrow{margin-left:auto;font-size:17px}
+.panel{border:1px solid var(--line);background:#111117;border-radius:12px;padding:24px}.paneltitle{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:20px}.paneltitle h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px}.paneltitle small{font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}.field label{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#b1b1b9;font-weight:700}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:20px}.full{grid-column:1/-1}input,select{width:100%;height:44px;background:#09090e;color:#eee;border:1px solid #ffffff20;border-radius:7px;padding:0 11px;outline:none}input:focus,select:focus{border-color:var(--gold)}input[readonly]{color:#a7a7b3}
+.group{border-top:1px solid var(--line);padding-top:18px;margin-top:8px}.grouphead{font-size:13px;font-weight:750;margin-bottom:14px;color:#eee}.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;color:#d4d4dc}.toggle input{appearance:none;position:relative;width:38px;height:21px;min-width:38px;border:0;background:#36363f;border-radius:30px;padding:0;cursor:pointer}.toggle input:after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#ddd}.toggle input:checked{background:#18a959}.toggle input:checked:after{left:20px;background:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:#0b0b10;color:#aaa;padding:9px 13px;border-radius:6px;font-weight:650}.chip.on{background:#d4a84315;border-color:var(--gold);color:var(--gold)}
+.summary{padding:14px;border:1px solid var(--line);border-radius:8px;background:#0b0b10;margin-top:20px}.summary small{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}.summary div{font-weight:750;margin-top:7px;line-height:1.5}
+.start{display:block;width:100%;border:0;background:var(--green);color:#062512;font-weight:850;font-size:14px;padding:15px;border-radius:8px;margin-top:13px;letter-spacing:.2px}.start:hover:not(:disabled){background:#31da7b}.secondary{background:transparent;color:var(--gold);border:1px solid var(--line);padding:10px 12px;border-radius:7px;font-weight:700}.secondary:hover{border-color:var(--gold)}.note{color:var(--muted);font-size:12px;line-height:1.6;margin:4px 0 12px}.note a,.resume a{color:var(--gold);font-weight:700}.err{color:#ff8f88;font-size:12px;line-height:1.5;margin:10px 0;white-space:pre-wrap}.resume{font-size:12px;color:var(--muted);text-align:center;margin-top:12px}.resume a{display:inline-block;margin:4px 9px}.memberadd{display:flex;gap:8px;margin:10px 0}.memberadd input{min-width:0}.setrow{display:grid;grid-template-columns:30px 1fr 76px 34px;gap:7px;align-items:center}.setrow span{color:var(--muted)}.setrow button{padding:8px 0}.hidden{display:none!important}
+@media(max-width:620px){.main{padding:20px 16px 40px}.header{padding:13px 16px}.nav{gap:10px}.nav a:not(.active){display:none}.layout{grid-template-columns:1fr;gap:18px}.sports{grid-template-columns:repeat(3,minmax(0,1fr))}.sport{padding:11px 5px;flex-direction:column;gap:8px;text-align:center;font-size:12px}.sport .arrow{display:none}.panel{padding:16px}h1{font-size:30px}.fields{gap:11px}}
+</style></head>
+<body><header><div class="header"><a class="brand" href="/profil/"><img src="/assets/csp-logo-mark.png" alt="CSP"><span><span class="gold">Connect</span>Sports<span class="gold">Pro</span></span></a><nav class="nav"><a href="/turnament/">TURNAJE</a><a href="/ligy/">LIGY</a><a class="active" href="/hrat/" aria-current="page">HRAŤ</a></nav></div></header>
+<main class="main"><h1>HRAŤ</h1><p class="sub">Vyber šport, nastav hru a začni hrať.</p><div class="layout"><aside><div class="sectionlabel">01 &nbsp; Výber športu</div><div class="sports" id="sports"></div></aside><section><div class="sectionlabel">02 &nbsp; Nastavenie hry</div><form class="panel" id="setupForm"><div class="paneltitle"><h2 id="sportTitle"></h2><small>Voľná hra</small></div><div id="gameFields"></div><div class="summary"><small>Pripravená hra</small><div id="summary"></div></div><p class="err" id="error" role="alert" hidden></p><button class="start" type="submit" id="startGame">ZAČAŤ HRU &nbsp; →</button><div class="resume"><a href="/scoreboard/">Pokračovať v scoreboarde</a><a href="/karty-hra/">Pokračovať v kartovej hre</a></div></form></section></div></main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const defs=[
+{key:'billiard',name:'Biliard',disc:['8-ball','9-ball','10-ball','14.1 continuous','Snooker','Pyramída','Karambol','Tréning'],icon:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 9c-3 0-3 3 0 3s3-3 0-3Zm0 3c-3 0-3 3 0 3s3-3 0-3Z"/>'},
+{key:'darts',name:'Šípky',disc:['501','301','Tréning zatvárania','Cricket','Around the Clock'],icon:'<circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><circle cx="11" cy="13" r="1"/><path d="m11 13 10-10m-5 0h5v5"/>'},
+{key:'cards',name:'Karty',disc:['Žolíky','Gin rummy','Mariáš','Vlastná hra'],icon:'<rect x="3" y="5" width="12" height="17" rx="2" transform="rotate(-12 9 13)"/><rect x="9" y="2" width="12" height="17" rx="2"/><path d="m15 6 3 4-3 4-3-4Z"/>'},
+{key:'tabletennis',name:'Stolný tenis',disc:['Singles'],icon:'<path d="M6 4c4-4 12-1 13 5 1 4-1 7-5 8l-3-2-5 6-3-3 6-5C4 11 3 7 6 4Z"/><circle cx="20" cy="20" r="2"/>'},
+{key:'bowling',name:'Bowling',disc:['10-pin'],icon:'<circle cx="8" cy="16" r="6"/><circle cx="6" cy="14" r=".7"/><circle cx="9" cy="13" r=".7"/><path d="M15 12c0-4 3-5 2-8 0-3 4-3 4 0-1 3 2 5 2 9l-1 7h-5"/>'},
+{key:'squash',name:'Squash',disc:['Singles'],icon:'<ellipse cx="9" cy="8" rx="6" ry="7" transform="rotate(-35 9 8)"/><path d="m13 13 8 9M6 4l6 9M3 8l6 8M4 10l9-6M7 13l8-6"/>'},
+{key:'tennis',name:'Tenis',disc:['Singles'],icon:'<circle cx="12" cy="12" r="10"/><path d="M4 6c8 2 10 5 12 14M8 3c2 9 4 13 13 14"/>'},
+{key:'padel',name:'Padel',disc:['Doubles'],icon:'<ellipse cx="10" cy="9" rx="7" ry="8" transform="rotate(-30 10 9)"/><path d="m14 15 5 7m-12-17h1m4 0h1m-6 4h1m4 0h1m-4 4h1"/>'},
+{key:'other',name:'Ostatné',disc:['Univerzál'],icon:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/>'}
+];
+const games={'Žolíky':'zoliky','Gin rummy':'gin_rummy','Mariáš':'marias','Vlastná hra':'custom'};
+const pointTargets={'Snooker':0,'Pyramída':8,'Karambol':100,'14.1 continuous':100};
+const setDisc=['8-ball','9-ball','10-ball'];
+const client=window.cspAuth?.client||null;
+let active='billiard',states={},session=null,parties=[],authReady=false,partyError='',busy=false;
+const initial=d=>({disc:d.disc[0],count:d.key==='cards'?4:d.key==='padel'?4:2,names:['','','','',''],race:5,format:'Jeden zápas',alt:true,first:0,double:true,solo:false,limit:1000,party:'none',partyName:'',members:[],close:-10,mult:2,hand:'Bez dokladania',ace:10,joker:50,min:2,full:100,points:11,sets:d.key==='padel'?2:3,custom:'',checkout:121,setRows:[{disc:'8-ball',race:4},{disc:'9-ball',race:4}],playAll:false});
+defs.forEach(d=>states[d.key]=initial(d));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const curr=()=>states[active];
+const party=()=>parties.find(p=>p.id===states.cards.party)||null;
+const int=(v,min,max)=>Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max;
+function err(msg){$('error').hidden=!msg;$('error').textContent=msg||'';}
+function field(label,key,values){const s=curr();return '<div class="field"><label for="f-'+key+'">'+label+'</label><select id="f-'+key+'" data-key="'+key+'">'+values.map(v=>{const [val,txt]=Array.isArray(v)?v:[v,v];return '<option value="'+esc(val)+'" '+(String(s[key])===String(val)?'selected':'')+'>'+esc(txt)+'</option>'}).join('')+'</select></div>'}
+function inp(label,key,type='number',min=1,max=99){return '<div class="field"><label for="f-'+key+'">'+label+'</label><input id="f-'+key+'" data-key="'+key+'" type="'+type+'" '+(type==='number'?'min="'+min+'" max="'+max+'" step="1"':'maxlength="80" placeholder="Zadaj názov"')+' value="'+esc(curr()[key])+'"></div>'}
+function readonly(label,value){return '<div class="field"><label>'+label+'</label><input readonly value="'+esc(value)+'"></div>'}
+function toggle(label,key){return '<label class="toggle">'+label+'<input type="checkbox" data-key="'+key+'" '+(curr()[key]?'checked':'')+'></label>'}
+function count(s){return active==='darts'&&(s.solo||s.disc==='Tréning zatvárania')?1:s.count}
+function players(s){
+ const p=active==='cards'?party():null;
+ if(p)return '<div class="group"><div class="grouphead">Hráči · vyber 2 až 5 členov</div><div class="chips">'+p.members.map(m=>'<button type="button" class="chip '+(s.members.includes(m.id)?'on':'')+'" data-member="'+esc(m.id)+'" aria-pressed="'+s.members.includes(m.id)+'">'+esc(m.name)+'</button>').join('')+'</div><div class="memberadd"><input id="newMember" maxlength="40" placeholder="Nový hráč partie" aria-label="Nový hráč partie"><button type="button" class="secondary" id="addMember">+ Pridať</button></div><p class="note">'+s.members.length+' vybraných hráčov</p></div>';
+ return '<div class="group"><div class="grouphead">Hráči</div><div class="fields">'+Array.from({length:count(s)},(_,i)=>'<div class="field"><label for="p-'+i+'">'+(active==='padel'?'Dvojica '+(i<2?'1':'2')+' · hráč '+(i%2+1):'Hráč '+(i+1))+'</label><input id="p-'+i+'" data-player="'+i+'" maxlength="'+(active==='cards'?40:80)+'" placeholder="Hráč '+(i+1)+'" value="'+esc(s.names[i])+'"></div>').join('')+'</div></div>';
+}
+function applyParty(p){
+ const s=states.cards;if(!p)return;
+ s.limit=Number(p.limit_points)||1000;
+ const r=p.rules||{};s.disc=Object.keys(games).find(k=>games[k]===r.game)||s.disc;
+ const map={close:'close_points',mult:'hand_multiplier',ace:'ace_value',joker:'joker_value',min:'min_points',full:'full_hand_points'};
+ for(const k in map)if(r[map[k]]!=null)s[k]=Number(r[map[k]]);
+ s.hand=r.hand_rule==='aj s dokladaním'?'Aj s dokladaním':'Bez dokladania';
+ s.members=p.members.slice(0,Math.min(4,p.members.length)).map(m=>m.id);
+}
+function seriesLabel(p){const a=p?.active_series;return a?a.name+' · '+a.rounds_played+(a.total_rounds!=null?' / '+a.total_rounds:'')+' kôl':'Bez aktívnej série'}
+function render(){
+ const d=defs.find(x=>x.key===active),s=curr(),p=active==='cards'?party():null;
+ $('sports').innerHTML=defs.map(x=>'<button type="button" class="sport '+(x.key===active?'active':'')+'" data-sport="'+x.key+'" aria-pressed="'+(x.key===active)+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+x.icon+'</svg><span>'+x.name+'</span>'+(x.key===active?'<span class="arrow">›</span>':'')+'</button>').join('');
+ $('sportTitle').textContent=d.name;
+ if(active==='billiard'&&s.count!==2)s.format='Jeden zápas';
+ const counts=active==='cards'?[2,3,4,5]:active==='padel'?[4]:['tabletennis','tennis','squash'].includes(active)?[2]:[2,3];
+ if(!counts.includes(s.count))s.count=counts[0];
+ let h='<div class="fields">'+field('Disciplína','disc',d.disc)+(p?readonly('Počet hráčov',s.members.length+' vybraných'):count(s)===1?readonly('Počet hráčov','1 hráč'):field('Počet hráčov','count',counts.map(n=>[n,n+(n===5?' hráčov':' hráči')])))+'</div>';
+ if(active==='cards'){
+  h+='<div class="group"><div class="grouphead">Partia a séria</div>';
+  if(!authReady)h+='<p class="note">Načítavam partie…</p>';
+  else if(!session)h+='<p class="note">Voľná hra je dostupná aj bez účtu. Pre Partiu a Série sa <a href="/login/?returnTo=%2Fhrat%2F">prihlás</a>.</p>';
+  else{
+   h+='<div class="fields">'+field('Partia','party',[['none','Bez partie'],...parties.map(x=>[x.id,x.name]),['new','+ Nová partia']])+(s.party==='new'?inp('Názov partie','partyName','text'):p?readonly('Aktívna séria',seriesLabel(p)):'')+'</div>';
+   if(p)h+='<p class="note"><a href="/partia/?id='+encodeURIComponent(p.id)+'">Rebríček partie a nastavenia série ↗</a></p>';
+   if(p?.active_series?.total_rounds!=null&&p.active_series.rounds_played>=p.active_series.total_rounds)h+='<p class="err">Plánovaný počet kôl bol dosiahnutý. Zvýš počet kôl alebo ukonči sériu.</p>';
+   if(partyError)h+='<p class="err">'+esc(partyError)+'</p>';
+  }
+  h+='</div>';
+ }
+ h+=players(s);
+ h+='<div class="group"><div class="grouphead">Herné nastavenia</div><div class="fields">';
+ if(active==='billiard'){
+  h+=field('Formát zápasu','format',s.count===2?['Jeden zápas','Na sety']:['Jeden zápas']);
+  if(s.format==='Jeden zápas'){h+=inp('Race to','race');if(Object.hasOwn(pointTargets,s.disc))h+=inp('Body na frame','points','number',0,10000)}
+  else{
+   h+='<div class="field full"><label>Disciplíny a race to v jednotlivých setoch</label>'+s.setRows.map((r,i)=>'<div class="setrow"><span>'+(i+1)+'.</span><select data-set-disc="'+i+'" aria-label="Disciplína setu '+(i+1)+'">'+setDisc.map(v=>'<option '+(r.disc===v?'selected':'')+'>'+v+'</option>').join('')+'</select><input data-set-race="'+i+'" aria-label="Race to setu '+(i+1)+'" type="number" min="1" max="99" value="'+r.race+'"><button type="button" class="secondary" data-remove-set="'+i+'" '+(s.setRows.length<=2?'disabled':'')+' aria-label="Odobrať set">×</button></div>').join('')+'<button type="button" class="secondary" id="addSet" '+(s.setRows.length>=21?'disabled':'')+'>+ Pridať set</button></div>';
+  }
+  h+=field('Prvý rozstrel','first',Array.from({length:s.count},(_,i)=>[i,'Hráč '+(i+1)]));
+  h+='</div>'+toggle('Striedavý rozstrel','alt')+(s.format==='Na sety'?toggle('Hrať všetky sety','playAll'):'')+'</div>';
+ }else if(active==='darts'){
+  if(count(s)>1&&['501','301'].includes(s.disc))h+=inp('Race to (legy)','race');
+  if(s.disc==='Tréning zatvárania')h+=inp('Počiatočná hodnota','checkout','number',2,501);
+  h+='</div>'+(['501','301','Tréning zatvárania'].includes(s.disc)?toggle('Double out','double'):'')+(s.disc==='Tréning zatvárania'?'<p class="note">Sólo tréning</p>':toggle('Solo režim','solo'))+'</div>';
+ }else if(active==='cards'){
+  h+=inp('Hranica hry (body)','limit','number',1,1000000)+inp('Body za zavretie','close','number',-10000,10000)+field('Z ruky – násobok','mult',[1,2,3])+field('Z ruky platí','hand',['Bez dokladania','Aj s dokladaním'])+field('Hodnota esa','ace',[10,11])+inp('Žolík v ruke','joker','number',0,10000)+inp('Najmenej bodov za hru','min','number',0,10000)+inp('Všetky karty v ruke','full','number',0,10000)+'</div></div>';
+ }else if(active==='bowling'){
+  h+=readonly('Formát','10 framov')+'</div><p class="note">Manuálny univerzálny scoreboard. Automatický výpočet strike, spare a 10. framu zatiaľ nie je dostupný.</p></div>';
+ }else if(active==='tennis'||active==='padel'){
+  h+=field('Počet víťazných setov','sets',[2,3])+'</div></div>';
+ }else if(active==='other'){
+  h+=inp('Názov športu','custom','text')+inp('Body na set (0 = ručne)','points','number',0,10000)+inp('Počet víťazných setov','sets')+'</div></div>';
+ }else if(active==='tabletennis'){
+  h+=readonly('Body na set','11 (rozdiel 2)')+inp('Počet víťazných setov','sets')+'</div></div>';
+ }else{
+  h+=inp('Body na set','points','number',1,10000)+inp('Počet víťazných setov','sets')+'</div><p class="note">Manuálny univerzálny scoreboard; pravidlo rozdielu dvoch bodov kontrolujú hráči.</p></div>';
+ }
+ $('gameFields').innerHTML=h;summary();
+ $('startGame').disabled=busy||(active==='cards'&&!authReady);
+}
+function summary(){const s=curr(),d=defs.find(x=>x.key===active),p=active==='cards'?party():null;let parts=[d.name,s.disc,count(s)===1?'Solo tréning':(p?s.members.length:s.count)+' hráči'];if(active==='billiard')parts.push(s.format==='Na sety'?s.setRows.length+' sety':'Race to '+s.race);else if(active==='darts'&&count(s)>1&&['501','301'].includes(s.disc))parts.push('Race to '+s.race,s.double?'Double out':'Single out');else if(active==='cards'){parts.push('Do '+s.limit+' bodov');if(p){parts.push(p.name);if(p.active_series)parts.push(p.active_series.name)}else if(s.party==='new'&&s.partyName)parts.push(s.partyName)}else if(active==='bowling')parts.push('Manuálne bodovanie');else if(active!=='darts')parts.push(s.sets+' víťazné sety');$('summary').textContent=parts.join(' · ')}
+$('sports').onclick=e=>{const b=e.target.closest('[data-sport]');if(!b||busy)return;active=b.dataset.sport;err('');render()};
+$('gameFields').addEventListener('input',e=>{const t=e.target,s=curr();if(t.dataset.player!==undefined){s.names[Number(t.dataset.player)]=t.value;return}if(t.dataset.setRace!==undefined){s.setRows[Number(t.dataset.setRace)].race=t.value===''?'':Number(t.value);summary();return}if(t.dataset.key){const k=t.dataset.key;s[k]=t.type==='checkbox'?t.checked:(typeof s[k]==='number'&&t.type==='number'?(t.value===''?'':Number(t.value)):['count','first','mult','ace','sets'].includes(k)?Number(t.value):t.value);summary()}});
+$('gameFields').addEventListener('change',e=>{const t=e.target,s=curr(),k=t.dataset.key;if(t.dataset.setDisc!==undefined){s.setRows[Number(t.dataset.setDisc)].disc=t.value;return}
+ if(k==='party'){s.members=[];if(party())applyParty(party());render();return}
+ if(k==='disc'){if(active==='billiard'&&Object.hasOwn(pointTargets,s.disc))s.points=pointTargets[s.disc];if(active==='billiard'&&!setDisc.includes(s.disc)&&s.format==='Na sety')s.format='Jeden zápas';render();return}
+ if(k==='count'){s.first=Math.min(s.first,s.count-1);render();return}
+ if(['format','solo'].includes(k))render();
+});
+$('gameFields').onclick=async e=>{if(busy)return;const s=curr(),m=e.target.closest('[data-member]'),rm=e.target.closest('[data-remove-set]');if(m){const id=m.dataset.member;if(s.members.includes(id))s.members=s.members.filter(x=>x!==id);else if(s.members.length<5)s.members.push(id);else{err('Pri stole môže hrať najviac 5 hráčov.');return}err('');render();return}
+ if(rm&&s.setRows.length>2){s.setRows.splice(Number(rm.dataset.removeSet),1);render();return}
+ if(e.target.id==='addSet'&&s.setRows.length<21){s.setRows.push({disc:'10-ball',race:4});render();return}
+ if(e.target.id==='addMember'){
+  const p=party(),name=$('newMember')?.value.trim();if(!p||!name)return;
+  busy=true;e.target.disabled=true;err('');
+  try{const r=await client.rpc('add_card_party_member',{p_party_id:p.id,p_name:name});if(r.error)throw r.error;if(!p.members.some(m=>m.id===r.data))p.members.push({id:r.data,name});if(!s.members.includes(r.data)&&s.members.length<5)s.members.push(r.data);render()}catch(x){err('Hráča sa nepodarilo pridať. '+String(x.message||''))}finally{busy=false;render()}
+ }
+};
+async function loadParties(){
+ try{if(client){const a=await client.auth.getSession();session=a?.data?.session||null;if(session){const r=await client.rpc('get_my_card_parties');if(r.error)throw r.error;parties=Array.isArray(r.data)?r.data:[]}}}catch(_){partyError='Partie sa nepodarilo načítať. Obnov stránku.'}finally{authReady=true;if(active==='cards')render()}
+}
+function local(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}}
+async function checkExisting(kind){
+ if(kind==='cards'){const old=local('csp_karty_volna_hra_v1');if(old?.phase==='over'&&old.partyId&&!old.savedGameId)throw Error('Najprv ulož dokončenú hru partie cez „Pokračovať v kartovej hre“.');if(old?.phase==='play'&&(old.started_at||old.scores?.length)&&!confirm('V tomto zariadení je rozpracovaná kartová hra. Nahradiť ju novou?'))return false;return true}
+ const key='csp_scoreboard_training_session_v1';let tid='';try{tid=localStorage.getItem(key)||''}catch(_){}
+ if(tid){if(!client||!session)throw Error('Najprv ukonči rozpracovaný tréning cez „Pokračovať v scoreboarde“.');const r=await client.from('training_sessions').select('id,status,owner_id').eq('id',tid).maybeSingle();if(r.error||!r.data||r.data.owner_id!==session.user.id||r.data.status==='active')throw Error('Najprv ukonči rozpracovaný tréning cez „Pokračovať v scoreboarde“.');try{localStorage.removeItem(key)}catch(_){}}
+ const old=local('csp_scoreboard_personal_v2');if(old?.players?.some(p=>['score','frames','legs','points','sets','games','turns','framePoints'].some(k=>Number(p[k]||0)>0))&&!confirm('V scoreboarde je uložené skóre. Nahradiť ho novou hrou?'))return false;return true;
+}
+function cardRules(s){return {game:games[s.disc],close_points:Number(s.close),hand_multiplier:Number(s.mult),hand_rule:s.hand==='Aj s dokladaním'?'aj s dokladaním':'bez dokladania',ace_value:Number(s.ace),joker_value:Number(s.joker),min_points:Number(s.min),full_hand_points:Number(s.full)}}
+function validNames(names){return names.length>0&&names.every(n=>n.trim())&&new Set(names.map(n=>n.trim().toLowerCase())).size===names.length}
+$('setupForm').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;err('');const s=curr(),kind=active==='cards'?'cards':'scoreboard';busy=true;$('startGame').disabled=true;
+ try{
+  let names=s.names.slice(0,count(s)).map(x=>x.trim()),p=kind==='cards'?party():null;
+  if(!p&&!validNames(names))throw Error('Doplň mená všetkých hráčov. Mená sa nesmú opakovať.');
+  if(!(await checkExisting(kind)))return;
+  let cfg;
+  if(kind==='cards'){
+   if(!int(s.limit,1,1000000)||!int(s.close,-10000,10000)||!int(s.joker,0,10000)||!int(s.min,0,10000)||!int(s.full,0,10000)||!games[s.disc])throw Error('Skontroluj pravidlá a bodovú hranicu.');
+   if(s.party==='new'){
+    if(!session)throw Error('Pre založenie partie sa prihlás.');
+    if(!s.partyName.trim())throw Error('Zadaj názov novej partie.');
+    const r=await client.rpc('create_card_party',{p_name:s.partyName.trim(),p_limit:Number(s.limit),p_rules:cardRules(s),p_members:names});if(r.error)throw r.error;
+    const fresh=await client.rpc('get_my_card_parties');if(fresh.error)throw fresh.error;parties=Array.isArray(fresh.data)?fresh.data:[];s.party=r.data;p=party();if(!p)throw Error('Vytvorenú partiu sa nepodarilo načítať.');s.members=p.members.filter(m=>names.some(n=>n.toLowerCase()===m.name.toLowerCase())).map(m=>m.id);
+   }
+   if(s.party!=='none'&&!p)throw Error('Partia nie je dostupná.');
+   const selected=p?p.members.filter(m=>s.members.includes(m.id)):names.map((name,i)=>({id:'p'+(i+1),name}));
+   if(selected.length<2||selected.length>5)throw Error('Vyber 2 až 5 hráčov.');
+   if(p?.active_series?.total_rounds!=null&&p.active_series.rounds_played>=p.active_series.total_rounds)throw Error('Plánovaný počet kôl série bol dosiahnutý.');
+   cfg={kind,players:selected,partyId:p?.id||null,seriesId:p?.active_series?.id||null,limit:Number(s.limit),rules:cardRules(s)};
+  }else{
+   const sport=['bowling','squash','other'].includes(active)?'other':active;
+   const rac=active==='bowling'?1:['tabletennis','tennis','padel','other','squash'].includes(active)?Number(s.sets):Number(s.race);
+   if(!int(rac,1,99))throw Error('Skontroluj počet víťazných framov, legov alebo setov.');
+   if(active==='darts'&&s.disc==='Tréning zatvárania'&&!int(s.checkout,2,501))throw Error('Zadaj počiatočnú hodnotu 2 až 501.');
+   if(active==='other'&&!s.custom.trim())throw Error('Zadaj názov športu.');
+   if((active==='other'||active==='squash'||Object.hasOwn(pointTargets,s.disc))&&!int(s.points,0,10000))throw Error('Skontroluj bodový cieľ.');
+   if(active==='padel')names=[names.slice(0,2).join(' / '),names.slice(2,4).join(' / ')];
+   let plan=null;if(active==='billiard'&&s.format==='Na sety'){if(s.count!==2||s.setRows.length<2||s.setRows.some(x=>!int(x.race,1,99)))throw Error('Skontroluj rozpis setov.');plan={sets:s.setRows.map(x=>({discipline:x.disc,raceTo:Number(x.race)})),playAll:s.playAll}}
+   cfg={kind,sport,discipline:sport==='other'?'Univerzál':s.disc,customLabel:active==='bowling'?'Bowling':active==='squash'?'Squash':s.custom,playerCount:names.length,names,raceTo:rac,pointsTarget:Object.hasOwn(pointTargets,s.disc)?Number(s.points):0,setTarget:active==='bowling'||active==='squash'?0:Number(s.points),doubleOut:s.double,alternateBreak:s.alt,soloTraining:active==='darts'&&count(s)===1,checkoutStart:s.disc==='Tréning zatvárania'?Number(s.checkout):null,starter:Math.min(Number(s.first)||0,names.length-1),setPlan:plan};
+  }
+  sessionStorage.setItem('csp_play_launch_v1',JSON.stringify(cfg));
+  location.href=kind==='cards'?'/karty-hra/?launch=1':'/scoreboard/?launch=1';
+ }catch(x){err(x.message||'Hru sa nepodarilo pripraviť.')}finally{busy=false;$('startGame').disabled=false}
+};
+render();loadParties();
+})();
+</script></body></html>

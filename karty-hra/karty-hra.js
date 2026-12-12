@@ -268,7 +268,49 @@ function canLeaveFinishedGame(){
 $('endNew').onclick=()=>{if(!canLeaveFinishedGame())return;$('endOv').classList.remove('open');st.phase=st.partyId?'setup':'play';st.gameId=crypto.randomUUID();st.savedGameId=null;st.scores=[];st.scorer=null;st.referee=false;st.started_at=null;st.finished_at=null;editing=null;draft={};persist();render();if(st.partyId)loadParties()};
 $('endSetup').onclick=()=>{if(!canLeaveFinishedGame())return;$('endOv').classList.remove('open');st.phase='setup';st.savedGameId=null;st.scores=[];st.started_at=null;st.finished_at=null;persist();render();loadParties()};
 
-if(st.phase==='setup')drawSetup();else render();
-if(st.phase==='over')showEnd();
-loadParties();
+
+async function applyPlayHubLaunch(){
+  if(new URLSearchParams(location.search).get("launch")!=="1")return false;
+  let cfg=null;
+  try{cfg=JSON.parse(sessionStorage.getItem("csp_play_launch_v1")||"null")}catch(_){}
+  if(!cfg||cfg.kind!=="cards")return false;
+  const clear=()=>{try{sessionStorage.removeItem("csp_play_launch_v1");const u=new URL(location.href);u.searchParams.delete("launch");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(_){}};
+  const fail=msg=>{clear();alert(msg+" Pôvodné nastavenie zostáva zachované.");return false};
+  if(st.phase==="over"&&st.partyId&&!st.savedGameId)return fail("Pred novou hrou ulož dokončenú hru partie.");
+  const int=(v,min,max)=>Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max;
+  if(!int(cfg.limit,1,1000000)||!Array.isArray(cfg.players)||cfg.players.length<2||cfg.players.length>5)return fail("Neplatné nastavenie hry.");
+  const names=cfg.players.map(p=>String(p.name||"").trim().slice(0,40));
+  if(names.some(n=>!n)||new Set(names.map(n=>n.toLowerCase())).size!==names.length)return fail("Skontroluj mená hráčov.");
+  const rules=cfg.rules||{};
+  if(!Object.hasOwn(GAME_NAMES,rules.game)||!int(rules.close_points,-10000,10000)||!int(rules.hand_multiplier,1,3)||![10,11].includes(Number(rules.ace_value))||!int(rules.joker_value,0,10000)||!int(rules.min_points,0,10000)||!int(rules.full_hand_points,0,10000)||!["bez dokladania","aj s dokladaním"].includes(rules.hand_rule))return fail("Neplatné pravidlá hry.");
+  let members=cfg.players.map((p,i)=>({id:"p"+(i+1),name:names[i]}));
+  let p=null,s=null;
+  if(cfg.partyId){
+    if(!client)return fail("Nie je dostupné spojenie s partiou.");
+    try{
+      const auth=await client.auth.getSession();session=auth?.data?.session||null;
+      if(!session)return fail("Na hru partie sa musíš prihlásiť.");
+      const rr=await client.rpc("get_my_card_parties");if(rr.error)throw rr.error;
+      parties=Array.isArray(rr.data)?rr.data:[];p=parties.find(x=>x.id===cfg.partyId);
+      if(!p)return fail("Partia už nie je dostupná.");
+      members=cfg.players.map(x=>p.members.find(m=>m.id===x.id)).filter(Boolean);
+      if(members.length!==cfg.players.length||new Set(members.map(m=>m.id)).size!==members.length)return fail("Zloženie partie sa zmenilo.");
+      s=p.active_series||null;
+      if((s?.id||null)!==(cfg.seriesId||null))return fail("Aktívna séria sa zmenila. Vyber hru znova.");
+      if(s?.total_rounds!=null&&s.rounds_played>=s.total_rounds)return fail("Plánovaný počet kôl bol dosiahnutý.");
+    }catch(_){return fail("Partiu sa nepodarilo overiť.")}
+  }
+  st={...blank(),phase:"play",players:members.map(m=>({id:m.id,name:m.name})),limit:Number(cfg.limit),rules:{...rules},
+    partyId:p?.id||null,seriesId:s?.id||null,seriesName:s?.name||null,gameId:crypto.randomUUID(),newParty:false,savedGameId:null};
+  partySel=new Set(st.players.map(x=>x.id));draft={};editing=null;errMsg="";
+  persist();clear();render();return true;
+}
+async function bootCardGame(){
+  if(await applyPlayHubLaunch())return;
+  if(st.phase==="setup")drawSetup();else render();
+  if(st.phase==="over")showEnd();
+  await loadParties();
+}
+bootCardGame();
+
 })();
