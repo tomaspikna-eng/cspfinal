@@ -160,6 +160,8 @@ thead th.scorer{background:#2b2416}
 .endact{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 @media (max-width:860px){.g4{grid-template-columns:1fr 1fr}}
 
+/* FRIENDLY status occupies its own row, without taking the scoreboard height. */
+body:has(#friendlyStatus:not([hidden])){grid-template-rows:auto auto minmax(0,1fr)}
 /* Mobile card scoreboard: allow the whole page to grow with its contents. */
 @media (max-width:860px), (max-height:550px) and (max-width:1200px) and (orientation:landscape){
   html,body{height:auto;min-height:100%}
