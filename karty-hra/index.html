@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="theme-color" content="#08080c"/>
 <title>CSP · Karty – voľná hra</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
+<script src="/assets/csp-auth.js"></script>
 <link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -120,6 +122,13 @@ tr.editable td.lbl{cursor:pointer}
 thead th{position:sticky;top:0;z-index:2;background:#181820}
 thead th.lbl{background:#c09a3e}
 thead th.scorer{background:#2b2416}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chips button{padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg2);color:var(--muted2);font-weight:800;font-size:.9rem}
+.chips button.on{border-color:var(--gold);color:#1a1000;background:var(--gold)}
+.addm{display:flex;gap:8px;max-width:420px}.addm .btn{white-space:nowrap}
+.plink a{color:var(--gold);font-weight:800}
+.saved{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--greendim);border:1px solid rgba(38,208,125,.45);color:#8ff0bd;font-weight:700;font-size:.88rem}
+.saved a{color:var(--gold)}
 .setup{max-width:980px;margin:0 auto;padding:18px;display:grid;gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .card h2{font-size:1.1rem;margin-bottom:4px}.card .sub{color:var(--muted);font-size:.84rem;margin-bottom:14px}
@@ -157,7 +166,14 @@ thead th.scorer{background:#2b2416}
 <div class="pills" id="pills" hidden><span class="chip clk" id="clockChip">⏱ <span class="clock" id="clock">00:00</span></span><span class="chip" id="gameChip">—</span><span class="chip" id="limChip">—</span></div></div>
 
 <section class="setup" id="setup">
-  <div class="card"><h2>Hráči</h2><div class="sub">2 až 5 hráčov pri stole.</div><div id="plist"></div><button class="btn o" id="addP" type="button">+ Pridať hráča</button></div>
+  <div class="card" id="partyCard"><h2>Partia</h2><div class="sub" id="partySub">Hry partie sa ukladajú do celoročného rebríčka.</div>
+    <div class="g2"><div><label class="flabel" for="partySel">Partia</label><select class="inp" id="partySel"><option value="">Bez partie (hra sa neukladá)</option></select></div>
+    <div id="newPartyWrap" hidden><label class="flabel" for="newPartyName">Názov novej partie</label><input class="inp" id="newPartyName" maxlength="80" placeholder="napr. Žolíky u Jozefa 2026"/></div></div>
+    <div id="memberWrap" hidden style="margin-top:14px"><label class="flabel">Kto dnes hrá (2–5)</label><div class="chips" id="memberChips"></div>
+      <div class="addm"><input class="inp" id="newMember" maxlength="40" placeholder="Nový hráč partie"/><button class="btn o" id="addMember" type="button">+ Pridať</button></div></div>
+    <div id="partyLink" style="margin-top:10px"></div>
+  </div>
+  <div class="card" id="playersCard"><h2>Hráči</h2><div class="sub">2 až 5 hráčov pri stole.</div><div id="plist"></div><button class="btn o" id="addP" type="button">+ Pridať hráča</button></div>
   <div class="card"><h2>Koniec hry</h2><div class="sub">Hra skončí, keď niekto dosiahne hranicu. Vyhráva hráč s najnižším súčtom.</div>
     <div class="limit"><div><label class="flabel" for="limit">Hranica hry (body)</label><input class="inp" id="limit" type="number" min="1" step="1" value="1000"/></div>
     <div class="qv" id="qv"><button type="button" data-v="500">500</button><button type="button" data-v="1000">1000</button><button type="button" data-v="1500">1500</button><button type="button" data-v="2000">2000</button></div></div></div>
@@ -184,6 +200,6 @@ thead th.scorer{background:#2b2416}
     <details class="rules" id="rules"><summary><b>Pravidlá hry</b><span id="rulesSum"></span><i>▾</i></summary><div class="rgrid" id="rulesGrid"></div></details>
   </section>
 </div>
-<div class="overlay" id="endOv"><div class="endcard"><small>VÍŤAZ HRY</small><div class="wn" id="endWinner">—</div><div class="ws" id="endSub"></div><div id="endList"></div><div class="endact"><button class="btn" id="endFix" type="button">↶ Opraviť poslednú hru</button><button class="btn o" id="endNew" type="button">Nová hra · rovnakí hráči</button><button class="btn g" id="endSetup" type="button">Nová hra</button></div></div></div>
+<div class="overlay" id="endOv"><div class="endcard"><small>VÍŤAZ HRY</small><div class="wn" id="endWinner">—</div><div class="ws" id="endSub"></div><div id="endList"></div><div id="endSaved"></div><div class="endact"><button class="btn" id="endFix" type="button">↶ Opraviť poslednú hru</button><button class="btn o" id="endNew" type="button">Nová hra · rovnakí hráči</button><button class="btn g" id="endSetup" type="button">Nová hra</button></div></div></div>
 <script src="karty-hra.js"></script>
 </body></html>
