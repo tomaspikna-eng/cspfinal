@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#08080c"/>
+<title>CSP · Karty – voľná hra</title>
+<link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#08080c;--bg2:#0c0c12;--card:#13131a;--card2:#181820;--line:rgba(255,255,255,.08);--fg:#f4f4f6;--muted:#82828e;--muted2:#a2a2ae;--gold:#d4a843;--golddim:rgba(212,168,67,.12);--goldb:rgba(212,168,67,.32);--green:#26d07d;--greendim:rgba(38,208,125,.14);--red:#e35149}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--fg);min-height:100dvh;display:grid;grid-template-rows:auto 1fr;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:rgba(8,8,12,.95)}
+.top img{width:30px;height:30px;border-radius:8px}
+.top .t{font-weight:800;font-size:1.05rem}.top .s{color:var(--muted);font-size:.8rem}
+.pills{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{padding:6px 12px;border-radius:99px;font-size:.78rem;font-weight:800;border:1px solid var(--goldb);color:var(--gold);background:var(--golddim);white-space:nowrap}
+.chip.g{border-color:rgba(38,208,125,.45);color:var(--green);background:var(--greendim)}
+.chip.r{border-color:rgba(227,81,73,.45);color:#ff8f88;background:rgba(227,81,73,.12)}
+.wrap{display:grid;grid-template-columns:1fr 25%;gap:14px;padding:14px;min-height:0}
+.side{order:2;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.side h3{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rk{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:4px 10px;padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line)}
+.rk .p{font-weight:900;color:var(--muted);font-size:1.05rem}
+.rk .n{font-weight:800;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .v{font-weight:900;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.rk.adv{border-color:rgba(38,208,125,.45);background:rgba(38,208,125,.08)}.rk.adv .p{color:var(--green)}
+.rk.lead .v{color:var(--green)}
+.clock{font-variant-numeric:tabular-nums}
+.chip.clk{border-color:rgba(255,255,255,.18);color:var(--fg);background:rgba(255,255,255,.06);font-size:.9rem;padding:6px 14px}
+.chip.clk.run{border-color:rgba(38,208,125,.45);color:var(--green);background:var(--greendim)}
+.thn{display:flex;flex-direction:column;align-items:center;gap:5px;line-height:1.1}
+.thn .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+thead th.scorer{background:rgba(212,168,67,.18);color:var(--gold);box-shadow:inset 0 -3px 0 var(--gold)}
+.sw{display:inline-flex;align-items:center;gap:6px;font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);cursor:pointer;user-select:none}
+.sw input{display:none}
+.sw .tr{width:30px;height:17px;border-radius:99px;background:rgba(255,255,255,.14);position:relative;transition:.15s}
+.sw .tr:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#cfcfd6;transition:.15s}
+.sw input:checked+.tr{background:var(--gold)}.sw input:checked+.tr:after{left:15px;background:#1a1000}
+.sw input:checked~.tx{color:var(--gold)}
+.sw.dis{opacity:.4;pointer-events:none}
+.who{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:1px solid var(--goldb);background:var(--golddim);font-size:.9rem;color:var(--muted2)}
+.who b{color:var(--gold)}
+.who .btn{padding:8px 14px;font-size:.82rem}
+.who.need{border-style:dashed}
+.rk.wait{border-color:var(--goldb);background:var(--golddim)}.rk.wait .p{color:var(--gold)}
+.mrow .tag{font-size:.7rem;font-weight:900;letter-spacing:.06em;padding:4px 8px;border-radius:99px}
+.mrow .tag.adv{color:var(--green);background:var(--greendim)}.mrow .tag.wait{color:var(--gold);background:var(--golddim)}.mrow .tag.out{color:#ff8f88;background:rgba(227,81,73,.12)}
+.mrow.wait{border-color:var(--goldb)}
+.rk small{grid-column:2/4;color:var(--muted);font-size:.72rem}
+.cut{font-size:.72rem;color:var(--muted);text-align:center;border-top:1px dashed var(--line);padding-top:6px}
+.lastw{margin-top:auto;padding:10px 12px;border-radius:10px;background:var(--golddim);border:1px solid var(--goldb);font-size:.8rem;color:var(--muted2)}
+.lastw b{color:var(--gold)}
+.main{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;flex:1;display:flex;flex-direction:column;min-height:0}
+.tscroll{overflow:auto;min-height:0}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;height:52px;position:relative}
+th:last-child,td:last-child{border-right:0}
+thead th{background:var(--card2);font-size:1.15rem;font-weight:900;height:58px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+thead th.lbl{background:rgba(212,168,67,.85);color:#1a1000;font-size:.95rem;letter-spacing:.04em;width:120px}
+td.lbl{font-weight:800;color:var(--muted2);font-size:.95rem}
+td.c{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+td.c.neg{color:var(--green)}
+td.c.win{background:rgba(38,208,125,.12)}
+td.c.win:after{content:"★";position:absolute;top:4px;right:8px;font-size:.75rem;color:var(--green)}
+td.c.x2:before{content:"×2";position:absolute;top:4px;left:8px;font-size:.65rem;color:var(--gold);font-weight:900}
+tr.cur td{background:rgba(212,168,67,.05)}
+tr.cur td.lbl{color:var(--gold)}
+.cell{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px}
+.cell input{width:100%;max-width:130px;height:42px;border-radius:9px;border:1px solid var(--goldb);background:var(--bg2);color:var(--fg);font:inherit;font-size:1.3rem;font-weight:800;text-align:center;outline:none}
+.cell input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,168,67,.2)}
+.cell input.bad{border-color:var(--red);box-shadow:0 0 0 3px rgba(227,81,73,.2)}
+.pm{flex:none;width:34px;height:42px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--muted2);font-weight:900;font-size:1rem}
+tr.empty td.c{color:#3a3a44}
+tr.sum td{background:rgba(38,208,125,.85);color:#06230f;font-weight:900;font-size:1.4rem;height:58px;border-color:rgba(0,0,0,.2)}
+tr.sum td.lbl{color:#06230f;font-size:1rem;letter-spacing:.04em}
+tr.editable td.lbl{cursor:pointer}
+.actions{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:10px 12px;border-top:1px solid var(--line);margin-top:auto;flex-wrap:wrap}
+.hint{margin-right:auto;color:var(--muted);font-size:.8rem}
+.hint.err{color:#ff8f88;font-weight:700}
+.btn{padding:11px 18px;border-radius:10px;font-weight:800;font-size:.9rem;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.btn.g{background:var(--green);border-color:var(--green);color:#06230f}
+.btn.o{border-color:var(--goldb);color:var(--gold)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.rules{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.rules summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
+.rules summary::-webkit-details-marker{display:none}
+.rules summary b{font-size:.9rem}
+.rules summary span{color:var(--muted);font-size:.8rem}
+.rules summary i{margin-left:auto;color:var(--gold);font-style:normal;transition:transform .15s}
+.rules[open] summary i{transform:rotate(180deg)}
+.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 14px}
+.r{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.r h4{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+.r p{font-size:.86rem;color:var(--muted2);line-height:1.45}.r p b{color:var(--fg)}
+.banner{padding:12px 14px;border-radius:12px;font-size:.9rem;font-weight:700}
+.banner.done{background:var(--greendim);border:1px solid rgba(38,208,125,.45);color:#8ff0bd}
+.banner.err{background:rgba(227,81,73,.12);border:1px solid rgba(227,81,73,.45);color:#ff8f88}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal.open{display:flex}
+.mcard{width:min(520px,100%);background:#0f0f15;border:1px solid var(--goldb);border-radius:16px;padding:20px}
+.mcard h2{font-size:1.2rem;margin-bottom:4px}
+.mcard p{color:var(--muted);font-size:.86rem;margin-bottom:14px}
+.mrow{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);margin-bottom:8px;font-weight:800}
+.mrow .pos{width:26px;color:var(--muted)}.mrow .nm{flex:1}.mrow .pt{font-variant-numeric:tabular-nums}
+.mrow input{width:22px;height:22px;accent-color:var(--green)}
+.mrow.on{border-color:rgba(38,208,125,.45);background:rgba(38,208,125,.08)}
+.mact{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.empty-state{display:grid;place-items:center;text-align:center;padding:40px;color:var(--muted)}
+.empty-state h2{color:var(--fg);margin-bottom:8px}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}.side{order:0}.rgrid{grid-template-columns:1fr}thead th.lbl{width:80px}.pm{width:30px}}
+
+[hidden]{display:none!important}
+thead th{position:sticky;top:0;z-index:2;background:#181820}
+thead th.lbl{background:#c09a3e}
+thead th.scorer{background:#2b2416}
+.setup{max-width:980px;margin:0 auto;padding:18px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font-size:1.1rem;margin-bottom:4px}.card .sub{color:var(--muted);font-size:.84rem;margin-bottom:14px}
+.flabel{display:block;font-size:.7rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.inp{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--fg);font:inherit;font-weight:700;padding:0 12px;outline:none}
+.inp:focus{border-color:var(--gold)}
+.prow{display:grid;grid-template-columns:28px 1fr 40px;gap:10px;align-items:center;margin-bottom:8px}
+.prow .n{color:var(--muted);font-weight:900}
+.rm{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--muted2);font-size:1.1rem}
+.rm:hover{color:var(--red);border-color:var(--red)}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.limit{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.limit .inp{max-width:180px;font-size:1.3rem;font-weight:900;text-align:center;height:52px}
+.qv{display:flex;gap:8px;flex-wrap:wrap}.qv button{padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg2);color:var(--muted2);font-weight:800}
+.qv button.on{border-color:var(--gold);color:var(--gold);background:var(--golddim)}
+.startbar{display:flex;justify-content:flex-end;gap:10px}
+.lim-chip{font-size:.78rem;color:var(--muted2)}.lim-chip b{color:var(--fg)}
+.togo{grid-column:2/4;font-size:.72rem;color:var(--muted)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:60;padding:18px}
+.overlay.open{display:flex}
+.endcard{width:min(560px,100%);background:#0f0f15;border:2px solid rgba(212,168,67,.55);border-radius:20px;padding:26px;text-align:center;box-shadow:0 0 60px rgba(212,168,67,.18)}
+.endcard small{display:block;font-size:.78rem;font-weight:900;letter-spacing:.14em;color:var(--muted)}
+.endcard .wn{font-size:clamp(2.2rem,6vw,3.4rem);font-weight:900;margin:4px 0 6px}
+.endcard .ws{color:var(--muted2);margin-bottom:16px}
+.endrow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);margin-bottom:8px;font-weight:800;text-align:left}
+.endrow .pos{width:28px;color:var(--muted)}.endrow .nm{flex:1}.endrow.p1{border-color:rgba(212,168,67,.6);background:var(--golddim)}.endrow.p1 .pos{color:var(--gold)}
+.endrow.over .pt{color:#ff8f88}
+.endact{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+@media (max-width:860px){.g4{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="top"><a href="/scoreboard/"><img src="/assets/csp-logo-mark.png" alt="CSP"/></a><div><div class="t" id="hTitle">Karty · voľná hra</div><div class="s" id="hSub">Nastav hráčov, pravidlá a hranicu hry</div></div>
+<div class="pills" id="pills" hidden><span class="chip clk" id="clockChip">⏱ <span class="clock" id="clock">00:00</span></span><span class="chip" id="gameChip">—</span><span class="chip" id="limChip">—</span></div></div>
+
+<section class="setup" id="setup">
+  <div class="card"><h2>Hráči</h2><div class="sub">2 až 5 hráčov pri stole.</div><div id="plist"></div><button class="btn o" id="addP" type="button">+ Pridať hráča</button></div>
+  <div class="card"><h2>Koniec hry</h2><div class="sub">Hra skončí, keď niekto dosiahne hranicu. Vyhráva hráč s najnižším súčtom.</div>
+    <div class="limit"><div><label class="flabel" for="limit">Hranica hry (body)</label><input class="inp" id="limit" type="number" min="1" step="1" value="1000"/></div>
+    <div class="qv" id="qv"><button type="button" data-v="500">500</button><button type="button" data-v="1000">1000</button><button type="button" data-v="1500">1500</button><button type="button" data-v="2000">2000</button></div></div></div>
+  <div class="card"><h2>Pravidlá</h2><div class="sub">Zobrazia sa pod tabuľkou počas hry.</div>
+    <div class="g4">
+      <div><label class="flabel" for="rGame">Hra</label><select class="inp" id="rGame"><option value="zoliky">Žolíky</option><option value="gin_rummy">Gin rummy</option><option value="marias">Mariáš</option><option value="custom">Vlastná hra</option></select></div>
+      <div><label class="flabel" for="rClose">Body za zavretie</label><input class="inp" id="rClose" type="number" value="-10"/></div>
+      <div><label class="flabel" for="rMult">Z ruky · násobok</label><select class="inp" id="rMult"><option value="1">Bez násobku</option><option value="2" selected>2×</option><option value="3">3×</option></select></div>
+      <div><label class="flabel" for="rHand">Z ruky platí</label><select class="inp" id="rHand"><option value="bez dokladania">Bez dokladania</option><option value="aj s dokladaním">Aj s dokladaním</option></select></div>
+      <div><label class="flabel" for="rAce">Hodnota esa</label><select class="inp" id="rAce"><option value="10">10 bodov</option><option value="11">11 bodov</option></select></div>
+      <div><label class="flabel" for="rJoker">Žolík v ruke</label><input class="inp" id="rJoker" type="number" value="50"/></div>
+      <div><label class="flabel" for="rMin">Najmenej za hru</label><input class="inp" id="rMin" type="number" value="2"/></div>
+      <div><label class="flabel" for="rFull">Všetky karty (14)</label><input class="inp" id="rFull" type="number" value="100"/></div>
+    </div></div>
+  <div class="startbar"><span class="hint err" id="setupErr"></span><button class="btn g" id="startBtn" type="button">Začať hru →</button></div>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <aside class="side" id="side"><h3>Priebežné poradie</h3><div id="ranking"></div><div class="lastw" id="lastWin" hidden></div></aside>
+  <section class="main">
+    <div id="who"></div>
+    <div class="tbl"><div class="tscroll" id="tscroll"><table id="sheet"></table></div>
+      <div class="actions" id="actions"></div></div>
+    <details class="rules" id="rules"><summary><b>Pravidlá hry</b><span id="rulesSum"></span><i>▾</i></summary><div class="rgrid" id="rulesGrid"></div></details>
+  </section>
+</div>
+<div class="overlay" id="endOv"><div class="endcard"><small>VÍŤAZ HRY</small><div class="wn" id="endWinner">—</div><div class="ws" id="endSub"></div><div id="endList"></div><div class="endact"><button class="btn" id="endFix" type="button">↶ Opraviť poslednú hru</button><button class="btn o" id="endNew" type="button">Nová hra · rovnakí hráči</button><button class="btn g" id="endSetup" type="button">Nová hra</button></div></div></div>
+<script src="karty-hra.js"></script>
+</body></html>
