@@ -1841,7 +1841,7 @@ function applyLocalScoreDelta(i,action){
 
 function finishScoreEventIfNeeded(i,action){
   const p=activePlayers()[i],m=mode();
-  if(action.score_delta>0&&m==="universal"&&state.setTarget>0&&p.points>=state.setTarget){uniWinSet(i);return;}
+  if(action.score_delta>0&&m==="universal"&&universalSetReached(i)){uniWinSet(i);return;}
   const main=m==="frame"?p.score:m==="points"?p.frames:m==="darts"?p.legs:p.points;
   if(m==="universal")return;
   if(action.score_delta>0&&main>=state.raceTo&&m==="frame"&&planActive()){planSetWon(i);return;}
@@ -3185,10 +3185,15 @@ function racketSub(i){
 }
 
 /* ════════════════════ UNIVERSAL engine (ostatné športy) ════════════════════ */
+function universalSetReached(i){
+  const ps=activePlayers(),p=ps[i];
+  if(!p||state.setTarget<=0||p.points<state.setTarget)return false;
+  return state.customLabel==="Squash"&&ps.length===2?p.points-ps[1-i].points>=2:true;
+}
 function uniAdd(i){
   invalidateScoreEventUndo();
   const p=activePlayers()[i];p.points++;
-  if(state.setTarget>0&&p.points>=state.setTarget){uniWinSet(i);return;}
+  if(universalSetReached(i)){uniWinSet(i);return;}
   render();
 }
 function uniSub(i){invalidateScoreEventUndo();const p=activePlayers()[i];if(p.points>0)p.points--;render();}
@@ -3666,7 +3671,7 @@ if(DEVICE_TOKEN){
   initFixedStationTablet();
 }else{
   loadState();
-  if(!loadPlayHubSetup())applyUrlParams();
+  if(URL_PARAMS.get("launch")==="1"){loadPlayHubSetup();}else applyUrlParams();
   syncSettingsUI();
   render();
   loadScoreActionDefinitions();

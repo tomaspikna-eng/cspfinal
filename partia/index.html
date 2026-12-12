@@ -123,7 +123,7 @@ function seriesHtml(P,own){
     else h+='<div class="empty">V tejto sérii zatiaľ nie sú odohrané kolá.</div>';
     if(gg.length)h+='<details class="set" style="margin-top:16px"><summary>Odohrané kolá ('+gg.length+') <i>▾</i></summary>'+gg.map(g=>'<div class="game"><div class="dt"><span class="series-round">'+g.round_no+'. kolo</span><small>'+dt(g.played_at)+'</small></div><div class="res">'+(g.results||[]).map(x=>'<span class="'+(x.position===1?'w':'')+'">'+x.position+'. '+esc(x.name)+' <em>'+fmt(x.total)+' · +'+x.points+' b.</em></span>').join('')+'</div></div>').join('')+'</details>';
     if(own&&!s.closed_at){
-      h+='<div class="series-actions">'+(!limit?'<a class="btn g" href="/karty-hra/?partia='+esc(P.id)+'">Hrať ďalšie kolo</a>':'')+'<button type="button" class="btn" id="serEdit">Nastavenia série</button><button type="button" class="btn" id="serClose">Ukončiť sériu</button></div>';
+      h+='<div class="series-actions">'+(!limit?'<a class="btn g" href="/hrat/?sport=cards&partia='+esc(P.id)+'">Hrať ďalšie kolo</a>':'')+'<button type="button" class="btn" id="serEdit">Nastavenia série</button><button type="button" class="btn" id="serClose">Ukončiť sériu</button></div>';
       if(limit)h+='<p class="series-hint">Plánovaný počet kôl je dosiahnutý. Sériu môžeš ukončiť alebo zvýšiť počet kôl.</p>';
       h+=seriesSettingsHtml(s,P);
     }
@@ -171,7 +171,7 @@ function render(){
   const pts=pointsArr(P.ranking_config);
   const pod=S.filter(s=>s.games>0).slice(0,3);
   let h=`<div class="head"><div><span class="fmt">${esc(GN[P.game]||'Karty')} · partia</span><h1>${esc(P.name)}</h1><p>Hra do ${P.limit_points} bodov · ${G.length} ${G.length===1?'hra':G.length<5&&G.length>1?'hry':'hier'} · ${S.length} hráčov${P.owner_name?' · zakladá '+esc(P.owner_name):''}</p></div>
-    <div class="acts">${own?`<a class="btn g" href="/karty-hra/?partia=${P.id}">🃏 Hrať novú hru</a>`:''}<button class="btn" id="shareBtn" type="button">Zdieľať</button></div></div>`;
+    <div class="acts">${own?`<a class="btn g" href="/hrat/?sport=cards&partia=${P.id}">🃏 Hrať novú hru</a>`:''}<button class="btn" id="shareBtn" type="button">Zdieľať</button></div></div>`;
   h+=seriesHtml(P,own);
   if(pod.length)h+=`<div class="podium">${pod.map((s,i)=>`<div class="pod p${i+1}"><span class="medal">${i+1}</span><div><div class="nm">${esc(s.name)}</div><div class="sb">${s.victories}× víťaz · ${s.games} hier</div></div><span class="pts">${s.points}</span></div>`).join('')}</div>`;
   h+=`<div class="card"><h2>Celkové poradie <span>body podľa umiestnenia v každej hre</span></h2>${S.some(s=>s.games>0)?`<table><thead><tr><th>#</th><th>Hráč</th><th>Body</th><th>Hry</th><th>Víťazstvá</th><th class="hide-m">2. miesta</th><th class="hide-m">Ø miesto</th><th class="hide-m">Vyhraté kolá</th></tr></thead><tbody>${S.filter(s=>s.games>0).map((s,i)=>`<tr class="${i===0?'top1':''}"><td>${i+1}.</td><td><span class="nm">${esc(s.name)}</span></td><td class="pt">${s.points}</td><td>${s.games}</td><td>${s.victories}</td><td class="hide-m">${s.seconds}</td><td class="hide-m">${Number(s.avg_position).toFixed(2).replace('.',',')}</td><td class="hide-m">${s.game_wins}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">Partia ešte nemá odohranú hru.${own?' Začni prvú cez „Hrať novú hru“.':''}</div>`}

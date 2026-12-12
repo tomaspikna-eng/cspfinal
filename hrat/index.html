@@ -4,7 +4,7 @@
 <link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkmQtONt8KNf" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
 <script src="/assets/csp-auth.js"></script>
 <style>
 :root{--gold:#d4a843;--green:#18c964;--muted:#9999a4;--line:#ffffff16;--bg:#08080c;color-scheme:dark}
@@ -41,13 +41,14 @@ const games={'Žolíky':'zoliky','Gin rummy':'gin_rummy','Mariáš':'marias','Vl
 const pointTargets={'Snooker':0,'Pyramída':8,'Karambol':100,'14.1 continuous':100};
 const setDisc=['8-ball','9-ball','10-ball'];
 const client=window.cspAuth?.client||null;
-let active='billiard',states={},session=null,parties=[],authReady=false,partyError='',busy=false;
+const launchQuery=new URLSearchParams(location.search);
+let active=launchQuery.get('sport')==='cards'||launchQuery.has('partia')?'cards':'billiard',states={},session=null,parties=[],authReady=false,partyError='',busy=false;
 const initial=d=>({disc:d.disc[0],count:d.key==='cards'?4:d.key==='padel'?4:2,names:['','','','',''],race:5,format:'Jeden zápas',alt:true,first:0,double:true,solo:false,limit:1000,party:'none',partyName:'',members:[],close:-10,mult:2,hand:'Bez dokladania',ace:10,joker:50,min:2,full:100,points:11,sets:d.key==='padel'?2:3,custom:'',checkout:121,setRows:[{disc:'8-ball',race:4},{disc:'9-ball',race:4}],playAll:false});
 defs.forEach(d=>states[d.key]=initial(d));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const curr=()=>states[active];
 const party=()=>parties.find(p=>p.id===states.cards.party)||null;
-const int=(v,min,max)=>Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max;
+const int=(v,min,max)=>v!==''&&v!=null&&Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max;
 function err(msg){$('error').hidden=!msg;$('error').textContent=msg||'';}
 function field(label,key,values){const s=curr();return '<div class="field"><label for="f-'+key+'">'+label+'</label><select id="f-'+key+'" data-key="'+key+'">'+values.map(v=>{const [val,txt]=Array.isArray(v)?v:[v,v];return '<option value="'+esc(val)+'" '+(String(s[key])===String(val)?'selected':'')+'>'+esc(txt)+'</option>'}).join('')+'</select></div>'}
 function inp(label,key,type='number',min=1,max=99){return '<div class="field"><label for="f-'+key+'">'+label+'</label><input id="f-'+key+'" data-key="'+key+'" type="'+type+'" '+(type==='number'?'min="'+min+'" max="'+max+'" step="1"':'maxlength="80" placeholder="Zadaj názov"')+' value="'+esc(curr()[key])+'"></div>'}
@@ -114,14 +115,14 @@ function render(){
  }else if(active==='tabletennis'){
   h+=readonly('Body na set','11 (rozdiel 2)')+inp('Počet víťazných setov','sets')+'</div></div>';
  }else{
-  h+=inp('Body na set','points','number',1,10000)+inp('Počet víťazných setov','sets')+'</div><p class="note">Manuálny univerzálny scoreboard; pravidlo rozdielu dvoch bodov kontrolujú hráči.</p></div>';
+  h+=inp('Body na set','points','number',1,10000)+inp('Počet víťazných setov','sets')+'</div><p class="note">Univerzálny scoreboard s bodovým cieľom a pravidlom rozdielu dvoch bodov.</p></div>';
  }
  $('gameFields').innerHTML=h;summary();
  $('startGame').disabled=busy||(active==='cards'&&!authReady);
 }
 function summary(){const s=curr(),d=defs.find(x=>x.key===active),p=active==='cards'?party():null;let parts=[d.name,s.disc,count(s)===1?'Solo tréning':(p?s.members.length:s.count)+' hráči'];if(active==='billiard')parts.push(s.format==='Na sety'?s.setRows.length+' sety':'Race to '+s.race);else if(active==='darts'&&count(s)>1&&['501','301'].includes(s.disc))parts.push('Race to '+s.race,s.double?'Double out':'Single out');else if(active==='cards'){parts.push('Do '+s.limit+' bodov');if(p){parts.push(p.name);if(p.active_series)parts.push(p.active_series.name)}else if(s.party==='new'&&s.partyName)parts.push(s.partyName)}else if(active==='bowling')parts.push('Manuálne bodovanie');else if(active!=='darts')parts.push(s.sets+' víťazné sety');$('summary').textContent=parts.join(' · ')}
 $('sports').onclick=e=>{const b=e.target.closest('[data-sport]');if(!b||busy)return;active=b.dataset.sport;err('');render()};
-$('gameFields').addEventListener('input',e=>{const t=e.target,s=curr();if(t.dataset.player!==undefined){s.names[Number(t.dataset.player)]=t.value;return}if(t.dataset.setRace!==undefined){s.setRows[Number(t.dataset.setRace)].race=t.value===''?'':Number(t.value);summary();return}if(t.dataset.key){const k=t.dataset.key;s[k]=t.type==='checkbox'?t.checked:(typeof s[k]==='number'&&t.type==='number'?(t.value===''?'':Number(t.value)):['count','first','mult','ace','sets'].includes(k)?Number(t.value):t.value);summary()}});
+$('gameFields').addEventListener('input',e=>{const t=e.target,s=curr();if(t.dataset.player!==undefined){s.names[Number(t.dataset.player)]=t.value;return}if(t.dataset.setRace!==undefined){s.setRows[Number(t.dataset.setRace)].race=t.value===''?'':Number(t.value);summary();return}if(t.dataset.key){const k=t.dataset.key;s[k]=t.type==='checkbox'?t.checked:(t.type==='number'?(t.value===''?'':Number(t.value)):['count','first','mult','ace','sets'].includes(k)?Number(t.value):t.value);summary()}});
 $('gameFields').addEventListener('change',e=>{const t=e.target,s=curr(),k=t.dataset.key;if(t.dataset.setDisc!==undefined){s.setRows[Number(t.dataset.setDisc)].disc=t.value;return}
  if(k==='party'){s.members=[];if(party())applyParty(party());render();return}
  if(k==='disc'){if(active==='billiard'&&Object.hasOwn(pointTargets,s.disc))s.points=pointTargets[s.disc];if(active==='billiard'&&!setDisc.includes(s.disc)&&s.format==='Na sety')s.format='Jeden zápas';render();return}
@@ -138,7 +139,7 @@ $('gameFields').onclick=async e=>{if(busy)return;const s=curr(),m=e.target.close
  }
 };
 async function loadParties(){
- try{if(client){const a=await client.auth.getSession();session=a?.data?.session||null;if(session){const r=await client.rpc('get_my_card_parties');if(r.error)throw r.error;parties=Array.isArray(r.data)?r.data:[]}}}catch(_){partyError='Partie sa nepodarilo načítať. Obnov stránku.'}finally{authReady=true;if(active==='cards')render()}
+ try{if(client){const a=await client.auth.getSession();session=a?.data?.session||null;if(session){const r=await client.rpc('get_my_card_parties');if(r.error)throw r.error;parties=Array.isArray(r.data)?r.data:[];const wanted=launchQuery.get('partia');const selected=parties.find(x=>x.id===wanted);if(selected){states.cards.party=selected.id;applyParty(selected)}else if(wanted){partyError='Partia nie je dostupná.'}}}}catch(_){partyError='Partie sa nepodarilo načítať. Obnov stránku.'}finally{authReady=true;if(active==='cards')render()}
 }
 function local(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}}
 async function checkExisting(kind){
@@ -162,7 +163,7 @@ $('setupForm').onsubmit=async e=>{
     if(!session)throw Error('Pre založenie partie sa prihlás.');
     if(!s.partyName.trim())throw Error('Zadaj názov novej partie.');
     const r=await client.rpc('create_card_party',{p_name:s.partyName.trim(),p_limit:Number(s.limit),p_rules:cardRules(s),p_members:names});if(r.error)throw r.error;
-    const fresh=await client.rpc('get_my_card_parties');if(fresh.error)throw fresh.error;parties=Array.isArray(fresh.data)?fresh.data:[];s.party=r.data;p=party();if(!p)throw Error('Vytvorenú partiu sa nepodarilo načítať.');s.members=p.members.filter(m=>names.some(n=>n.toLowerCase()===m.name.toLowerCase())).map(m=>m.id);
+    s.party=r.data;const fresh=await client.rpc('get_my_card_parties');if(fresh.error)throw fresh.error;parties=Array.isArray(fresh.data)?fresh.data:[];p=party();if(!p)throw Error('Vytvorenú partiu sa nepodarilo načítať.');s.members=p.members.filter(m=>names.some(n=>n.toLowerCase()===m.name.toLowerCase())).map(m=>m.id);
    }
    if(s.party!=='none'&&!p)throw Error('Partia nie je dostupná.');
    const selected=p?p.members.filter(m=>s.members.includes(m.id)):names.map((name,i)=>({id:'p'+(i+1),name}));
@@ -178,7 +179,7 @@ $('setupForm').onsubmit=async e=>{
    if((active==='other'||active==='squash'||Object.hasOwn(pointTargets,s.disc))&&!int(s.points,0,10000))throw Error('Skontroluj bodový cieľ.');
    if(active==='padel')names=[names.slice(0,2).join(' / '),names.slice(2,4).join(' / ')];
    let plan=null;if(active==='billiard'&&s.format==='Na sety'){if(s.count!==2||s.setRows.length<2||s.setRows.some(x=>!int(x.race,1,99)))throw Error('Skontroluj rozpis setov.');plan={sets:s.setRows.map(x=>({discipline:x.disc,raceTo:Number(x.race)})),playAll:s.playAll}}
-   cfg={kind,sport,discipline:sport==='other'?'Univerzál':s.disc,customLabel:active==='bowling'?'Bowling':active==='squash'?'Squash':s.custom,playerCount:names.length,names,raceTo:rac,pointsTarget:Object.hasOwn(pointTargets,s.disc)?Number(s.points):0,setTarget:active==='bowling'||active==='squash'?0:Number(s.points),doubleOut:s.double,alternateBreak:s.alt,soloTraining:active==='darts'&&count(s)===1,checkoutStart:s.disc==='Tréning zatvárania'?Number(s.checkout):null,starter:Math.min(Number(s.first)||0,names.length-1),setPlan:plan};
+   cfg={kind,sport,discipline:sport==='other'?'Univerzál':s.disc,customLabel:active==='bowling'?'Bowling':active==='squash'?'Squash':s.custom,playerCount:names.length,names,raceTo:rac,pointsTarget:Object.hasOwn(pointTargets,s.disc)?Number(s.points):0,setTarget:active==='bowling'?0:Number(s.points),doubleOut:s.double,alternateBreak:s.alt,soloTraining:active==='darts'&&count(s)===1,checkoutStart:s.disc==='Tréning zatvárania'?Number(s.checkout):null,starter:Math.min(Number(s.first)||0,names.length-1),setPlan:plan};
   }
   sessionStorage.setItem('csp_play_launch_v1',JSON.stringify(cfg));
   location.href=kind==='cards'?'/karty-hra/?launch=1':'/scoreboard/?launch=1';
