@@ -33,6 +33,23 @@ button{font-family:inherit;cursor:pointer}
 .rk .v{font-weight:900;font-size:1.2rem;font-variant-numeric:tabular-nums}
 .rk.adv{border-color:rgba(38,208,125,.45);background:rgba(38,208,125,.08)}.rk.adv .p{color:var(--green)}
 .rk.lead .v{color:var(--green)}
+.clock{font-variant-numeric:tabular-nums}
+.chip.clk{border-color:rgba(255,255,255,.18);color:var(--fg);background:rgba(255,255,255,.06);font-size:.9rem;padding:6px 14px}
+.chip.clk.run{border-color:rgba(38,208,125,.45);color:var(--green);background:var(--greendim)}
+.thn{display:flex;flex-direction:column;align-items:center;gap:5px;line-height:1.1}
+.thn .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+thead th.scorer{background:rgba(212,168,67,.18);color:var(--gold);box-shadow:inset 0 -3px 0 var(--gold)}
+.sw{display:inline-flex;align-items:center;gap:6px;font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);cursor:pointer;user-select:none}
+.sw input{display:none}
+.sw .tr{width:30px;height:17px;border-radius:99px;background:rgba(255,255,255,.14);position:relative;transition:.15s}
+.sw .tr:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#cfcfd6;transition:.15s}
+.sw input:checked+.tr{background:var(--gold)}.sw input:checked+.tr:after{left:15px;background:#1a1000}
+.sw input:checked~.tx{color:var(--gold)}
+.sw.dis{opacity:.4;pointer-events:none}
+.who{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:1px solid var(--goldb);background:var(--golddim);font-size:.9rem;color:var(--muted2)}
+.who b{color:var(--gold)}
+.who .btn{padding:8px 14px;font-size:.82rem}
+.who.need{border-style:dashed}
 .rk.wait{border-color:var(--goldb);background:var(--golddim)}.rk.wait .p{color:var(--gold)}
 .mrow .tag{font-size:.7rem;font-weight:900;letter-spacing:.06em;padding:4px 8px;border-radius:99px}
 .mrow .tag.adv{color:var(--green);background:var(--greendim)}.mrow .tag.wait{color:var(--gold);background:var(--golddim)}.mrow .tag.out{color:#ff8f88;background:rgba(227,81,73,.12)}
@@ -104,11 +121,12 @@ tr.editable td.lbl{cursor:pointer}
 </head>
 <body>
 <div class="top"><img src="/assets/csp-logo-mark.png" alt=""/><div><div class="t" id="hTitle">Zápis stola</div><div class="s" id="hSub">Načítavam…</div></div>
-<div class="pills"><span class="chip" id="gameChip">—</span><span class="chip g" id="syncChip">● Pripájam</span></div></div>
+<div class="pills"><span class="chip clk" id="clockChip">⏱ <span class="clock" id="clock">00:00</span></span><span class="chip" id="gameChip">—</span><span class="chip g" id="syncChip">● Pripájam</span></div></div>
 <div class="wrap" id="app">
   <aside class="side" id="side"><h3>Priebežné poradie</h3><div id="ranking"></div><div class="lastw" id="lastWin" hidden></div></aside>
   <section class="main">
     <div id="banner"></div>
+    <div id="who"></div>
     <div class="tbl"><div class="tscroll"><table id="sheet"></table></div>
       <div class="actions" id="actions"></div></div>
     <details class="rules" id="rules"><summary><b>Pravidlá turnaja</b><span id="rulesSum"></span><i>▾</i></summary><div class="rgrid" id="rulesGrid"></div></details>
@@ -144,6 +162,20 @@ function standings(m){
 }
 function currentGame(m){const fg=filledGames(m);const next=(fg.length?fg[fg.length-1]:0)+1;return next<=games()?next:null}
 function locked(){return !!sheet?.locked}
+let clockOffset=0;
+function scorerSet(){return !!(sheet?.table?.scorer_player_id||sheet?.table?.scorer_referee)}
+function fmtClock(sec){sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(s).padStart(2,'0')}
+function tickClock(){const t=sheet?.table||{};const el=$('clock'),chip=$('clockChip');if(!el)return;
+  if(!t.started_at){el.textContent='00:00';chip.classList.remove('run');return}
+  const start=Date.parse(t.started_at),end=t.finished_at?Date.parse(t.finished_at):Date.now()+clockOffset;
+  el.textContent=fmtClock((end-start)/1000);chip.classList.toggle('run',!t.finished_at&&!locked());}
+setInterval(tickClock,1000);
+async function setScorer(pid,referee){
+  const {data,error}=await client.rpc('set_card_table_scorer',{p_token:TOKEN,p_player_id:referee?null:pid,p_referee:!!referee});
+  if(error){errMsg=friendly(error);render();return}
+  sheet=data;if(sheet.server_now)clockOffset=Date.parse(sheet.server_now)-Date.now();errMsg='';render();
+  const first=document.querySelector('input[data-pid]');if(first)first.focus();
+}
 function adv(){const a=sheet?.advance;const n=(sheet?.players||[]).length;if(!a)return{per:0,extra:0,place:0};return{per:Math.min(Number(a.per_table)||0,Math.max(0,n-1)),extra:Number(a.extra)||0,place:Number(a.extra_place)||0,next:Number(a.next)||0,tables:Number(a.tables)||0}}
 function placeStatus(i){const a=adv(),n=(sheet?.players||[]).length,pl=i+1;if(finalRound())return'';if(pl<=a.per)return'adv';if(a.extra>0&&pl===a.place&&pl<n)return'wait';return'out'}
 function finalRound(){return sheet?.round?.type==='final'}
@@ -154,7 +186,7 @@ function render(){
   const players=sheet.players||[],m=scoreMap(),fg=filledGames(m),cur=locked()?null:currentGame(m);
   const editRow=editing??cur;
   $('hTitle').textContent=`${tb.label||('Stôl '+(tb.number||''))} · ${finalRound()?'Finále':'Kolo '+(r.number||1)+' turnaja'}`;
-  $('hSub').textContent=[t.name,t.discipline,'zapisovateľ stola'].filter(Boolean).join(' · ');
+  $('hSub').textContent=[t.name,t.discipline].filter(Boolean).join(' · ');
   $('gameChip').textContent=locked()?'Stôl ukončený':cur?`Hra ${cur} z ${games()}`:`Odohrané ${fg.length} z ${games()}`;
   document.title=`${tb.label||'Stôl'} · Zápis · CSP`;
   // banner
@@ -167,11 +199,16 @@ function render(){
     ban=`<div class="banner done">✓ Konečné poradie stola je odoslané. Turnaj ukončí organizátor.</div>`;
   }
   $('banner').innerHTML=ban;
+  const sp=players.find(p=>p.id===tb.scorer_player_id);
+  $('who').innerHTML=locked()?'':(!scorerSet()
+    ?`<div class="who need">✍ <span><b>Kto bude zapisovať?</b> Prepni prepínač pri mene hráča, ktorý zapisuje. Časomiera sa spustí automaticky.</span><button class="btn o" data-ref="1">Rozhodca (nehrá)</button></div>`
+    :`<div class="who">✍ <span>Zapisuje: <b>${tb.scorer_referee?'rozhodca':esc(sp?.name||'—')}</b> · časomiera beží od aktivácie</span>${tb.scorer_referee?'':`<button class="btn" data-ref="1">Zapisuje rozhodca</button>`}</div>`);
   // table
-  let h=`<thead><tr><th class="lbl">MENO</th>${players.map(p=>`<th title="${esc(p.name)}">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>`;
+  const sid=tb.scorer_player_id,canSet=!locked();
+  let h=`<thead><tr><th class="lbl">MENO</th>${players.map(p=>`<th title="${esc(p.name)}" class="${sid===p.id?'scorer':''}"><div class="thn"><span class="nm">${esc(p.name)}</span><label class="sw${canSet?'':' dis'}"><input type="checkbox" data-scorer="${p.id}" ${sid===p.id?'checked':''}/><span class="tr"></span><span class="tx">${sid===p.id?'zapisuje':'zapisovateľ'}</span></label></div></th>`).join('')}</tr></thead><tbody>`;
   for(let g=1;g<=games();g++){
     const row=m[g]||{},done=fg.includes(g);
-    if(g===editRow&&!locked()){
+    if(g===editRow&&!locked()&&scorerSet()){
       h+=`<tr class="cur"><td class="lbl">${g}. hra</td>${players.map(p=>{const v=draft[p.id]??(row[p.id]!=null?fmt(row[p.id]):'');return `<td><div class="cell"><button class="pm" type="button" data-pm="${p.id}" aria-label="Zmeniť znamienko">±</button><input inputmode="numeric" enterkeyhint="next" autocomplete="off" data-pid="${p.id}" value="${esc(v)}" placeholder="—"/></div></td>`}).join('')}</tr>`;
     }else if(done){
       const w=winners(row),hand=isHand(row,w);
@@ -196,10 +233,12 @@ function render(){
   }else{
     a=`<span class="hint">Všetky hry sú zapísané.</span><button class="btn o" data-act="fix">↶ Opraviť hru</button><button class="btn g" data-act="finish">${finalRound()?'Potvrdiť konečné poradie':'Stôl dohraný → postupujúci'}</button>`;
   }
+  if(!locked()&&!scorerSet())a=`<span class="hint">Najprv vyber zapisovateľa prepínačom pri mene.</span>`;
   $('actions').innerHTML=a;
+  tickClock();
   // ranking
   const A=adv();
-  $('ranking').innerHTML=st.map((s,i)=>{const ps=placeStatus(i);const pending=ps==='wait'&&sheet.round?.status!=='completed'&&s.p.outcome!=='eliminated';const outcome=pending?'čaká na porovnanie stolov':(locked()&&!finalRound()?(s.p.outcome==='eliminated'?'vypadol':'postupuje'):'');return `${!finalRound()&&i===A.per?`<div class="cut">postupujú ${A.per}${A.extra?` + ${A.extra} najlepší ${A.place}. zo všetkých stolov`:''}</div>`:''}<div class="rk${ps==='adv'?' adv':''}${ps==='wait'?' wait':''}${i===0&&fg.length?' lead':''}" style="margin-bottom:8px"><span class="p">${i+1}.</span><span class="n">${esc(s.p.name)}</span><span class="v">${fmt(s.total)}</span>${s.wins||outcome?`<small>${s.wins?`${s.wins}× vyhral hru`:''}${outcome?(s.wins?' · ':'')+outcome:''}</small>`:''}</div>`}).join('');
+  $('ranking').innerHTML=st.map((s,i)=>{const ps=fg.length?placeStatus(i):'';const pending=ps==='wait'&&sheet.round?.status!=='completed'&&s.p.outcome!=='eliminated';const outcome=pending?'čaká na porovnanie stolov':(locked()&&!finalRound()?(s.p.outcome==='eliminated'?'vypadol':'postupuje'):'');return `${!finalRound()&&fg.length&&i===A.per?`<div class="cut">postupujú ${A.per}${A.extra?` + ${A.extra} najlepší ${A.place}. zo všetkých stolov`:''}</div>`:''}<div class="rk${ps==='adv'?' adv':''}${ps==='wait'?' wait':''}${i===0&&fg.length?' lead':''}" style="margin-bottom:8px"><span class="p">${i+1}.</span><span class="n">${esc(s.p.name)}</span><span class="v">${fmt(s.total)}</span>${s.wins||outcome?`<small>${s.wins?`${s.wins}× vyhral hru`:''}${outcome?(s.wins?' · ':'')+outcome:''}</small>`:''}</div>`}).join('');
   const lg=fg[fg.length-1];
   if(lg){const row=m[lg],w=winners(row),hand=isHand(row,w);const names=w.map(id=>players.find(p=>p.id===id)?.name).filter(Boolean);
     $('lastWin').hidden=false;$('lastWin').innerHTML=`Posledná hra (${lg}.): vyhral <b>${esc(names.join(', '))}</b> (${fmt(row[w[0]])}${hand?', z ruky':''})`;}
@@ -278,9 +317,11 @@ document.addEventListener('click',e=>{
   if(act==='cancel'){editing=null;draft={};errMsg='';render()}
   if(act==='fix'){const fg=filledGames(scoreMap());if(!fg.length)return;const g=Number(prompt(`Ktorú hru chceš opraviť? (1–${fg[fg.length-1]})`,String(fg[fg.length-1])));if(fg.includes(g)){editing=g;draft={};errMsg='';render()}}
   if(act==='finish')openFinish();
+  if(e.target.closest('[data-ref]'))setScorer(null,true);
   const tr=e.target.closest('tr.editable[data-game]');
   if(tr&&e.target.closest('td.lbl')){editing=Number(tr.dataset.game);draft={};errMsg='';render()}
 });
+document.addEventListener('change',e=>{const sw=e.target.closest('input[data-scorer]');if(!sw)return;if(!sw.checked){sw.checked=true;return}setScorer(sw.dataset.scorer,false)});
 document.addEventListener('input',e=>{const i=e.target.closest('input[data-pid]');if(i){draft[i.dataset.pid]=i.value;i.classList.remove('bad')}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[data-pid]')){e.preventDefault();const all=[...document.querySelectorAll('input[data-pid]')];const i=all.indexOf(e.target);if(i<all.length-1)all[i+1].focus();else save();}});
 $('mList').addEventListener('change',e=>{const c=e.target.closest('[data-fs]');if(!c)return;if(c.checked)finishSel.add(c.dataset.fs);else finishSel.delete(c.dataset.fs);drawFinish(standings(scoreMap()))});
@@ -292,7 +333,7 @@ async function load(silent){
   if(error){$('syncChip').className='chip r';$('syncChip').textContent='● Offline';if(!silent&&!sheet){$('app').innerHTML=`<div class="empty-state"><div><h2>Stôl sa nepodarilo načítať</h2><p>${esc(friendly(error))}</p></div></div>`}return}
   $('syncChip').className='chip g';$('syncChip').textContent='● Uložené';
   const typing=document.activeElement?.matches?.('input[data-pid]')||Object.keys(draft).length>0;
-  sheet=data;
+  sheet=data;if(sheet.server_now)clockOffset=Date.parse(sheet.server_now)-Date.now();
   if(!typing||!silent)render();
 }
 (async()=>{

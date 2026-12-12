@@ -149,6 +149,11 @@
     .pr.out{opacity:.5}.pr.out .pn{text-decoration:line-through;text-decoration-color:rgba(227,81,73,.8)}
     .pill{font-size:.6rem;font-weight:900;letter-spacing:.07em;padding:3px 7px;border-radius:99px;text-transform:uppercase}
     .pill.adv{color:var(--green);background:var(--green-dim)}.pill.wait{color:var(--gold);background:var(--gold-dim)}.pill.out{color:#ff9d97;background:var(--red-dim)}.pill.none{display:none}
+    .tc-clk{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--muted-2);margin-top:-4px}
+    .tc-clk .ck{font-variant-numeric:tabular-nums;font-weight:900;color:var(--fg);padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.06)}
+    .tc-clk .ck.run{color:var(--green);background:var(--green-dim)}
+    .tc-clk b{color:var(--gold)}
+    .pr.scorer .pn{color:var(--gold)}
     .tc-a{display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;margin-top:auto}
     .tc-a a,.tc-a button{font:inherit;font-weight:700;color:var(--gold);background:none;border:0;cursor:pointer;padding:0}
     .tc-a .muted{color:var(--muted-2)}
@@ -359,7 +364,7 @@ Martin Horváth"></textarea>
     try{
       const {data,error}=await cspAuth.client.rpc('get_card_score_totals',{p_tournament_id:tournamentId});
       if(error)throw error;
-      scoreInfo=data;
+      scoreInfo=data;if(data?.server_now)clockOffset=Date.parse(data.server_now)-Date.now();
       const ri=await cspAuth.client.rpc('get_card_round_info',{p_tournament_id:tournamentId});
       if(!ri.error)roundInfo=ri.data;
       fillRules();renderTournament();
@@ -588,9 +593,20 @@ Martin Horváth"></textarea>
       }else if(round.type!=='final'&&hasScores&&i<per){cls='lead'}
       if(round.type==='final'&&p.final_position){pill=`<span class="pill ${p.final_position===1?'wait':'adv'}">${p.final_position}. miesto</span>`}
       const v=val(p);
+      if(info?.scorer_player_id===p.id)cls+=' scorer';
       return `<div class="pr ${cls}"><span class="pp">${i+1}.</span><span class="pn">${escH(p.name)}</span><span class="pt ${v!=null&&v<0?'neg':''}">${v!=null?fmtPts(v):''}</span>${pill||'<span class="pill none"></span>'}</div>`;
     }).join('');
   }
+  let clockOffset=0;
+  function fmtClock(sec){sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(x).padStart(2,'0')}
+  function clockLine(table,info){
+    if(!info)return '';
+    const who=info.scorer_referee?'rozhodca':((table.players||[]).find(p=>p.id===info.scorer_player_id)?.name||'');
+    if(!info.started_at)return `<div class="tc-clk"><span class="ck">⏱ --:--</span><span>čaká na zapisovateľa</span></div>`;
+    return `<div class="tc-clk"><span class="ck${info.finished_at?'':' run'}" data-clk-start="${escH(info.started_at)}" data-clk-end="${escH(info.finished_at||'')}">⏱ 00:00</span>${who?`<span>zapisuje <b>${escH(who)}</b></span>`:''}</div>`;
+  }
+  function tickClocks(){document.querySelectorAll('[data-clk-start]').forEach(el=>{const a=Date.parse(el.dataset.clkStart),b=el.dataset.clkEnd?Date.parse(el.dataset.clkEnd):Date.now()+clockOffset;el.textContent='⏱ '+fmtClock((b-a)/1000)})}
+  setInterval(tickClocks,1000);
   function tableCard(round,table,isCurrent){
     const info=tableScore(table.id),games=Number(scoreInfo?.rules?.games_per_table)||5,played=info?.games||0,closed=table.status==='completed';
     const chip=closed?'<span class="chip ok">✓ Ukončený</span>':played?'<span class="chip">● Hrá sa</span>':'<span class="chip idle">Čaká na zápis</span>';
@@ -598,6 +614,7 @@ Martin Horváth"></textarea>
     const card=document.createElement('div');card.className='tc'+(closed?' done':'');
     card.innerHTML=`<div class="tc-h"><h4>${escH(table.name)}</h4>${chip}</div>
       <div class="gp">${dots}<span>hra ${played}/${games}</span></div>
+      ${clockLine(table,info)}
       <div class="plist">${tableRows(round,table,isCurrent)}</div>
       <div class="tc-a">${info?.token?`<button type="button" data-qr="1">▦ QR zápisu</button><a href="${sheetUrl(info.token)}" target="_blank" rel="noopener">Otvoriť zápis ↗</a>`:''}${closed&&isCurrent&&round.type!=='final'?`<button type="button" class="muted" data-reopen="1">Znovu otvoriť stôl</button>`:''}</div>`;
     card.querySelector('[data-qr]')?.addEventListener('click',()=>openQr(table));
@@ -675,7 +692,7 @@ Martin Horváth"></textarea>
   function renderTournament(){
     const keepOpen=new Set([...document.querySelectorAll('details.past[open]')].map(d=>d.dataset.round));
     tablesOutput.innerHTML='';
-    updateSetup();updateLinks();setupContext();renderFolds();renderPlan();
+    updateSetup();updateLinks();setupContext();renderFolds();renderPlan();setTimeout(tickClocks,0);
     const rounds=state?.rounds||[];
     setSetupLocked(!!state?.settings);
     const list=[...rounds.entries()].reverse();
