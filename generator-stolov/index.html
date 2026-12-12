@@ -212,7 +212,7 @@
           <p>Rozdeľ hráčov k stolom, označ postupujúcich a veď turnaj až po finálové poradie.</p>
         </div>
         <div class="hero-actions">
-          <a class="btn btn-secondary" id="projectorBtn" href="/displayview/">▣ ProjektorTV</a>
+          <a class="btn btn-secondary" id="projectorBtn" href="/displayview/" target="_blank" rel="noopener">▣ ProjektorTV</a>
           <a class="btn btn-secondary" id="seriesBtn" href="/turnament-konverzia/?mode=series">Vytvoriť sériu</a>
           <a class="btn btn-secondary" id="cspCreateLeagueFromTournament" href="/turnament-konverzia/?mode=league">Vytvoriť ligu</a>
         </div>
@@ -358,6 +358,7 @@ Martin Horváth"></textarea>
   let refreshTimer=null;
   let scoreInfo=null,rulesDirty=false,roundInfo=null;
   const tableScore=id=>(scoreInfo?.tables||[]).find(x=>x.table_id===id)||null;
+  document.addEventListener('click',e=>{const a=e.target.closest('a[href*="/karty-stol/"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();window.open(a.href,'_blank','noopener')});
   const sheetUrl=token=>`${location.origin}/karty-stol/?t=${encodeURIComponent(token)}`;
   const fmtPts=n=>(n<0?'−'+Math.abs(n):String(n));
   async function loadTotals(){
