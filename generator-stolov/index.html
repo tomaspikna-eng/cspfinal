@@ -110,7 +110,58 @@
     .winner-banner strong{color:var(--gold);font-size:1.15rem}
     .footer-note{margin-top:16px;color:var(--muted);font-size:.8rem;line-height:1.5}
     .busy{pointer-events:none;opacity:.62}
-    .rules-panel{margin-top:16px}
+    .fold{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px}
+    .fold>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer}
+    .fold>summary::-webkit-details-marker{display:none}
+    .fold-t{font-weight:800;font-size:.98rem}.fold-s{color:var(--muted);font-size:.8rem}.fold-c{margin-left:auto;color:var(--gold);transition:transform .15s}
+    .fold[open]>summary .fold-c{transform:rotate(180deg)}
+    .fold>.grid,.fold>.panel{padding:0 18px 18px}
+    .fold>.grid .panel{background:var(--bg-2)}
+    .fold>.panel{background:transparent;border:0;border-radius:0}
+    .rules-panel{margin-top:0}
+    .plan-steps{display:flex;align-items:stretch;gap:0;margin:18px 0 6px;overflow-x:auto}
+    .ps{flex:1;min-width:120px;position:relative;padding:12px 14px;border:1px solid var(--line);background:var(--card)}
+    .ps:first-child{border-radius:12px 0 0 12px}.ps:last-child{border-radius:0 12px 12px 0}.ps+.ps{border-left:0}
+    .ps .l{font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+    .ps .v{font-size:1.15rem;font-weight:900;margin-top:2px}.ps .v small{font-size:.72rem;color:var(--muted);font-weight:700;margin-left:4px}
+    .ps.done{background:var(--green-dim)}.ps.done .l{color:var(--green)}
+    .ps.cur{background:var(--gold-dim);box-shadow:inset 0 -3px 0 var(--gold)}.ps.cur .l{color:var(--gold)}
+    .rnd{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+    .rnd.cur{border-color:var(--gold-b)}
+    .rnd-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+    .rnd-head h3{margin:0;font-size:1.2rem;font-weight:900}.rnd.cur .rnd-head h3{color:var(--gold)}
+    .rnd-meta{color:var(--muted);font-size:.82rem;margin-top:3px}.rnd-meta b{color:var(--fg)}
+    .rnd-prog{margin-left:auto;min-width:200px;text-align:right;font-size:.78rem;color:var(--muted-2);font-weight:700}
+    .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#5be39a);border-radius:inherit}
+    .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .tc{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .tc.done{border-color:rgba(38,208,125,.4)}
+    .tc-h{display:flex;align-items:center;gap:10px}.tc-h h4{margin:0;color:var(--gold);font-size:1rem;font-weight:900}
+    .chip{margin-left:auto;display:inline-flex;align-items:center;padding:4px 9px;border-radius:99px;font-family:var(--mono);font-size:.62rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;background:var(--gold-dim);color:var(--gold)}
+    .chip.ok{background:var(--green-dim);color:var(--green)}.chip.idle{background:rgba(255,255,255,.05);color:var(--muted)}
+    .gp{display:flex;align-items:center;gap:5px;font-size:.72rem;color:var(--muted);font-weight:700}.gp i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.1)}.gp i.on{background:var(--gold)}.tc.done .gp i.on{background:var(--green)}
+    .pr{display:grid;grid-template-columns:22px 1fr auto auto;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:var(--card);border:1px solid var(--line-2);border-left:3px solid transparent}
+    .pr .pn{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr .pp{color:var(--muted);font-weight:800;font-size:.8rem}
+    .pr .pt{font-weight:900;font-variant-numeric:tabular-nums;color:var(--muted-2)}.pr .pt.neg{color:var(--green)}
+    .pr.lead{border-left-color:rgba(38,208,125,.6)}
+    .pr.adv{border-left-color:var(--green);background:rgba(38,208,125,.06)}
+    .pr.wait{border-left-color:var(--gold);background:var(--gold-dim)}
+    .pr.out{opacity:.5}.pr.out .pn{text-decoration:line-through;text-decoration-color:rgba(227,81,73,.8)}
+    .pill{font-size:.6rem;font-weight:900;letter-spacing:.07em;padding:3px 7px;border-radius:99px;text-transform:uppercase}
+    .pill.adv{color:var(--green);background:var(--green-dim)}.pill.wait{color:var(--gold);background:var(--gold-dim)}.pill.out{color:#ff9d97;background:var(--red-dim)}.pill.none{display:none}
+    .tc-a{display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;margin-top:auto}
+    .tc-a a,.tc-a button{font:inherit;font-weight:700;color:var(--gold);background:none;border:0;cursor:pointer;padding:0}
+    .tc-a .muted{color:var(--muted-2)}
+    .rnd-foot{display:flex;align-items:center;gap:14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted-2);font-size:.84rem;flex-wrap:wrap}
+    .rnd-foot b{color:var(--fg)}.rnd-foot .btn{margin-left:auto}
+    details.past>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px}
+    details.past>summary::-webkit-details-marker{display:none}
+    details.past>summary>.rnd-head{flex:1;margin-bottom:0}
+    details.past>summary h3{margin:0;font-size:1rem;font-weight:800;color:var(--muted-2)}
+    details.past[open]>summary{margin-bottom:14px}
+    .fin-row{display:grid;grid-template-columns:46px 1fr auto 150px;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);margin-bottom:8px}
+    .fin-row .fp{font-size:1.3rem;font-weight:900;color:var(--muted)}.fin-row.p1{border-color:rgba(212,168,67,.6);background:var(--gold-dim)}.fin-row.p1 .fp{color:var(--gold)}
+    .fin-row .fn{font-weight:900;font-size:1.05rem}.fin-row select{min-height:38px;padding:0 10px;font-weight:700}
     .rules-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px}.rules-head h3{margin:0}
     .rules-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 14px}
     .rules-grid input,.rules-grid select{min-height:42px;padding:0 12px;font-weight:600}
@@ -167,6 +218,7 @@
         <span class="tournament-info-item"><span class="k">Hráči</span><span class="v" id="infoPlayers">0</span></span>
         <span class="tournament-info-item"><span class="k">Stoly</span><span class="v" id="infoTables">—</span></span>
         <span class="tournament-info-item"><span class="k">Stav</span><span class="v" id="infoRound">Príprava</span></span>
+        <span class="tournament-info-item"><span class="k">Plán kôl</span><span class="v" id="infoPlan">—</span></span>
         <strong id="tournamentContextName" hidden></strong>
       </div>
       <div class="sync-line" id="syncLine"><span class="sync-dot"></span><span id="syncText">Pripájam turnaj…</span></div>
@@ -174,8 +226,8 @@
 
     <section class="card">
       <div class="card-inner">
-        <h2 class="section-title">Nastavenia turnaja</h2>
-
+        <details class="fold" id="setupFold">
+          <summary><span class="fold-t">Nastavenia turnaja</span><span class="fold-s" id="setupSum"></span><span class="fold-c">▾</span></summary>
         <div class="grid">
           <div class="panel">
             <h3>Mená hráčov</h3>
@@ -238,13 +290,15 @@ Martin Horváth"></textarea>
           </div>
         </div>
 
+        </details>
+        <details class="fold" id="rulesFold">
+          <summary><span class="fold-t">Pravidlá hry</span><span class="fold-s" id="rulesSum"></span><span class="fold-c">▾</span></summary>
         <div class="panel rules-panel">
-          <div class="rules-head"><h3>Pravidlá kartovej hry</h3><span class="helper" style="margin:0">Platia pre všetky stoly. Hráči ich vidia pri zápise.</span></div>
+          <div class="rules-head"><span class="helper" style="margin:0">Platia pre všetky stoly. Hráči ich vidia pri zápise.</span></div>
           <div class="rules-grid">
             <div class="field"><label for="rGame">Hra</label><select id="rGame"><option value="zoliky">Žolíky</option><option value="gin_rummy">Gin rummy</option><option value="marias">Mariáš</option><option value="custom">Vlastná hra</option></select></div>
             <div class="field"><label for="rDirection">Vyhráva</label><select id="rDirection"><option value="low">Najnižší súčet</option><option value="high">Najvyšší súčet</option></select></div>
             <div class="field"><label for="rGames">Počet hier pri stole</label><input id="rGames" type="number" min="1" max="60"/></div>
-            <div class="field"><label for="rAdvance">Postupujúci zo stola</label><input id="rAdvance" type="number" min="1" max="4"/></div>
             <div class="field"><label for="rClose">Body za zavretie (víťaz hry)</label><input id="rClose" type="number"/></div>
             <div class="field"><label for="rMult">Zavretie z ruky · násobok</label><select id="rMult"><option value="1">Bez násobku</option><option value="2">2×</option><option value="3">3×</option></select></div>
             <div class="field"><label for="rHandRule">Z ruky platí</label><select id="rHandRule"><option value="bez dokladania">Bez dokladania na stôl</option><option value="aj s dokladaním">Aj s dokladaním na stôl</option></select></div>
@@ -257,7 +311,10 @@ Martin Horváth"></textarea>
           <div class="actions" style="margin-top:6px"><button class="btn btn-primary" id="rulesSaveBtn" type="button">Uložiť pravidlá</button><span class="helper" id="rulesState" style="align-self:center;margin:0"></span></div>
         </div>
 
+        </details>
+
         <div class="notice" id="statusMessage"></div>
+        <div class="plan-steps" id="planSteps"></div>
         <div class="tables-output" id="tablesOutput"></div>
 
         <div class="footer-note">
@@ -294,7 +351,7 @@ Martin Horváth"></textarea>
   let session=null;
   let busy=false;
   let refreshTimer=null;
-  let scoreInfo=null,rulesDirty=false;
+  let scoreInfo=null,rulesDirty=false,roundInfo=null;
   const tableScore=id=>(scoreInfo?.tables||[]).find(x=>x.table_id===id)||null;
   const sheetUrl=token=>`${location.origin}/karty-stol/?t=${encodeURIComponent(token)}`;
   const fmtPts=n=>(n<0?'−'+Math.abs(n):String(n));
@@ -302,20 +359,23 @@ Martin Horváth"></textarea>
     try{
       const {data,error}=await cspAuth.client.rpc('get_card_score_totals',{p_tournament_id:tournamentId});
       if(error)throw error;
-      scoreInfo=data;fillRules();renderTournament();
+      scoreInfo=data;
+      const ri=await cspAuth.client.rpc('get_card_round_info',{p_tournament_id:tournamentId});
+      if(!ri.error)roundInfo=ri.data;
+      fillRules();renderTournament();
     }catch(err){console.warn('[generator-stolov] totals',err)}
   }
   function fillRules(){
     if(rulesDirty||!scoreInfo?.rules)return;
     const r=scoreInfo.rules;
     $('rGame').value=r.game||'zoliky';$('rDirection').value=r.direction==='high'?'high':'low';
-    $('rGames').value=r.games_per_table;$('rAdvance').value=r.advance_per_table;$('rClose').value=r.close_points;
+    $('rGames').value=r.games_per_table;$('rClose').value=r.close_points;
     $('rMult').value=String(r.hand_multiplier||1);$('rHandRule').value=r.hand_rule==='aj s dokladaním'?'aj s dokladaním':'bez dokladania';
     $('rAce').value=String(r.ace_value===11?11:10);$('rJoker').value=r.joker_value;$('rMin').value=r.min_points;$('rFull').value=r.full_hand_points;$('rNote').value=r.note||'';
   }
   async function saveRules(){
     const v=id=>$(id).value;
-    const rules={game:v('rGame'),direction:v('rDirection'),games_per_table:+v('rGames'),advance_per_table:+v('rAdvance'),close_points:+v('rClose'),
+    const rules={game:v('rGame'),direction:v('rDirection'),games_per_table:+v('rGames'),close_points:+v('rClose'),
       hand_multiplier:+v('rMult'),hand_rule:v('rHandRule'),ace_value:+v('rAce'),joker_value:+v('rJoker'),min_points:+v('rMin'),full_hand_points:+v('rFull'),note:v('rNote')};
     $('rulesSaveBtn').disabled=true;
     const {data,error}=await cspAuth.client.rpc('set_card_tournament_rules',{p_tournament_id:tournamentId,p_rules:rules});
@@ -478,6 +538,8 @@ Martin Horváth"></textarea>
     const cur=(state?.rounds||[])[ (state?.rounds||[]).length-1 ];
     $('infoPlayers').textContent=String((state?.players||[]).length);
     $('infoTables').textContent=cur?String((cur.tables||[]).length):'—';
+    const plan=Array.isArray(roundInfo?.plan)?roundInfo.plan:[];
+    $('infoPlan').textContent=plan.length?plan.map(x=>x.final?`finále ${x.players}`:String(x.players)).join(' → '):'—';
     $('infoRound').textContent=state?.settings?.status==='completed'?'Ukončený':cur?(cur.type==='final'?'Finále':`Kolo ${cur.number}`):'Príprava';
     document.querySelector('.hero h1').textContent=tournament.name||'Kartový turnaj';
     document.title=(tournament.name||'Kartový turnaj')+' | Connect Sports Pro';
@@ -490,169 +552,139 @@ Martin Horváth"></textarea>
     clearBtn.textContent=locked?'Začať turnaj odznova':'Otvoriť nastavenia hráčov';
     clearBtn.disabled=state?.settings?.status==='completed'||busy;
   }
-  function scoreLine(table){
-    const line=document.createElement('div');line.className='score-line';
-    const info=tableScore(table.id),games=Number(scoreInfo?.rules?.games_per_table)||5;
-    const played=document.createElement('span');played.textContent=info?`Zápis: ${info.games}/${games} hier`:'Zápis stola';
-    line.appendChild(played);
-    if(info?.token){
-      const qr=document.createElement('button');qr.type='button';qr.textContent='▦ QR zápisu';qr.addEventListener('click',()=>openQr(table));
-      const link=document.createElement('a');link.href=sheetUrl(info.token);link.target='_blank';link.rel='noopener';link.textContent='Otvoriť ↗';
-      line.append(qr,link);
-    }
-    return line;
-  }
-  function playerRow(round,table,player,interactive){
-    const item=document.createElement('div');
-    item.className='player-item'+(player.outcome==='eliminated'?' eliminated':'');
-    const name=document.createElement('span');
-    name.textContent=player.name;
-    item.appendChild(name);
-    const info=tableScore(table.id);
-    if(info&&info.games>0&&info.totals&&info.totals[player.id]!=null){
-      const tot=document.createElement('span');const n=Number(info.totals[player.id]);
-      tot.className='pl-total'+(n<0?' neg':'');tot.textContent='Σ '+fmtPts(n);item.appendChild(tot);
-    }
-    if(round.type!=='final'){
-      const label=document.createElement('label');
-      label.className='elimination-label';
-      const checkbox=document.createElement('input');
-      checkbox.type='checkbox';
-      checkbox.checked=player.outcome==='eliminated';
-      checkbox.disabled=!interactive||table.status==='completed'||busy;
-      checkbox.setAttribute('aria-label',`Vypadáva: ${player.name}`);
-      checkbox.addEventListener('change',()=>setEliminated(table.id,player.id,checkbox.checked));
-      const text=document.createElement('span');
-      text.textContent=player.outcome==='eliminated'?'Vypadáva':'Postupuje';
-      label.append(checkbox,text);
-      item.appendChild(label);
-    }
-    return item;
-  }
-  function renderQualification(round,container,isCurrent){
-    const grid=document.createElement('div');
-    grid.className='round-tables';
-    for(const table of round.tables||[]){
-      const card=document.createElement('div');
-      card.className='table-card';
-      const head=document.createElement('div');
-      head.className='table-card-head';
-      const title=document.createElement('h4');title.textContent=table.name;
-      const badge=document.createElement('span');
-      badge.className='status-badge'+(table.status==='completed'?' closed':'');
-      badge.textContent=table.status==='completed'?'Ukončený':'Prebieha';
-      head.append(title,badge);card.appendChild(head);
-      card.appendChild(scoreLine(table));
-      const list=document.createElement('div');list.className='player-list';
-      for(const player of table.players||[])list.appendChild(playerRow(round,table,player,isCurrent));
-      card.appendChild(list);
-      if(isCurrent){
-        const actions=document.createElement('div');actions.className='table-actions';
-        const button=document.createElement('button');button.type='button';
-        button.className='btn '+(table.status==='completed'?'btn-secondary':'btn-primary');
-        button.textContent=table.status==='completed'?'Znovu otvoriť stôl':'Ukončiť stôl';
-        button.disabled=busy;
-        button.addEventListener('click',()=>setTableStatus(table.id,table.status==='completed'?'open':'completed'));
-        actions.appendChild(button);card.appendChild(actions);
-      }
-      grid.appendChild(card);
-    }
-    container.appendChild(grid);
-    const actions=document.createElement('div');actions.className='round-actions';
-    const survivors=activePlayers(round);
-    const summary=document.createElement('div');summary.className='round-summary';
-    summary.innerHTML=`Vypadávajúci: <strong>${eliminatedCount(round)}</strong> · Postupuje: <strong>${survivors.length}</strong> · Finále: <strong>${FINAL_PLAYER_COUNT}</strong>`;
-    actions.appendChild(summary);
-    if(isCurrent){
-      const control=document.createElement('div');
-      control.className='csp-next-round-control';
-      if(survivors.length===FINAL_PLAYER_COUNT){
-        control.innerHTML='<span class="csp-fair-hint">4 hráči · jeden finálový stôl</span>';
-      }else{
-        const preferred=Math.max(2,Number(state.settings?.players_per_table)||4);
-        control.innerHTML=`<label>Hráčov na stole v ďalšom kole
-          <select id="nextRoundPlayersPerTable">
-            <option value="auto">Auto</option>
-            ${[2,3,4,5].map(value=>`<option value="${value}">${value}</option>`).join('')}
-          </select>
-        </label><span class="csp-fair-hint"></span>`;
-        const select=control.querySelector('select');
-        const hint=control.querySelector('.csp-fair-hint');
-        const updateHint=()=>{
-          const selected=select.value==='auto'?preferred:Number(select.value);
-          const sizes=tableDistribution(survivors.length,selected);
-          hint.textContent=`Návrh: ${sizes.length} stolov · ${sizes.join(' + ')} hráči`;
-        };
-        select.addEventListener('change',updateHint);
-        updateHint();
-      }
-      actions.appendChild(control);
-      const next=document.createElement('button');next.type='button';next.className='btn btn-primary';
-      next.dataset.cspConfigured='1';
-      next.textContent=survivors.length===FINAL_PLAYER_COUNT?'Vygenerovať finálový stôl':'Vygenerovať ďalšie kolo';
-      next.disabled=busy||!allTablesClosed(round)||survivors.length<FINAL_PLAYER_COUNT||survivors.length===((round.tables||[]).flatMap(table=>table.players||[]).length);
-      next.addEventListener('click',advanceRound);actions.appendChild(next);
-    }
-    container.appendChild(actions);
-  }
-  function renderFinal(round,container,isCurrent){
-    const table=round.tables?.[0];
-    if(!table)return;
-    const card=document.createElement('div');card.className='table-card';
-    const head=document.createElement('div');head.className='table-card-head';
-    const title=document.createElement('h4');title.textContent='Finálový stôl';
-    const badge=document.createElement('span');badge.className='status-badge closed';badge.textContent=`${table.players.length} hráči`;
-    head.append(title,badge);card.appendChild(head);
-    card.appendChild(scoreLine(table));
-    const ranking=document.createElement('div');ranking.className='final-ranking';
-    for(const player of table.players||[]){
-      if(player.final_position)finalPlacements.set(player.id,Number(player.final_position));
-      const row=document.createElement('div');row.className='final-ranking-row';
-      const name=document.createElement('strong');name.textContent=player.name;
-      const select=document.createElement('select');
-      select.disabled=!isCurrent||state.settings?.status==='completed'||busy;
-      select.setAttribute('aria-label',`Umiestnenie: ${player.name}`);
-      select.innerHTML='<option value="">Umiestnenie</option>'+table.players.map((_,index)=>`<option value="${index+1}">${index+1}. miesto</option>`).join('');
-      select.value=finalPlacements.get(player.id)||'';
-      select.addEventListener('change',()=>{
-        if(select.value)finalPlacements.set(player.id,Number(select.value));else finalPlacements.delete(player.id);
-        renderTournament();
-      });
-      row.append(name,select);ranking.appendChild(row);
-    }
-    card.appendChild(ranking);container.appendChild(card);
-    if(isCurrent&&state.settings?.status!=='completed'){
-      const actions=document.createElement('div');actions.className='round-actions';
-      const summary=document.createElement('div');summary.className='round-summary';
-      summary.textContent='Každému finalistovi nastav jedinečné umiestnenie.';
-      const finish=document.createElement('button');finish.type='button';finish.className='btn btn-primary';
-      finish.textContent='Ukončiť turnaj a zverejniť výsledky';
-      finish.disabled=busy||!finalRankingValid(table.players);
-      finish.addEventListener('click',completeTournament);
-      actions.append(summary,finish);container.appendChild(actions);
-    }
-  }
   function finalRankingValid(players){
     const values=(players||[]).map(player=>Number(finalPlacements.get(player.id)||0));
     return values.length===FINAL_PLAYER_COUNT&&values.every(value=>value>=1&&value<=FINAL_PLAYER_COUNT)&&new Set(values).size===values.length;
   }
+  const escH=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const lowDir=()=>scoreInfo?.rules?.direction!=='high';
+  function stepLabel(i,n){if(i===n-1)return'Finále';if(i===n-2&&n>2)return'Semifinále';return`${i+1}. kolo`}
+  function renderPlan(){
+    const el=$('planSteps');const plan=Array.isArray(roundInfo?.plan)?roundInfo.plan:[];
+    if(!plan.length||!state?.settings){el.innerHTML='';return}
+    const cur=Number(state.settings.current_round_number)||1,done=state.settings.status==='completed';
+    el.innerHTML=plan.map((p,i)=>{const k=i+1;const cls=done||k<cur?'done':k===cur?'cur':'';return `<div class="ps ${cls}"><div class="l">${(done||k<cur)?'✓ ':''}${stepLabel(i,plan.length)}</div><div class="v">${p.players}<small>hráčov · ${p.tables} ${p.tables===1?'stôl':p.tables<5?'stoly':'stolov'}</small></div></div>`}).join('');
+  }
+  function tableRows(round,table,isCurrent){
+    const info=tableScore(table.id),totals=info?.totals||{},places=info?.places||{},rule=info?.rule||null;
+    const hasScores=info&&info.games>0;
+    const players=[...(table.players||[])];
+    const val=p=>totals[p.id]!=null?Number(totals[p.id]):null;
+    players.sort((a,b)=>{
+      const pa=places[a.id],pb=places[b.id];
+      if(pa&&pb)return pa-pb;
+      if(round.type==='final'&&a.final_position&&b.final_position)return a.final_position-b.final_position;
+      if(hasScores){const va=val(a)??0,vb=val(b)??0;return lowDir()?va-vb:vb-va}
+      return (a.seat||0)-(b.seat||0);
+    });
+    const closed=table.status==='completed',per=rule?Math.min(rule.per_table,players.length-1):0;
+    return players.map((p,i)=>{
+      let cls='',pill='';
+      if(round.type!=='final'&&closed){
+        const place=places[p.id];
+        if(p.outcome==='eliminated'){cls='out';pill='<span class="pill out">Vypadol</span>'}
+        else if(rule&&rule.extra>0&&place===rule.extra_place&&info?.round_status!=='completed'){cls='wait';pill='<span class="pill wait">Čaká</span>'}
+        else{cls='adv';pill='<span class="pill adv">Postupuje</span>'}
+      }else if(round.type!=='final'&&hasScores&&i<per){cls='lead'}
+      if(round.type==='final'&&p.final_position){pill=`<span class="pill ${p.final_position===1?'wait':'adv'}">${p.final_position}. miesto</span>`}
+      const v=val(p);
+      return `<div class="pr ${cls}"><span class="pp">${i+1}.</span><span class="pn">${escH(p.name)}</span><span class="pt ${v!=null&&v<0?'neg':''}">${v!=null?fmtPts(v):''}</span>${pill||'<span class="pill none"></span>'}</div>`;
+    }).join('');
+  }
+  function tableCard(round,table,isCurrent){
+    const info=tableScore(table.id),games=Number(scoreInfo?.rules?.games_per_table)||5,played=info?.games||0,closed=table.status==='completed';
+    const chip=closed?'<span class="chip ok">✓ Ukončený</span>':played?'<span class="chip">● Hrá sa</span>':'<span class="chip idle">Čaká na zápis</span>';
+    const dots=Array.from({length:Math.min(games,12)},(_,k)=>`<i class="${k<played?'on':''}"></i>`).join('');
+    const card=document.createElement('div');card.className='tc'+(closed?' done':'');
+    card.innerHTML=`<div class="tc-h"><h4>${escH(table.name)}</h4>${chip}</div>
+      <div class="gp">${dots}<span>hra ${played}/${games}</span></div>
+      <div class="plist">${tableRows(round,table,isCurrent)}</div>
+      <div class="tc-a">${info?.token?`<button type="button" data-qr="1">▦ QR zápisu</button><a href="${sheetUrl(info.token)}" target="_blank" rel="noopener">Otvoriť zápis ↗</a>`:''}${closed&&isCurrent&&round.type!=='final'?`<button type="button" class="muted" data-reopen="1">Znovu otvoriť stôl</button>`:''}</div>`;
+    card.querySelector('[data-qr]')?.addEventListener('click',()=>openQr(table));
+    card.querySelector('[data-reopen]')?.addEventListener('click',()=>{if(confirm(`Znovu otvoriť ${table.name}? Zapisovateľ potom môže opraviť body a stôl ukončiť znova.`))setTableStatus(table.id,'open')});
+    return card;
+  }
+  function renderRound(round,isCurrent,index,total){
+    const tables=round.tables||[],players=tables.flatMap(t=>t.players||[]).length,done=tables.filter(t=>t.status==='completed').length;
+    const plan=Array.isArray(roundInfo?.plan)?roundInfo.plan:[];
+    const label=round.type==='final'?'Finále':(plan.length?stepLabel(round.number-1,plan.length):`${round.number}. kolo`);
+    const rule=tables.length?tableScore(tables[0].id)?.rule:null;
+    const ruleTxt=round.type==='final'?'Finálový stôl · poradie potvrdí zapisovateľ alebo rozhodca':(rule?`postupujú <b>${rule.per_table}</b> z každého stola${rule.extra?` + <b>${rule.extra}</b> najlepší z ${rule.extra_place}. miest`:''} → ďalej <b>${rule.next===FINAL_PLAYER_COUNT?'finále':rule.next+' hráčov'}</b>`:'');
+    const pct=tables.length?Math.round(done/tables.length*100):0;
+    const head=`<div class="rnd-head"><div><h3>${label}</h3><div class="rnd-meta">${players} hráčov · ${tables.length} ${tables.length===1?'stôl':tables.length<5?'stoly':'stolov'}${ruleTxt?' · '+ruleTxt:''}</div></div>${round.type!=='final'?`<div class="rnd-prog">Ukončené stoly ${done}/${tables.length}<div class="bar"><i style="width:${pct}%"></i></div></div>`:''}</div>`;
+    let block;
+    if(isCurrent||round.type==='final'){
+      block=document.createElement('section');block.className='rnd'+(isCurrent?' cur':'');block.innerHTML=head;
+    }else{
+      block=document.createElement('details');block.className='rnd past';block.innerHTML=`<summary>${head.replace('<h3>','<h3>✓ ')}</summary>`;
+    }
+    if(round.type==='final'){renderFinal(round,block,isCurrent);return block}
+    const grid=document.createElement('div');grid.className='tgrid';
+    for(const t of tables)grid.appendChild(tableCard(round,t,isCurrent));
+    block.appendChild(grid);
+    if(isCurrent){
+      const foot=document.createElement('div');foot.className='rnd-foot';
+      const all=allTablesClosed(round);
+      foot.innerHTML=all?'<span>Všetky stoly sú ukončené. Ďalšie kolo sa vytvára automaticky…</span>':`<span>Stoly ukončuje zapisovateľ cez zápis stola. Keď budú ukončené všetky, ďalšie kolo sa vytvorí <b>automaticky</b>.</span>`;
+      if(all){const b=document.createElement('button');b.type='button';b.className='btn btn-secondary';b.textContent='Vygenerovať ďalšie kolo';b.disabled=busy;b.addEventListener('click',advanceRound);foot.appendChild(b)}
+      block.appendChild(foot);
+    }
+    return block;
+  }
+  function renderFinal(round,container,isCurrent){
+    const table=round.tables?.[0];
+    if(!table)return;
+    const info=tableScore(table.id),totals=info?.totals||{};
+    const players=[...(table.players||[])];
+    for(const p of players)if(p.final_position&&!finalPlacements.has(p.id))finalPlacements.set(p.id,Number(p.final_position));
+    players.sort((a,b)=>(finalPlacements.get(a.id)||99)-(finalPlacements.get(b.id)||99)||((lowDir()?1:-1)*((totals[a.id]??0)-(totals[b.id]??0))));
+    const wrap=document.createElement('div');
+    const games=Number(scoreInfo?.rules?.games_per_table)||5,played=info?.games||0;
+    wrap.innerHTML=`<div class="gp" style="margin-bottom:10px">${Array.from({length:Math.min(games,12)},(_,k)=>`<i class="${k<played?'on':''}"></i>`).join('')}<span>hra ${played}/${games}</span>${info?.token?`<span style="margin-left:14px" class="tc-a"><button type="button" data-qr="1">▦ QR zápisu</button><a href="${sheetUrl(info.token)}" target="_blank" rel="noopener">Otvoriť zápis ↗</a></span>`:''}</div>`;
+    wrap.querySelector('[data-qr]')?.addEventListener('click',()=>openQr(table));
+    for(const p of players){
+      const pos=finalPlacements.get(p.id);const v=totals[p.id];
+      const row=document.createElement('div');row.className='fin-row'+(pos===1?' p1':'');
+      row.innerHTML=`<span class="fp">${pos?pos+'.':'–'}</span><span class="fn">${escH(p.name)}</span><span class="pt" style="font-weight:900">${v!=null?'Σ '+fmtPts(Number(v)):''}</span>`;
+      const select=document.createElement('select');
+      select.disabled=!isCurrent||state.settings?.status==='completed'||busy;
+      select.setAttribute('aria-label',`Umiestnenie: ${p.name}`);
+      select.innerHTML='<option value="">Umiestnenie</option>'+players.map((_,k)=>`<option value="${k+1}">${k+1}. miesto</option>`).join('');
+      select.value=pos||'';
+      select.addEventListener('change',()=>{if(select.value)finalPlacements.set(p.id,Number(select.value));else finalPlacements.delete(p.id);renderTournament();});
+      row.appendChild(select);wrap.appendChild(row);
+    }
+    container.appendChild(wrap);
+    if(isCurrent&&state.settings?.status!=='completed'){
+      const foot=document.createElement('div');foot.className='rnd-foot';
+      foot.innerHTML=players.some(p=>p.final_position)?'<span>Poradie poslal zapisovateľ finálového stola. Skontroluj ho a turnaj ukonči.</span>':'<span>Poradie pošle zapisovateľ cez zápis stola, alebo ho nastav ručne.</span>';
+      const finish=document.createElement('button');finish.type='button';finish.className='btn btn-primary';
+      finish.textContent='Ukončiť turnaj a zverejniť výsledky';
+      finish.disabled=busy||!finalRankingValid(table.players);
+      finish.addEventListener('click',completeTournament);
+      foot.appendChild(finish);container.appendChild(foot);
+    }
+  }
+  function renderFolds(){
+    const R=scoreInfo?.rules;
+    const n=(state?.players||[]).length;
+    $('setupSum').textContent=`${n} hráčov · ${playersPerTableEl.value} na stole${state?.settings?' · turnaj prebieha':''}`;
+    if(R)$('rulesSum').textContent=[({zoliky:'Žolíky',gin_rummy:'Gin rummy',marias:'Mariáš',custom:'Vlastná hra'})[R.game]||'Karty',`zavretie ${fmtPts(Number(R.close_points))}`,Number(R.hand_multiplier)>1?`z ruky ×${R.hand_multiplier}`:'',`${R.games_per_table} hier`,R.direction==='high'?'vyhráva najvyšší':'vyhráva najnižší'].filter(Boolean).join(' · ');
+    if(!renderFolds.init&&state){renderFolds.init=true;const running=!!state.settings;$('setupFold').open=!running;$('rulesFold').open=!running;}
+  }
   function renderTournament(){
+    const keepOpen=new Set([...document.querySelectorAll('details.past[open]')].map(d=>d.dataset.round));
     tablesOutput.innerHTML='';
-    updateSetup();updateLinks();setupContext();
+    updateSetup();updateLinks();setupContext();renderFolds();renderPlan();
     const rounds=state?.rounds||[];
     setSetupLocked(!!state?.settings);
-    for(const [index,round] of rounds.entries()){
+    const list=[...rounds.entries()].reverse();
+    for(const [index,round] of list){
       const isCurrent=index===rounds.length-1&&state.settings?.status==='in_progress';
-      const block=document.createElement('section');block.className='round-block'+(isCurrent?' current':'');
-      const header=document.createElement('div');header.className='round-header';
-      const heading=document.createElement('div');
-      const title=document.createElement('h3');title.textContent=round.type==='final'?'Finále':`Kolo ${round.number}`;
-      const meta=document.createElement('div');meta.className='round-meta';
-      const playerCount=(round.tables||[]).flatMap(table=>table.players||[]).length;
-      meta.textContent=round.type==='final'?`Jeden stôl · ${playerCount} hráči`:`${playerCount} hráčov · ${round.tables.length} ${round.tables.length===1?'stôl':'stoly'}`;
-      heading.append(title,meta);header.appendChild(heading);block.appendChild(header);
-      if(round.type==='final')renderFinal(round,block,isCurrent);else renderQualification(round,block,isCurrent);
-      tablesOutput.appendChild(block);
+      const el=renderRound(round,isCurrent,index,rounds.length);
+      el.dataset.round=String(round.number);
+      if(el.tagName==='DETAILS'&&keepOpen.has(String(round.number)))el.open=true;
+      tablesOutput.appendChild(el);
     }
     if(state?.settings?.status==='completed'){
       const final=currentRound();
