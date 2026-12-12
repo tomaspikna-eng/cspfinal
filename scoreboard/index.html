@@ -125,6 +125,20 @@ summary b{color:var(--gold)}
 .modal-overlay.hidden{display:none}
 .modal-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:26px 24px;max-width:380px;width:100%;text-align:center}
 .modal-title{font-size:1.3rem;font-weight:800;color:var(--gold);margin-bottom:10px}
+#setPlanWrap{grid-column:span 2;min-width:min(100%,340px)}
+.setplan{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.sp-all input{width:auto;min-height:0;margin:0}
+.sp-row{display:grid;grid-template-columns:54px minmax(0,1fr) 92px 34px;gap:8px;align-items:center}
+.sp-row b{font-size:.8rem;color:var(--muted)}
+.sp-row select,.sp-row input{min-width:0}
+.sp-del{height:38px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--muted);cursor:pointer;font-weight:800}
+.sp-add{align-self:flex-start;padding:8px 12px;border-radius:9px;border:1px dashed var(--border);background:transparent;color:inherit;font-weight:800;cursor:pointer}
+.sp-all{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.set-breakdown{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;text-align:left}
+.set-breakdown div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;background:var(--panel2);font-size:.88rem}
+.set-breakdown div b{font-variant-numeric:tabular-nums}
+.set-breakdown div.next{border:1px dashed var(--border);background:transparent;color:var(--muted)}
+.modal-big{font-size:2.2rem;font-weight:900;margin:4px 0 2px;font-variant-numeric:tabular-nums;color:var(--fg,#fff)}
 .modal-sets{font-size:.9rem;color:var(--muted);margin-bottom:6px}
 .modal-actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}
 .modal-btn{padding:12px;border-radius:10px;font-weight:700;font-size:.95rem;background:var(--panel2);color:var(--fg,#fff);cursor:pointer}
@@ -1091,6 +1105,17 @@ body.sport-racket #matchStatePanel .label2{font-size:.56rem;letter-spacing:.08em
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
+<div class="modal-overlay hidden" id="setDoneOverlay">
+  <div class="modal-card">
+    <div class="modal-title" id="setDoneTitle">Set 1 vyhral</div>
+    <div class="modal-big" id="setDoneScore">1 : 0</div>
+    <div class="modal-sets">stav setov</div>
+    <div class="set-breakdown" id="setDoneList"></div>
+    <div class="modal-actions">
+      <button class="modal-btn primary" id="setDoneNextBtn">Pokračovať</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay hidden" id="matchWonOverlay">
   <div class="modal-card">
     <div class="modal-title" id="matchWonTitle">🏆 Hráč vyhral zápas!</div>
@@ -1258,6 +1283,16 @@ body.sport-racket #matchStatePanel .label2{font-size:.56rem;letter-spacing:.08em
           <label id="raceLabel">Race to</label>
           <input id="raceTo" type="number" min="1" max="30" value="5"/>
         </div>
+        <div class="field hidden" id="setPlanWrap">
+          <label>Formát zápasu</label>
+          <select id="setPlanMode"><option value="single">Jeden zápas</option><option value="sets">Na sety (rôzne disciplíny)</option></select>
+          <div class="setplan hidden" id="setPlanBox">
+            <div id="setPlanRows"></div>
+            <button type="button" class="sp-add" id="addSetBtn">+ Pridať set</button>
+            <label class="sp-all"><input type="checkbox" id="setPlanAll"/> Hrať všetky sety, aj keď je zápas rozhodnutý</label>
+            <span class="hint" id="setPlanHint"></span>
+          </div>
+        </div>
         <div class="field hidden" id="pointsTargetWrap">
           <label>Body na frame <span class="hint">(0 = ručne)</span></label>
           <input id="pointsTarget" type="number" min="0" max="1000" value="0"/>
@@ -1424,6 +1459,7 @@ const defaultState={
   playerCount:2,raceTo:5,pointsTarget:0,setTarget:11,doubleOut:true,alternateBreak:true,soloTraining:false,checkoutStart:null,
   currentIndex:0,period:1,starter:0,runInput:"",setsWon:[0,0,0],setNumber:1,
   racketSetHistory:[],
+  setPlan:null,planIdx:0,planResults:[],planSetStart:0,
   checkoutResults:[],checkoutAttemptStartTurns:0,
   players:[
     {name:"Hráč 1",score:0,innings:0,runs:0,breakRuns:0,runouts:0,goldenBreaks:0,comboWins:0,threeFoulWins:0,eightOnBreaks:0,errors:0,framePoints:0,frames:0,highBreak:0,remaining:501,legs:0,scored:0,turns:0,high:0,last:0,visits100:0,visits140:0,visits180:0,busts:0,highCheckout:0,finishes100:0,checkouts:0,points:0,sets:0,games:0,tiePoints:0,metrics:{},avatarUrl:""},
@@ -1768,6 +1804,7 @@ function finishScoreEventIfNeeded(i,action){
   if(action.score_delta>0&&m==="universal"&&state.setTarget>0&&p.points>=state.setTarget){uniWinSet(i);return;}
   const main=m==="frame"?p.score:m==="points"?p.frames:m==="darts"?p.legs:p.points;
   if(m==="universal")return;
+  if(action.score_delta>0&&main>=state.raceTo&&m==="frame"&&planActive()){planSetWon(i);return;}
   if(action.score_delta>0&&main>=state.raceTo){addLog(`🏆 ${p.name} dosiahol cieľ ${state.raceTo}`);render();showMatchWonDialog(i,m);return;}
   if(action.score_delta>0&&m==="frame"){
     state.period++;
@@ -1893,6 +1930,7 @@ let trainingSummarySaved=false;
 function showMatchWonDialog(winnerIndex,mode){
   pendingSetMode=mode;
   pendingWinnerIndex=winnerIndex;
+  $("nextSetRaceTo").closest(".field").classList.remove("hidden");$("playNextSetBtn").classList.remove("hidden");
   state.setsWon[winnerIndex]=(state.setsWon[winnerIndex]||0)+1;
   if(pendingTrainingSummary){
     const updatedSets=activePlayers().map((p,idx)=>Number(state.setsWon[idx]||0));
@@ -2207,6 +2245,8 @@ function summaryUnitLabel(summaryMode){
 }
 
 function summaryTotalUnits(summary){
+  const sp=summary?.finalScore?.set_plan;
+  if(sp&&Array.isArray(sp.results))return sp.results.reduce((t,r)=>t+Number(r.score[0]||0)+Number(r.score[1]||0),0);
   const players=summary?.finalScore?.players||[];
   return players.reduce((sum,p)=>sum+summaryPlayerValue(p,summary.mode),0);
 }
@@ -2260,6 +2300,8 @@ function matchStatsRows(summary,p1,p2){
     ];
   }
   if(summary.mode==="frame"){
+    const sp=summary.finalScore?.set_plan;
+    if(sp&&Array.isArray(sp.results))return sp.results.map(r=>[`Set ${r.set} · ${r.discipline} do ${r.race_to}`,r.score[0],r.score[1]]);
     return [["Framy",p1.score||0,p2.score||0]];
   }
   if(summary.mode==="points"){
@@ -2294,7 +2336,7 @@ function showTrainingSummary(){
   $("trainingSummaryWinner").textContent=s.winnerName?`🏆 ${s.winnerName}`:"Zápas ukončený";
   const rows=matchStatsRows(s,p1,p2);
   $("matchStatsTable").innerHTML=rows.map(([label,left,right])=>`<tr><td>${escapeScoreText(left)}</td><td>${escapeScoreText(label)}</td><td>${escapeScoreText(right)}</td></tr>`).join("");
-  $("trainingSummaryDuration").textContent=formatDuration(s.durationSeconds);
+  $("trainingSummaryDuration").textContent=formatDuration(s.finalScore?.match_seconds??s.durationSeconds);
   $("trainingSummaryUnitsLabel").textContent=summaryUnitLabel(s.mode);
   $("trainingSummaryUnits").textContent=summaryTotalUnits(s);
   $("trainingSummarySets").textContent=String(Math.max(1,Number(s.finalScore?.set_number||1)));
@@ -2436,6 +2478,7 @@ function render(){
     newBtn="Nový set";
   }
   else if(m==="points"){fmt = state.pointsTarget>0?`Cieľ ${state.pointsTarget} b. · Race to ${state.raceTo}`:`Race to ${state.raceTo}`;}
+  if(planActive()){const c=planCurrent();fmt=`Set ${state.planIdx+1} z ${state.setPlan.sets.length} · ${c.discipline} do ${c.raceTo} · frame ${state.period}`;}
   $("formatPill").textContent=fmt;
   const matchStatePanel=$("matchStatePanel");
   matchStatePanel.classList.toggle("racket-match-panel",m==="racket");
@@ -2466,9 +2509,9 @@ function render(){
     $("periodText").classList.add("racket-match-strip");
     $("periodText").innerHTML=row(0)+row(1);
   }else{
-    $("periodLabel").textContent=periodWord;
     $("periodText").classList.remove("racket-match-strip");
-    $("periodText").textContent=`${periodWord} ${state.period}`;
+    if(planActive()){const w=planWins();$("periodLabel").textContent=`Set ${state.planIdx+1} z ${state.setPlan.sets.length} · ${planCurrent().discipline}`;$("periodText").textContent=`Sety ${w[0]} : ${w[1]}`;}
+    else{$("periodLabel").textContent=periodWord;$("periodText").textContent=`${periodWord} ${state.period}`;}
   }
   $("newPeriodBtn").textContent=newBtn;
 
@@ -2714,10 +2757,94 @@ function renderFrameActions(m){
   } else { fa.innerHTML=""; }
 }
 
+/* ════════════════════ SETY (biliard: rôzne disciplíny v jednom zápase) ════════════════════ */
+const SET_DISCIPLINES=["8-ball","9-ball","10-ball"];
+function planActive(){return !!(state.setPlan&&Array.isArray(state.setPlan.sets)&&state.setPlan.sets.length>=2&&state.sport==="billiard"&&mode()==="frame"&&state.playerCount===2&&!MATCH_ID);}
+function planToWin(){return Math.floor(state.setPlan.sets.length/2)+1;}
+function planWins(){const w=[0,0];(state.planResults||[]).forEach(r=>{if(r.winner===0||r.winner===1)w[r.winner]++;});return w;}
+function planDecided(){const n=state.setPlan.sets.length,w=planWins();if((state.planResults||[]).length>=n)return true;if(state.setPlan.playAll)return false;return Math.max(...w)>=planToWin();}
+function planCurrent(){return state.setPlan.sets[state.planIdx]||state.setPlan.sets[0];}
+function planSummary(){return {sets:state.setPlan.sets.map(x=>({discipline:x.discipline,race_to:x.raceTo})),play_all:!!state.setPlan.playAll,results:(state.planResults||[]).map(r=>({set:r.set,discipline:r.discipline,race_to:r.raceTo,score:r.score,winner:r.winner})),sets_won:planWins()};}
+function planBreakdownHtml(withNext){
+  const ps=activePlayers();
+  let h=(state.planResults||[]).map(r=>`<div><span>Set ${r.set} · ${escapeScoreText(r.discipline)} do ${r.raceTo} · <b>${escapeScoreText(ps[r.winner]?.name||"")}</b></span><b>${r.score[0]} : ${r.score[1]}</b></div>`).join("");
+  if(withNext&&state.planIdx+1<state.setPlan.sets.length){const n=state.setPlan.sets[state.planIdx+1];h+=`<div class="next"><span>Ďalej: Set ${state.planIdx+2} · ${escapeScoreText(n.discipline)} do ${n.raceTo}</span><b>—</b></div>`;}
+  return h;
+}
+function planReset(){
+  if(!state.setPlan)return;
+  state.planIdx=0;state.planResults=[];state.planSetStart=0;state.setsWon=[0,0,0];state.setNumber=1;
+  const first=state.setPlan.sets[0];state.discipline=first.discipline;state.raceTo=first.raceTo;
+}
+function planSetWon(i){
+  const ps=activePlayers(),cur=planCurrent();
+  const dur=Math.max(0,Math.round(elapsedSeconds()-(state.planSetStart||0)));
+  state.planResults.push({set:state.planIdx+1,discipline:cur.discipline,raceTo:cur.raceTo,score:ps.map(p=>Number(p.score||0)),winner:i,seconds:dur});
+  const w=planWins();state.setsWon=[w[0],w[1],0];state.setNumber=state.planResults.length;
+  addLog(`🏁 Set ${state.planIdx+1} (${cur.discipline}) vyhral ${ps[i].name} ${ps[i].score}:${ps[1-i].score} · sety ${w[0]}:${w[1]}`);
+  const finalScore={mode:"frame",players:ps.map(p=>({name:p.name,score:p.score})),set_plan:planSummary(),match_seconds:Math.round(elapsedSeconds())};
+  pendingSetMode="frame";pendingWinnerIndex=i;
+  if(planDecided()){
+    const winner=w[0]===w[1]?-1:(w[0]>w[1]?0:1);
+    prepareTrainingSummary(finalScore,winner>=0?ps[winner].name:"",dur);
+    pendingTrainingSummary.discipline=state.setPlan.sets.map(x=>x.discipline).join(" / ");
+    if(winner>=0)pendingWinnerIndex=winner;
+    addLog(winner>=0?`🏆 ${ps[winner].name} vyhral zápas ${w[winner]}:${w[1-winner]} na sety`:`Zápas skončil remízou ${w[0]}:${w[1]} na sety`);
+    $("matchWonTitle").textContent=winner>=0?`🏆 ${ps[winner].name} vyhral zápas!`:"Zápas skončil remízou";
+    $("matchWonSets").innerHTML=`<div class="modal-big">${w[0]} : ${w[1]}</div>stav setov<div class="set-breakdown">${planBreakdownHtml(false)}</div>`;
+    $("nextSetRaceTo").closest(".field").classList.add("hidden");$("playNextSetBtn").classList.add("hidden");
+    $("matchWonOverlay").classList.remove("hidden");
+    render();return;
+  }
+  prepareTrainingSummary(finalScore,ps[i].name,dur);
+  $("setDoneTitle").textContent=`Set ${state.planIdx+1} vyhral ${ps[i].name}`;
+  $("setDoneScore").textContent=`${w[0]} : ${w[1]}`;
+  $("setDoneList").innerHTML=planBreakdownHtml(true);
+  const n=state.setPlan.sets[state.planIdx+1];
+  $("setDoneNextBtn").textContent=`Pokračovať · Set ${state.planIdx+2} · ${n.discipline} do ${n.raceTo}`;
+  $("setDoneOverlay").classList.remove("hidden");
+  render();
+}
+async function planStartNext(){
+  const btn=$("setDoneNextBtn");if(btn.disabled)return;btn.disabled=true;
+  try{await completeCurrentSetBeforeNextSet();}catch(err){console.warn("[scoreboard] set save failed:",err);addLog("⚠ Set sa nepodarilo uložiť do štatistík, hra pokračuje");}
+  state.planIdx++;
+  const n=planCurrent();state.discipline=n.discipline;state.raceTo=n.raceTo;
+  activePlayers().forEach(p=>{p.score=0;p.innings=0;p.runs=0;p.breakRuns=0;p.runouts=0;p.errors=0;p.goldenBreaks=0;p.comboWins=0;p.threeFoulWins=0;p.eightOnBreaks=0;p.metrics={};});
+  state.period=1;state.runInput="";state.starter=(state.starter+1)%state.playerCount;state.currentIndex=breakerIndex();
+  state.planSetStart=Math.round(elapsedSeconds());
+  pendingTrainingSummary=null;trainingSummarySaved=false;invalidateScoreEventUndo();
+  addLog(`▶ Set ${state.planIdx+1} — ${n.discipline} do ${n.raceTo}`);
+  $("setDoneOverlay").classList.add("hidden");btn.disabled=false;
+  syncSettingsUI();render();loadScoreActionDefinitions();
+}
+$("setDoneNextBtn").onclick=planStartNext;
+/* nastavenie setov v paneli */
+let uiPlan=null;
+function defaultUiPlan(){return {sets:[{discipline:"8-ball",raceTo:4},{discipline:"9-ball",raceTo:4},{discipline:"10-ball",raceTo:3}],playAll:false};}
+function drawPlanEditor(){
+  const on=$("setPlanMode").value==="sets";
+  $("setPlanBox").classList.toggle("hidden",!on);
+  $("discipline").closest(".field").classList.toggle("hidden",on);
+  $("raceToWrap").classList.toggle("hidden",on);
+  if(!on)return;
+  if(!uiPlan)uiPlan=defaultUiPlan();
+  const n=uiPlan.sets.length,need=Math.floor(n/2)+1;
+  $("setPlanRows").innerHTML=uiPlan.sets.map((x,k)=>`<div class="sp-row"><b>${k+1}. set</b><select data-spd="${k}">${SET_DISCIPLINES.map(d=>`<option ${d===x.discipline?"selected":""}>${d}</option>`).join("")}</select><input type="number" min="1" max="30" data-spr="${k}" value="${x.raceTo}" title="Do koľko víťazných hier"/><button type="button" class="sp-del" data-spx="${k}" ${n<=2?"disabled":""}>×</button></div>`).join("");
+  $("setPlanAll").checked=!!uiPlan.playAll;
+  $("setPlanHint").textContent=uiPlan.playAll?`Odohrá sa všetkých ${n} setov, vyhráva hráč s viac setmi.`:`Na výhru treba ${need} ${need===1?"set":need<5?"sety":"setov"}. ${n%2?`Set ${n} sa hrá len pri stave ${need-1}:${need-1}.`:"Pri remíze setov zápas skončí nerozhodne."}`;
+}
+$("setPlanMode").onchange=drawPlanEditor;
+$("addSetBtn").onclick=()=>{if(!uiPlan)uiPlan=defaultUiPlan();if(uiPlan.sets.length>=9)return;uiPlan.sets.push({discipline:"8-ball",raceTo:4});drawPlanEditor();};
+$("setPlanAll").onchange=()=>{uiPlan.playAll=$("setPlanAll").checked;drawPlanEditor();};
+$("setPlanRows").addEventListener("change",e=>{const d=e.target.dataset;if(d.spd!=null)uiPlan.sets[+d.spd].discipline=e.target.value;if(d.spr!=null)uiPlan.sets[+d.spr].raceTo=Math.max(1,Math.min(30,+e.target.value||1));drawPlanEditor();});
+$("setPlanRows").addEventListener("click",e=>{const x=e.target.closest("[data-spx]");if(!x||uiPlan.sets.length<=2)return;uiPlan.sets.splice(+x.dataset.spx,1);drawPlanEditor();});
+
 /* ════════════════════ FRAME engine (biliard guľové) ════════════════════ */
 function frameAdd(i){
   invalidateScoreEventUndo();
   const p=activePlayers()[i];p.score++;addLog(`${p.name} +1 frame (${p.score})`);
+  if(p.score>=state.raceTo&&planActive()){planSetWon(i);return;}
   if(p.score>=state.raceTo){
     addLog(`🏆 ${p.name} vyhral zápas!`);
     prepareTrainingSummary({mode:'frame',players:activePlayers().map(pl=>({name:pl.name,score:pl.score}))},p.name,elapsedSeconds());
@@ -3065,10 +3192,12 @@ function resetAll(){
   pendingTableTennisSet=null;
   $("tableTennisSetOverlay")?.classList.add("hidden");
   invalidateScoreEventUndo();releaseTrainingEventSession();pendingTrainingSummary=null;trainingSummarySaved=false;
-  const keep={sport:state.sport,discipline:state.discipline,customLabel:state.customLabel,playerCount:state.playerCount,raceTo:state.raceTo,pointsTarget:state.pointsTarget,setTarget:state.setTarget,doubleOut:state.doubleOut,alternateBreak:state.alternateBreak,soloTraining:state.soloTraining,checkoutStart:state.checkoutStart,starter:state.starter,names:state.players.map(p=>p.name)};
+  const keep={sport:state.sport,discipline:state.discipline,customLabel:state.customLabel,playerCount:state.playerCount,raceTo:state.raceTo,pointsTarget:state.pointsTarget,setTarget:state.setTarget,doubleOut:state.doubleOut,alternateBreak:state.alternateBreak,soloTraining:state.soloTraining,checkoutStart:state.checkoutStart,starter:state.starter,names:state.players.map(p=>p.name),setPlan:state.setPlan};
   state=structuredClone(defaultState);
   Object.assign(state,{sport:keep.sport,discipline:keep.discipline,customLabel:keep.customLabel,playerCount:keep.playerCount,raceTo:keep.raceTo,pointsTarget:keep.pointsTarget,setTarget:keep.setTarget,doubleOut:keep.doubleOut,alternateBreak:keep.alternateBreak,soloTraining:keep.soloTraining,checkoutStart:keep.checkoutStart,starter:Math.min(keep.starter,keep.playerCount-1),currentIndex:Math.min(keep.starter,keep.playerCount-1)});
   state.players.forEach((p,i)=>{p.name=keep.names[i];});
+  if(keep.setPlan){state.setPlan=keep.setPlan;planReset();}
+  $("setDoneOverlay")?.classList.add("hidden");
   resetScoresForMode();
   stopTimer(); // resetAll() is the only genuinely-new-match point; newPeriod()/applySettings() deliberately don't touch this. Manual timer -- stays stopped until Štart is pressed.
   addLog("Zápas resetovaný, nastavenia zostali");
@@ -3119,8 +3248,12 @@ function applySettings(){
   state.players[2].name=enteredNames[2]||state.players[2].name||"Hráč 3";
   state.starter=Math.max(0,Math.min(state.playerCount-1,Number($("starterSelect").value||0)));state.currentIndex=breakerIndex();state.runInput="";
   state.checkoutResults=[];state.checkoutAttemptStartTurns=0;
+  const planOn=!$("setPlanWrap").classList.contains("hidden")&&$("setPlanMode").value==="sets"&&uiPlan&&uiPlan.sets.length>=2;
+  state.setPlan=planOn?structuredClone(uiPlan):null;
+  state.planIdx=0;state.planResults=[];state.planSetStart=0;
+  if(planOn){planReset();activePlayers().forEach(p=>{p.score=0;});state.period=1;state.currentIndex=breakerIndex();$("setDoneOverlay").classList.add("hidden");}
   resetScoresForMode();
-  addLog("Nastavenie uložené");
+  addLog(planOn?`Nastavenie uložené · zápas na sety: ${state.setPlan.sets.map(x=>`${x.discipline} do ${x.raceTo}`).join(", ")}`:"Nastavenie uložené");
   syncSettingsUI();render();loadScoreActionDefinitions();
 }
 function syncStarterOptionsFromInputs(){
@@ -3168,6 +3301,10 @@ function syncSettingsUI(){
   $("altBreakWrap").classList.toggle("hidden",m!=="frame"&&m!=="points");
   $("starterWrap").classList.toggle("hidden",m!=="frame"&&m!=="points");
   $("raceTo").disabled=state.sport==="tennis"||m==="darts_variant";
+  const planAllowed=state.sport==="billiard"&&(SET_DISCIPLINES.includes(state.discipline)||!!state.setPlan)&&Number($("playerCount").value||state.playerCount)===2&&!MATCH_ID;
+  $("setPlanWrap").classList.toggle("hidden",!planAllowed);
+  if(planAllowed){if(state.setPlan){uiPlan=structuredClone(state.setPlan);$("setPlanMode").value="sets";}drawPlanEditor();}
+  else{$("discipline").closest(".field").classList.remove("hidden");}
   $("raceLabel").textContent = m==="darts"?"Race to (legy)" : m==="darts_variant"?"Formát disciplíny" : ["universal","tabletennis","racket"].includes(m)?"Sety na výhru" : "Race to (frames)";
 }
 
