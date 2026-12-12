@@ -66,6 +66,13 @@ details.set>summary i{margin-left:auto;color:var(--gold);font-style:normal}
 .pts5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
 .state{color:var(--muted2);font-size:.82rem;margin-left:10px}
 .err{color:#ff8f88}
+.series-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.series-head h2{margin:0}.series-head .inp{width:auto;max-width:100%;min-width:180px}.series-meta{color:var(--muted2);font-size:.82rem;margin:10px 0 16px}
+.series-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.series-editor{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.series-editor h3{font-size:.95rem;margin-bottom:6px}.series-scroll{overflow:auto}
+.series-round{color:var(--gold);font-weight:800}.series-hint{color:var(--muted);font-size:.78rem;margin:8px 0;line-height:1.5}
+.series-status{color:var(--green);font-size:.76rem;font-weight:800}.series-status.closed{color:var(--muted2)}
 @media (max-width:760px){.podium{grid-template-columns:1fr}.game{grid-template-columns:1fr}.fg{grid-template-columns:1fr}.hide-m{display:none}}
 </style>
 </head>
@@ -82,11 +89,81 @@ const GN={zoliky:'Žolíky',gin_rummy:'Gin rummy',marias:'Mariáš',custom:'Vlas
 const PRESETS={weekly_10:[10,8,6,5,4],winner:[3,1,0,0,0],f1:[25,18,15,12,10]};
 const id=new URLSearchParams(location.search).get('id');
 const client=window.cspAuth?.client;
-let data=null;
+let data=null,series=[],selectedSeriesId=null,seriesEditorOpen=false;
 
 function dt(v){try{return new Intl.DateTimeFormat('sk-SK',{day:'numeric',month:'numeric',year:'numeric'}).format(new Date(v))}catch(_){return''}}
 function dur(a,b){if(!a||!b)return'';const s=Math.max(0,(Date.parse(b)-Date.parse(a))/1000);const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} h ${m} min`:`${m} min`}
 function pointsArr(cfg){const out=[0,0,0,0,0];for(const r of cfg?.points||[]){const a=Number(r.min_position),b=r.max_position==null?5:Number(r.max_position);for(let i=a;i<=Math.min(5,b);i++)out[i-1]=Number(r.points)||0}return out}
+
+
+function selectedSeries(){return series.find(s=>s.id===selectedSeriesId)||series[0]||null}
+function seriesSettingsHtml(s,P){
+  const cfg=s?.ranking_config||P.ranking_config,pts=pointsArr(cfg);
+  return '<div class="series-editor" id="seriesEditor" '+(seriesEditorOpen?'':'hidden')+'><h3>'+(s?'Nastavenia série':'Nová séria')+'</h3>'+
+  '<div class="fg"><div><label class="flabel" for="serName">Názov série</label><input class="inp" id="serName" maxlength="80" value="'+esc(s?.name||'')+'" placeholder="Sezóna '+new Date().getFullYear()+'"/></div>'+
+  '<div><label class="flabel" for="serRounds">Počet kôl (nepovinné)</label><input class="inp" id="serRounds" type="number" min="1" max="10000" value="'+esc(s?.total_rounds??'')+'" placeholder="Otvorená séria"/></div>'+
+  '<div><label class="flabel" for="serBest">Najlepšie výsledky (nepovinné)</label><input class="inp" id="serBest" type="number" min="1" max="10000" value="'+esc(s?.best_results_count??'')+'" placeholder="Všetky výsledky"/></div>'+
+  '<div><label class="flabel" for="serMult">Násobiteľ posledného kola</label><select class="inp" id="serMult">'+[1,2,3].map(n=>'<option value="'+n+'" '+(n===(s?.final_round_multiplier||1)?'selected':'')+'>'+n+'×</option>').join('')+'</select></div>'+
+  '<div><label class="flabel" for="serVis">Viditeľnosť rebríčka</label><select class="inp" id="serVis"><option value="public" '+((s?.visibility||P.visibility)==='public'?'selected':'')+'>Verejný</option><option value="private" '+((s?.visibility||P.visibility)==='private'?'selected':'')+'>Súkromný</option></select></div>'+
+  '<div><label class="flabel" for="serPreset">Bodovanie</label><select class="inp" id="serPreset"><option value="custom">Vlastné</option><option value="weekly_10">10 · 8 · 6 · 5 · 4</option><option value="f1">25 · 18 · 15 · 12 · 10</option><option value="winner">Víťaz 3 · druhý 1</option></select></div></div>'+
+  '<div class="pts5">'+pts.map((v,i)=>'<div><label class="flabel">'+(i+1)+'.'+(i===4?'+':'')+' miesto</label><input class="inp" type="number" min="0" max="100000" data-ser-pt="'+i+'" value="'+v+'"/></div>').join('')+'</div>'+
+  '<p class="series-hint">Prázdny počet kôl znamená otvorenú sériu. Počet kôl môžeš meniť aj počas sezóny. Pri súkromnej partii zostáva aj verejná séria neverejná.</p>'+
+  '<div class="series-actions"><button type="button" class="btn g" id="serSave">'+(s?'Uložiť nastavenia':'Vytvoriť sériu')+'</button><button type="button" class="btn" id="serCancel">Zrušiť</button><span class="state" id="serState"></span></div></div>';
+}
+function seriesHtml(P,own){
+  const s=selectedSeries(),active=series.find(x=>!x.closed_at),ss=s?.standings||[],gg=s?.games||[];
+  if(!s&&!own)return '';
+  let h='<div class="card" id="seriesCard"><div class="series-head"><h2>Série</h2>';
+  if(s)h+='<select class="inp" id="serSelect" aria-label="Séria">'+series.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===s.id?'selected':'')+'>'+esc(x.name)+(x.closed_at?' · ukončená':' · aktívna')+'</option>').join('')+'</select>';
+  h+='</div>';
+  if(s){
+    const limit=s.total_rounds!=null&&s.rounds_played>=s.total_rounds;
+    h+='<div class="series-meta"><b class="series-status '+(s.closed_at?'closed':'')+'">'+(s.closed_at?'UKONČENÁ':limit?'POČET KÔL DOSIAHNUTÝ':'AKTÍVNA')+'</b> · '+s.rounds_played+(s.total_rounds!=null?' / '+s.total_rounds:'')+' kôl · '+(s.best_results_count?'Najlepších '+s.best_results_count:'Všetky výsledky')+' · '+s.final_round_multiplier+'× posledné kolo</div>';
+    if(ss.length)h+='<div class="series-scroll"><table><thead><tr><th>#</th><th>Hráč</th><th>Body</th><th>Hry</th><th>Výhry</th><th>Započítané</th></tr></thead><tbody>'+ss.map((x,i)=>'<tr class="'+(i===0?'top1':'')+'"><td>'+(i+1)+'.</td><td><span class="nm">'+esc(x.name)+'</span></td><td class="pt">'+x.points+'</td><td>'+x.games+'</td><td>'+x.victories+'</td><td>'+x.counted_games+'</td></tr>').join('')+'</tbody></table></div>';
+    else h+='<div class="empty">V tejto sérii zatiaľ nie sú odohrané kolá.</div>';
+    if(gg.length)h+='<details class="set" style="margin-top:16px"><summary>Odohrané kolá ('+gg.length+') <i>▾</i></summary>'+gg.map(g=>'<div class="game"><div class="dt"><span class="series-round">'+g.round_no+'. kolo</span><small>'+dt(g.played_at)+'</small></div><div class="res">'+(g.results||[]).map(x=>'<span class="'+(x.position===1?'w':'')+'">'+x.position+'. '+esc(x.name)+' <em>'+fmt(x.total)+' · +'+x.points+' b.</em></span>').join('')+'</div></div>').join('')+'</details>';
+    if(own&&!s.closed_at){
+      h+='<div class="series-actions">'+(!limit?'<a class="btn g" href="/karty-hra/?partia='+esc(P.id)+'">Hrať ďalšie kolo</a>':'')+'<button type="button" class="btn" id="serEdit">Nastavenia série</button><button type="button" class="btn" id="serClose">Ukončiť sériu</button></div>';
+      if(limit)h+='<p class="series-hint">Plánovaný počet kôl je dosiahnutý. Sériu môžeš ukončiť alebo zvýšiť počet kôl.</p>';
+      h+=seriesSettingsHtml(s,P);
+    }
+  }else h+='<div class="empty">Partia ešte nemá sériu.</div>';
+  if(own&&!active)h+='<div class="series-actions"><button type="button" class="btn g" id="serCreate">Vytvoriť sériu</button></div>'+seriesSettingsHtml(null,P);
+  return h+'</div>';
+}
+function seriesError(error){
+  const msg=String(error?.message||error);
+  if(msg.includes('ROUND_COUNT_BELOW_PLAYED'))return 'Počet kôl nesmie byť nižší než počet odohraných kôl.';
+  if(msg.includes('INVALID_SERIES_SETTINGS'))return 'Skontroluj názov, počet kôl, najlepšie výsledky a násobiteľ.';
+  if(msg.includes('ACTIVE_SERIES_EXISTS'))return 'Partia už má aktívnu sériu.';
+  return 'Nepodarilo sa uložiť: '+msg;
+}
+function bindSeries(P,own){
+  const sel=$('serSelect');if(sel)sel.onchange=()=>{selectedSeriesId=sel.value;seriesEditorOpen=false;render()};
+  if(!own)return;
+  const s=selectedSeries(),active=series.find(x=>!x.closed_at);
+  for(const id of ['serCreate','serEdit'])if($(id))$(id).onclick=()=>{seriesEditorOpen=true;$('seriesEditor').hidden=false;$('serName').focus()};
+  if($('serCancel'))$('serCancel').onclick=()=>{seriesEditorOpen=false;$('seriesEditor').hidden=true};
+  if($('serPreset')){
+    $('serPreset').onchange=()=>{const v=PRESETS[$('serPreset').value];if(v)document.querySelectorAll('[data-ser-pt]').forEach((el,i)=>el.value=v[i])};
+    document.querySelectorAll('[data-ser-pt]').forEach(el=>el.oninput=()=>{$('serPreset').value='custom'});
+  }
+  if($('serSave'))$('serSave').onclick=async()=>{
+    const state=$('serState'),btn=$('serSave'),name=$('serName').value.trim(),n=$('serRounds').value===''?null:Number($('serRounds').value),k=$('serBest').value===''?null:Number($('serBest').value);
+    const pts=[...document.querySelectorAll('[data-ser-pt]')].map(e=>Number(e.value));
+    if(!name||[n,k].some(v=>v!==null&&(!Number.isInteger(v)||v<1||v>10000))||(n!=null&&k!=null&&k>n)||pts.some(v=>!Number.isInteger(v)||v<0||v>100000)){state.textContent='Skontroluj vyplnené hodnoty.';return}
+    const settings={name,total_rounds:n,best_results_count:k,final_round_multiplier:Number($('serMult').value),visibility:$('serVis').value,ranking_config:{preset:$('serPreset').value,points:pts.map((points,i)=>({min_position:i+1,max_position:i===4?null:i+1,points}))}};
+    btn.disabled=true;
+    try{const {data:result,error}=await client.rpc('save_card_party_series',{p_party_id:P.id,p_series_id:active?.id||null,p_settings:settings});if(error)throw error;selectedSeriesId=result;seriesEditorOpen=false;await load()}catch(e){state.textContent=seriesError(e);btn.disabled=false}
+  };
+  if($('serClose'))$('serClose').onclick=async()=>{
+    if(!s||!confirm('Ukončiť sériu? Výsledky sa uzamknú a partia môže začať novú sezónu.'))return;
+    $('serClose').disabled=true;
+    const {error}=await client.rpc('close_card_party_series',{p_party_id:P.id,p_series_id:s.id});
+    if(error){alert(seriesError(error));$('serClose').disabled=false;return}
+    seriesEditorOpen=false;await load();
+  };
+}
 
 function render(){
   const P=data.party,S=data.standings||[],G=data.games||[],own=data.is_owner;
@@ -95,10 +172,11 @@ function render(){
   const pod=S.filter(s=>s.games>0).slice(0,3);
   let h=`<div class="head"><div><span class="fmt">${esc(GN[P.game]||'Karty')} · partia</span><h1>${esc(P.name)}</h1><p>Hra do ${P.limit_points} bodov · ${G.length} ${G.length===1?'hra':G.length<5&&G.length>1?'hry':'hier'} · ${S.length} hráčov${P.owner_name?' · zakladá '+esc(P.owner_name):''}</p></div>
     <div class="acts">${own?`<a class="btn g" href="/karty-hra/?partia=${P.id}">🃏 Hrať novú hru</a>`:''}<button class="btn" id="shareBtn" type="button">Zdieľať</button></div></div>`;
+  h+=seriesHtml(P,own);
   if(pod.length)h+=`<div class="podium">${pod.map((s,i)=>`<div class="pod p${i+1}"><span class="medal">${i+1}</span><div><div class="nm">${esc(s.name)}</div><div class="sb">${s.victories}× víťaz · ${s.games} hier</div></div><span class="pts">${s.points}</span></div>`).join('')}</div>`;
   h+=`<div class="card"><h2>Celkové poradie <span>body podľa umiestnenia v každej hre</span></h2>${S.some(s=>s.games>0)?`<table><thead><tr><th>#</th><th>Hráč</th><th>Body</th><th>Hry</th><th>Víťazstvá</th><th class="hide-m">2. miesta</th><th class="hide-m">Ø miesto</th><th class="hide-m">Vyhraté kolá</th></tr></thead><tbody>${S.filter(s=>s.games>0).map((s,i)=>`<tr class="${i===0?'top1':''}"><td>${i+1}.</td><td><span class="nm">${esc(s.name)}</span></td><td class="pt">${s.points}</td><td>${s.games}</td><td>${s.victories}</td><td class="hide-m">${s.seconds}</td><td class="hide-m">${Number(s.avg_position).toFixed(2).replace('.',',')}</td><td class="hide-m">${s.game_wins}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">Partia ešte nemá odohranú hru.${own?' Začni prvú cez „Hrať novú hru“.':''}</div>`}
     <div class="chips" style="margin-top:14px"><span class="chip">Bodovanie:</span>${pts.map((v,i)=>`<span class="chip">${i+1}.${i===4?'+':''} <b>${v} b.</b></span>`).join('')}</div></div>`;
-  h+=`<div class="card"><h2>Odohrané hry <span>posledných ${Math.min(G.length,50)}</span></h2>${G.length?G.map(g=>`<div class="game"><div class="dt">${dt(g.played_at)}<small>${g.rounds} kôl · do ${g.limit_points}${g.started_at&&g.finished_at?' · '+dur(g.started_at,g.finished_at):''}</small></div><div class="res">${(g.results||[]).map(r=>`<span class="${r.position===1?'w':''}">${r.position}. ${esc(r.name)} <em>${fmt(r.total)} · +${r.points} b.</em></span>`).join('')}</div>${own?`<button class="btn sm" data-del="${g.id}" type="button">Zmazať</button>`:'<span></span>'}</div>`).join(''):'<div class="empty">Zatiaľ žiadne hry.</div>'}</div>`;
+  h+=`<div class="card"><h2>Odohrané hry <span>posledných ${Math.min(G.length,50)}</span></h2>${G.length?G.map(g=>`<div class="game"><div class="dt">${dt(g.played_at)}<small>${g.rounds} kôl · do ${g.limit_points}${g.started_at&&g.finished_at?' · '+dur(g.started_at,g.finished_at):''}</small></div><div class="res">${(g.results||[]).map(r=>`<span class="${r.position===1?'w':''}">${r.position}. ${esc(r.name)} <em>${fmt(r.total)} · +${r.points} b.</em></span>`).join('')}</div>${own&&!g.series_closed?`<button class="btn sm" data-del="${g.id}" type="button">Zmazať</button>`:'<span></span>'}</div>`).join(''):'<div class="empty">Zatiaľ žiadne hry.</div>'}</div>`;
   let preset='custom';
   if(own){
     preset=Object.keys(PRESETS).find(k=>PRESETS[k].join()===pts.join())||'custom';
@@ -110,6 +188,7 @@ function render(){
       <div style="margin-top:14px"><button class="btn g" id="sSave" type="button">Uložiť nastavenia</button><span class="state" id="sState"></span></div></details></div>`;
   }
   $('page').innerHTML=h;
+  bindSeries(P,own);
   $('shareBtn').onclick=async()=>{const url=location.href;try{if(navigator.share){await navigator.share({title:P.name,url});return}}catch(_){}try{await navigator.clipboard.writeText(url);$('shareBtn').textContent='Odkaz skopírovaný ✓'}catch(_){prompt('Odkaz na partiu:',url)}};
   if(own){
     $('sVis').value=P.visibility;$('sPreset').value=preset;
@@ -129,7 +208,9 @@ async function load(){
   if(!id||!client){$('page').innerHTML='<div class="empty">Partia sa nenašla. Skontroluj odkaz.</div>';return}
   const {data:d,error}=await client.rpc('get_card_party',{p_party_id:id});
   if(error||!d){$('page').innerHTML='<div class="empty">Partia sa nenašla alebo nie je verejná.</div>';return}
-  data=d;render();
+  const sr=await client.rpc('get_card_party_series',{p_party_id:id});
+  if(sr.error){$('page').innerHTML='<div class="empty">Série sa nepodarilo načítať. Obnov stránku.</div>';return}
+  data=d;series=Array.isArray(sr.data)?sr.data:[];if(!series.some(s=>s.id===selectedSeriesId))selectedSeriesId=series[0]?.id||null;render();
 }
 load();
 })();
