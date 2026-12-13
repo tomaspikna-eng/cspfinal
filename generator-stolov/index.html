@@ -164,7 +164,7 @@
     details.past>summary>.rnd-head{flex:1;margin-bottom:0}
     details.past>summary h3{margin:0;font-size:1rem;font-weight:800;color:var(--muted-2)}
     details.past[open]>summary{margin-bottom:14px}
-    .fin-row{display:grid;grid-template-columns:46px 1fr auto 150px;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);margin-bottom:8px}
+    .fin-row{display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);margin-bottom:8px}
     .fin-row .fp{font-size:1.3rem;font-weight:900;color:var(--muted)}.fin-row.p1{border-color:rgba(212,168,67,.6);background:var(--gold-dim)}.fin-row.p1 .fp{color:var(--gold)}
     .fin-row .fn{font-weight:900;font-size:1.05rem}.fin-row select{min-height:38px;padding:0 10px;font-weight:700}
     .rules-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px}.rules-head h3{margin:0}
@@ -661,29 +661,16 @@ Martin Horváth"></textarea>
     wrap.innerHTML=`<div class="gp" style="margin-bottom:10px">${Array.from({length:Math.min(games,12)},(_,k)=>`<i class="${k<played?'on':''}"></i>`).join('')}<span>hra ${played}/${games}</span>${info?.token?`<span style="margin-left:14px" class="tc-a"><button type="button" data-qr="1">▦ QR zápisu</button><a href="${sheetUrl(info.token)}" target="_blank" rel="noopener">Otvoriť zápis ↗</a></span>`:''}</div>`;
     wrap.querySelector('[data-qr]')?.addEventListener('click',()=>openQr(table));
     if(isCurrent&&state.settings?.status!=='completed'){
-      const closed=table.status==='completed';
-      const foot=document.createElement('div');foot.className='rnd-foot';foot.style.cssText='margin:0 0 12px;border-top:0;padding-top:0';
-      foot.innerHTML=closed?'<span><b style="color:var(--green)">✓ Finálový stôl je uzavretý</b> · poradie poslal zapisovateľ. Skontroluj ho a turnaj ukonči.</span>':(players.some(p=>p.final_position)?'<span>Poradie poslal zapisovateľ finálového stola. Skontroluj ho a turnaj ukonči.</span>':'<span>Poradie pošle zapisovateľ cez zápis stola, alebo ho nastav ručne.</span>');
-      const finish=document.createElement('button');finish.type='button';finish.className='btn btn-primary';
-      finish.textContent='Ukončiť turnaj a zverejniť výsledky';
-      finish.disabled=busy||!finalRankingValid(table.players);
-      finish.addEventListener('click',completeTournament);
-      foot.appendChild(finish);
-      if(closed){const re=document.createElement('button');re.type='button';re.className='btn btn-secondary';re.textContent='Znovu otvoriť stôl';re.addEventListener('click',()=>{if(confirm('Znovu otvoriť finálový stôl? Zapisovateľ potom môže opraviť body a poradie poslať znova.'))setTableStatus(table.id,'open')});foot.appendChild(re);}
-      wrap.appendChild(foot);
+      const note=document.createElement('div');note.className='rnd-foot';note.style.cssText='margin:0 0 12px;border-top:0;padding-top:0';
+      note.innerHTML='<span>Konečné poradie potvrdí zapisovateľ finálového stola. Turnaj sa potom ukončí a výsledky zverejnia automaticky.</span>';
+      wrap.appendChild(note);
     }
-    for(const p of players){
+    players.forEach((p,idx)=>{
       const pos=finalPlacements.get(p.id);const v=totals[p.id];
       const row=document.createElement('div');row.className='fin-row'+(pos===1?' p1':'');
-      row.innerHTML=`<span class="fp">${pos?pos+'.':'–'}</span><span class="fn">${escH(p.name)}</span><span class="pt" style="font-weight:900"></span>`;
-      const select=document.createElement('select');
-      select.disabled=!isCurrent||state.settings?.status==='completed'||busy;
-      select.setAttribute('aria-label',`Umiestnenie: ${p.name}`);
-      select.innerHTML='<option value="">Umiestnenie</option>'+players.map((_,k)=>`<option value="${k+1}">${k+1}. miesto</option>`).join('');
-      select.value=pos||'';
-      select.addEventListener('change',()=>{if(select.value)finalPlacements.set(p.id,Number(select.value));else finalPlacements.delete(p.id);renderTournament();});
-      row.appendChild(select);wrap.appendChild(row);
-    }
+      row.innerHTML=`<span class="fp">${pos?pos+'.':(played?(idx+1)+'.':'–')}</span><span class="fn">${escH(p.name)}</span><span class="pt" style="font-weight:900">${v!=null?'Σ '+fmtPts(Number(v)):''}</span>`;
+      wrap.appendChild(row);
+    });
     container.appendChild(wrap);
   }
   function renderFolds(){
