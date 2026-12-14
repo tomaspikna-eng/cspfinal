@@ -7,7 +7,7 @@ const cfg=window.CSP_CM_CONFIG||{
 if(!window.supabase) throw new Error('Supabase client is missing.');
 const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const parts=location.pathname.split('/').filter(Boolean);
-const routeNames=new Set(['login','dashboard','venues','reservations','reports','dochadzka','personal','bar','rezervacnykalendar','scoreboard','obrazovky','permanentky']);
+const routeNames=new Set(['login','dashboard','venues','reservations','reports','dochadzka','personal','bar','rezervacnykalendar','scoreboard','obrazovky','permanentky','simulacia']);
 if(parts.length&&routeNames.has(parts.at(-1)))parts.pop();
 const rootPath='/'+(parts.length?parts.join('/')+'/':'');
 const route=(name='')=>rootPath+String(name).replace(/^\/+/,'');
@@ -85,9 +85,34 @@ function injectPermanentkyNavigation(){
     bottom.style.gridTemplateColumns='repeat('+bottom.children.length+',1fr)';
   }
 }
+function injectSimulationNavigation(){
+  const href=route('simulacia/');
+  const active=location.pathname.split('/').filter(Boolean).at(-1)==='simulacia';
+  const nav=document.querySelector('nav[aria-label="Club Manager"]');
+  if(nav&&!nav.querySelector('a[href="'+href+'"]')){
+    const link=document.createElement('a');
+    link.className='nav-link'+(active?' active':'');
+    link.href=href;
+    if(active)link.setAttribute('aria-current','page');
+    link.innerHTML='<span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2"/></svg></span>Simulácia';
+    const passes=nav.querySelector('a[href="'+route('permanentky/')+'"]');
+    if(passes)passes.insertAdjacentElement('afterend',link);else nav.appendChild(link);
+  }
+  const bottom=document.querySelector('.bottom-nav');
+  if(bottom&&!bottom.querySelector('a[href="'+href+'"]')){
+    const link=document.createElement('a');
+    link.href=href;
+    link.textContent='Simulácia';
+    if(active){link.style.color='var(--gold)';link.setAttribute('aria-current','page')}
+    bottom.appendChild(link);
+    bottom.style.gridTemplateColumns='repeat('+bottom.children.length+',minmax(75px,1fr))';
+    bottom.style.overflowX='auto';
+  }
+}
 function initShell(){
   injectLanguageControl();
   injectPermanentkyNavigation();
+  injectSimulationNavigation();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initShell,{once:true});
 else initShell();

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulácia — CSP Club Manager</title><link rel="stylesheet" href="/clubmanager/assets/styles.css">
+<style>
+#simulation[hidden]{display:none}
+.sim-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}
+.sim-card,.sim-summary{background:linear-gradient(145deg,#111617,#0c1011);border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0;font-variant-numeric:tabular-nums}
+.sim-card{display:flex;flex-direction:column}.sim-number{color:var(--gold);font-size:11px;font-weight:700;letter-spacing:1.2px}
+.sim-card h2{font-size:19px;letter-spacing:-.3px;margin:6px 0 22px}.sim-field{margin-bottom:17px}
+.sim-field label,.sim-result label{display:block;color:var(--muted2);font-size:13px;font-weight:550;margin-bottom:7px;line-height:1.4}
+.sim-input{position:relative}.sim-input input{width:100%;height:48px;font-size:20px;font-weight:650;padding:8px 55px 8px 13px;color:var(--fg);background:#090d0e;color-scheme:dark;min-width:0}
+.sim-input input::-webkit-inner-spin-button{opacity:1}.sim-input span{position:absolute;right:26px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);font-size:12px}
+.sim-subtotal{margin-top:auto;border-top:1px solid var(--line);padding-top:17px}.sim-subtotal span{display:block;color:var(--muted);font-size:12px}.sim-subtotal output{display:block;color:var(--gold);font-size:clamp(23px,2.4vw,30px);font-weight:700;letter-spacing:-.8px;overflow-wrap:anywhere}
+.sim-summary{margin-top:16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:30px;align-items:center;padding:26px}.sim-summary h2{font-size:19px;margin:0 0 15px}
+.sim-line{display:flex;align-items:center;gap:12px;margin:12px 0;font-size:14px}.sim-dot{width:9px;height:9px;border-radius:50%;flex:none}.sim-name{flex:1}.sim-line output{font-weight:650;white-space:nowrap}.sim-percent{font-size:12px;color:var(--muted);width:46px;text-align:right}
+.sim-bar{height:10px;display:flex;background:#ffffff0c;border-radius:99px;overflow:hidden;margin-top:22px}.sim-bar span{height:100%;transition:width .18s ease;flex-shrink:0}
+.sim-result{padding-left:28px;border-left:1px solid var(--line)}.sim-result label{font-size:12px;letter-spacing:1px;text-transform:uppercase}.sim-result>output{display:block;font-size:clamp(32px,4vw,54px);line-height:1.2;color:var(--green);font-weight:750;letter-spacing:-1.6px;overflow-wrap:anywhere}
+.sim-expense,.sim-subtotal .sim-expense{color:var(--red)}.sim-after-rent{border-top:1px solid var(--line);margin-top:14px;padding-top:16px}.sim-after-rent output{display:block;color:var(--green);font-size:clamp(28px,3vw,42px);font-weight:750;overflow-wrap:anywhere}.sim-after-rent output.negative{color:var(--red)}
+.sim-note{font-size:12px;color:var(--muted);line-height:1.6;margin:14px 0 0}.sim-result p{margin:12px 0 0}.bottom-nav{display:none}
+@media(max-width:1250px){.sim-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sim-summary{gap:20px}}
+@media(max-width:900px){.bottom-nav{position:fixed;display:grid;grid-template-columns:repeat(5,minmax(75px,1fr));left:0;right:0;bottom:0;background:#111;z-index:1000;overflow-x:auto}.bottom-nav a{padding:12px 5px;text-align:center;font-size:12px;white-space:nowrap}.topbar{height:auto;min-height:67px;gap:8px;flex-wrap:wrap;padding:10px 16px}.content{padding-bottom:90px}}
+@media(max-width:570px){.sim-grid{grid-template-columns:1fr;gap:12px}.sim-card{padding:18px}.sim-summary{grid-template-columns:1fr;padding:18px}.sim-result{border-left:0;border-top:1px solid var(--line);padding:20px 0 0}.sim-line{gap:8px;font-size:13px}.sim-percent{width:36px}}
+</style></head>
+<body><div class="app"><aside class="sidebar">
+  <div class="brand"><div class="brand-mark">C</div><div><div class="brand-name"><span>Connect</span>Sports<span>Pro</span></div><div class="brand-sub">Club Manager</div></div></div>
+  <nav aria-label="Club Manager">
+    <a class="nav-link" href="/clubmanager/dashboard/"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></svg></span>Dashboard</a>
+    <a class="nav-link " href="/clubmanager/reports/"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7M2 20h22"/></svg></span>Prehľad prevádzky</a>
+    <a class="nav-link" href="/clubmanager/personal/"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="7" r="2.5"/><path d="M2 21v-3a6 6 0 0 1 12 0v3M14 14a5 5 0 0 1 8 4v3"/></svg></span>Personál</a>
+    <a class="nav-link " href="/clubmanager/reservations/"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4v3M19 4v3M4 9h16M5 6h14v14H5Z"/><path d="M8 13h3M13 13h3M8 16h3"/></svg></span>Rezervácie</a>
+    <a class="nav-link " href="/clubmanager/venues/"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="m12 3 2 6M21 12l-6 2M12 21l-2-6M3 12l6-2"/></svg></span>Športoviská</a>
+    <a class="nav-link" href="/clubmanager/obrazovky/"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg></span>Obrazovky</a>
+  </nav>
+</aside>
+<main class="main"><header class="topbar"><div><strong id="clubName">Club Manager</strong> · Simulácia</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a class="ghost" href="/profil-ul/">← Späť na profil</a><button type="button" class="ghost" id="logout">Odhlásiť</button></div></header>
+<section class="content"><div class="page-head"><h1>Simulácia – biliard</h1><p>Mesačná výkonnosť: prenájom stolov, permanentky, bar a nájom priestorov.</p></div>
+<div id="simStatus" class="notice" role="status">Načítavam…</div>
+<div id="simulation" hidden><div class="sim-grid"><section class="sim-card" aria-labelledby="rental-title"><div class="sim-number">01 / PRENÁJOM</div><h2 id="rental-title">Prenájom stolov</h2><div class="sim-field"><label for="count">Počet biliardových stolov</label><div class="sim-input"><input type="number" id="count" min="0" step="1" value="1" inputmode="numeric"><span>ks</span></div></div><div class="sim-field"><label for="hours">Prenajaté hodiny na jeden stôl za mesiac</label><div class="sim-input"><input type="number" id="hours" min="0" step="any" value="60" inputmode="decimal"><span>h</span></div></div><div class="sim-field"><label for="price">Cena prenájmu za hodinu</label><div class="sim-input"><input type="number" id="price" min="0" step="0.01" value="6" inputmode="decimal"><span>€</span></div></div><div class="sim-subtotal"><span>Tržba z prenájmu</span><output id="rental" for="count hours price">360,00 €</output></div></section>
+<section class="sim-card" aria-labelledby="membership-title"><div class="sim-number">02 / ČLENSTVO</div><h2 id="membership-title">Mesačné permanentky</h2><div class="sim-field"><label for="passes">Počet permanentiek</label><div class="sim-input"><input type="number" id="passes" min="0" step="1" value="36" inputmode="numeric"><span>ks</span></div></div><div class="sim-field"><label for="passPrice">Cena permanentky</label><div class="sim-input"><input type="number" id="passPrice" min="0" step="0.01" value="40" inputmode="decimal"><span>€</span></div></div><div class="sim-subtotal"><span>Tržba z permanentiek</span><output id="membership" for="passes passPrice">1 440,00 €</output></div></section>
+<section class="sim-card" aria-labelledby="barRevenue-title"><div class="sim-number">03 / BAR</div><h2 id="barRevenue-title">Bar</h2><div class="sim-field"><label for="people">Počet návštev zákazníkov za mesiac</label><div class="sim-input"><input type="number" id="people" min="0" step="1" value="180" inputmode="numeric"><span>os.</span></div></div><div class="sim-field"><label for="spend">Priemerná útrata na osobu</label><div class="sim-input"><input type="number" id="spend" min="0" step="0.01" value="10" inputmode="decimal"><span>€</span></div></div><div class="sim-subtotal"><span>Tržba z baru</span><output id="barRevenue" for="people spend">1 800,00 €</output></div></section>
+<section class="sim-card" aria-labelledby="rentCost-title"><div class="sim-number">04 / NÁKLADY</div><h2 id="rentCost-title">Výška nájmu</h2><div class="sim-field"><label for="premisesRent">Mesačný nájom priestorov</label><div class="sim-input"><input type="number" id="premisesRent" min="0" step="0.01" value="1900" inputmode="decimal"><span>€</span></div></div><div class="sim-subtotal"><span>Mesačný náklad na nájom</span><output id="rentCost" for="premisesRent" class="sim-expense">1 900,00 €</output></div></section></div>
+<section class="sim-summary" aria-labelledby="simSummaryTitle"><div><h2 id="simSummaryTitle">Sumár mesačných tržieb</h2><div class="sim-line"><span class="sim-dot" style="background:var(--gold)"></span><span class="sim-name">Prenájom stolov</span><output id="rentalSummary"></output><span class="sim-percent" id="rentalPct"></span></div><div class="sim-line"><span class="sim-dot" style="background:var(--green)"></span><span class="sim-name">Permanentky</span><output id="membershipSummary"></output><span class="sim-percent" id="membershipPct"></span></div><div class="sim-line"><span class="sim-dot" style="background:#5895df"></span><span class="sim-name">Bar</span><output id="barSummary"></output><span class="sim-percent" id="barPct"></span></div>
+<div class="sim-bar" aria-hidden="true"><span id="rentalBar" style="background:var(--gold)"></span><span id="membershipBar" style="background:var(--green)"></span><span id="barBar" style="background:#5895df"></span></div></div>
+<div class="sim-result"><label for="total">Celková mesačná tržba</label><output id="total" for="count hours price passes passPrice people spend" aria-live="polite"></output><div class="sim-line sim-expense"><span class="sim-name">Nájom priestorov</span><output id="rentSummary"></output></div><div class="sim-after-rent"><label for="balance">Zostáva po odpočítaní nájmu</label><output id="balance" for="count hours price passes passPrice people spend premisesRent" aria-live="polite"></output></div><p class="sim-note">Pred odpočítaním ostatných prevádzkových nákladov.</p></div></section>
+<p class="sim-note">Do plateného prenájmu nezapočítavaj hodiny čerpané na permanentku. Pri bare počítaj všetky návštevy vrátane permanentkárov.</p>
+<p class="sim-note">Simulované hodnoty sa ukladajú iba v tomto prehliadači pre aktuálny účet a klub. Neovplyvňujú reálnu prevádzku ani reporting.</p></div></section></main></div>
+<nav class="bottom-nav"><a href="/clubmanager/dashboard/">Dashboard</a><a href="/clubmanager/reports/">Prehľad</a><a href="/clubmanager/reservations/">Rezervácie</a><a href="/clubmanager/venues/">Stanice</a><a href="/clubmanager/simulacia/" style="color:var(--gold)" aria-current="page">Simulácia</a></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
+<script src="/clubmanager/assets/config.js"></script><script src="/clubmanager/assets/app.js"></script>
+<script>
+(()=>{
+'use strict';
+const A=window.CSPClubManager,el=id=>document.getElementById(id);
+const ids=['count','hours','price','passes','passPrice','people','spend','premisesRent'];
+const integers=new Set(['count','passes','people']);
+const num=id=>{const v=Number(el(id).value);return Number.isFinite(v)?Math.max(0,integers.has(id)?Math.floor(v):v):0};
+const money=new Intl.NumberFormat('sk-SK',{style:'currency',currency:'EUR'}),fmt=v=>money.format(v);
+let key;
+function calculate(){
+ const rental=num('count')*num('hours')*num('price'),membership=num('passes')*num('passPrice'),bar=num('people')*num('spend'),total=rental+membership+bar;
+ for(const [name,value,output] of [['rental',rental,'rental'],['membership',membership,'membership'],['bar',bar,'barRevenue']]){
+  const pct=total>0&&Number.isFinite(total)?value/total*100:0;
+  el(output).textContent=fmt(value);
+  el(name+'Summary').textContent=fmt(value);
+  el(name+'Pct').textContent=Math.round(pct)+' %';
+  el(name+'Bar').style.width=pct+'%';
+ }
+ el('total').textContent=fmt(total);
+ const rent=num('premisesRent'),balance=total-rent;
+ el('rentCost').textContent=fmt(rent);
+ el('rentSummary').textContent=fmt(-rent);
+ el('balance').textContent=fmt(balance);
+ el('balance').classList.toggle('negative',balance<0);
+ if(key)try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(ids.map(id=>[id,num(id)]))))}catch(_){}
+}
+async function init(){
+ if(!A)throw Error('Club Manager sa nepodarilo načítať.');
+ el('logout').onclick=()=>A.logout();
+ const ctx=await A.requireAccess(),session=await A.session();
+ if(!session?.user?.id)throw Error('LOGIN_REQUIRED');
+ el('clubName').textContent=ctx.club?.name||'Club Manager';
+ key='csp-cm-simulation-v1:'+session.user.id+':'+(ctx.club?.id||'no-club');
+ try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){for(const id of ids){const v=saved[id];if(typeof v==='number'&&Number.isFinite(v)&&v>=0)el(id).value=String(integers.has(id)?Math.floor(v):v)}}}catch(_){}
+ for(const id of ids){el(id).addEventListener('input',calculate);el(id).addEventListener('change',()=>{if(el(id).value!==''&&num(id)!==Number(el(id).value))el(id).value=String(num(id));calculate()})}
+ calculate();
+ el('simStatus').hidden=true;
+ el('simulation').hidden=false;
+}
+init().catch(e=>{const status=el('simStatus');if(status&&!['PLAN_REQUIRED','LOGIN_REQUIRED'].includes(e.message))status.textContent=e.message||'Simuláciu sa nepodarilo načítať.';});
+})();
+</script></body></html>
