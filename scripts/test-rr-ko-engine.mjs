@@ -10,7 +10,7 @@ function sourceGuard(pattern, message) {
 }
 
 sourceGuard(/function rrTable\(/, 'rrTable must exist');
-sourceGuard(/b\.h2hPoints-a\.h2hPoints\s*\|\|\s*b\.h2hDiff-a\.h2hDiff\s*\|\|\s*b\.h2hScoreFor-a\.h2hScoreFor\s*\|\|\s*\(b\.gw-b\.gl\)-\(a\.gw-a\.gl\)\s*\|\|\s*b\.gw-a\.gw/, 'RR tiebreak must use H2H points, H2H diff, H2H score-for, total diff, then total score-for');
+sourceGuard(/b\.h2hPoints-a\.h2hPoints\s*\|\|\s*b\.h2hDiff-a\.h2hDiff\s*\|\|\s*b\.h2hScoreFor-a\.h2hScoreFor\s*\|\|\s*\(b\.gw-b\.gl\)-\(a\.gw-a\.gl\)\s*\|\|\s*\(b\.fw-b\.fl\)-\(a\.fw-a\.fl\)\s*\|\|\s*b\.gw-a\.gw/, 'RR tiebreak must use H2H points, H2H diff, H2H score-for, total diff, total frame diff, then total score-for');
 sourceGuard(/function comboCrossSeed\(/, 'RR→KO seeding function must exist');
 sourceGuard(/function comboFirstRoundOpponents\(/, 'first-round opponent mapping must exist');
 sourceGuard(/function isTwoGroupTopThreeCrossing\(/, 'special 2x3 crossing guard must exist');
@@ -30,35 +30,19 @@ const TM = {
   nextPow2(q){ let n=2; while(n<q)n*=2; return n; }
 };
 
-function rrTable(players,matches){
-  const tab={};
-  players.forEach((p,i)=>tab[p.name]={name:p.name,seed:p.seed||i+1,w:0,l:0,gw:0,gl:0,p:0});
-  matches.forEach(m=>{
-    if(!m.winner)return;
-    const win=m.winner===1?m.p1:m.p2, lose=m.winner===1?m.p2:m.p1;
-    const s1=Number(m.s1)||0,s2=Number(m.s2)||0;
-    const wgw=m.winner===1?s1:s2, lgw=m.winner===1?s2:s1;
-    if(tab[win.name]){tab[win.name].w++;tab[win.name].p+=2;tab[win.name].gw+=wgw;tab[win.name].gl+=lgw;}
-    if(tab[lose.name]){tab[lose.name].l++;tab[lose.name].gw+=lgw;tab[lose.name].gl+=wgw;}
-  });
-  const rows=Object.values(tab).map(s=>({...s,pct:(s.gw+s.gl)?Math.round(100*s.gw/(s.gw+s.gl)):0,h2hPoints:0,h2hScoreFor:0,h2hScoreAgainst:0,h2hDiff:0}));
-  const tiedByPoints=new Map();
-  rows.forEach(row=>{ if(!tiedByPoints.has(row.p))tiedByPoints.set(row.p,[]); tiedByPoints.get(row.p).push(row); });
-  tiedByPoints.forEach(tied=>{
-    if(tied.length<2)return;
-    const names=new Set(tied.map(r=>r.name));
-    const mini=new Map(tied.map(r=>[r.name,{points:0,scoreFor:0,scoreAgainst:0}]));
-    matches.forEach(m=>{
-      if(!m.winner||!m.p1||!m.p2||!names.has(m.p1.name)||!names.has(m.p2.name))return;
-      const s1=Number(m.s1)||0,s2=Number(m.s2)||0;
-      mini.get(m.p1.name).scoreFor+=s1;mini.get(m.p1.name).scoreAgainst+=s2;
-      mini.get(m.p2.name).scoreFor+=s2;mini.get(m.p2.name).scoreAgainst+=s1;
-      const winner=m.winner===1?m.p1:m.p2;
-      mini.get(winner.name).points+=2;
-    });
-    tied.forEach(r=>{const h=mini.get(r.name);r.h2hPoints=h.points;r.h2hScoreFor=h.scoreFor;r.h2hScoreAgainst=h.scoreAgainst;r.h2hDiff=h.scoreFor-h.scoreAgainst;});
-  });
-  return rows.sort((a,b)=>b.p-a.p||b.h2hPoints-a.h2hPoints||b.h2hDiff-a.h2hDiff||b.h2hScoreFor-a.h2hScoreFor||(b.gw-b.gl)-(a.gw-a.gl)||b.gw-a.gw||a.seed-b.seed);
+// Exercise production ranking code, rather than a separate copy of the algorithm.
+assert.ok(hasSource, 'tournament source is required');
+const managerRanking = source.match(/function rrTable\(players, matches\)\{[\s\S]*?\n\}/)?.[0];
+assert.ok(managerRanking, 'production RR standings function must be extractable');
+const rrTable = new Function(managerRanking + '\nreturn rrTable;')();
+const displaySource = fs.readFileSync(new URL('../displayview/index.html', import.meta.url), 'utf8');
+const displayRanking = displaySource.match(/function rrRows\(matches\)\{[\s\S]*?\n\}/)?.[0];
+const displayDecided = displaySource.match(/function decided\(m\)\{[^\n]*\}/)?.[0];
+assert.ok(displayRanking && displayDecided, 'projector RR standings must be extractable');
+const rrRows = new Function(displayDecided + '\n' + displayRanking + '\nreturn rrRows;')();
+
+function displayMatches(matches) {
+  return matches.map(m => ({...m,p1:m.p1.name,p2:m.p2.name}));
 }
 
 function comboSeedCompare(a,b){
@@ -197,4 +181,37 @@ function makeRows(groups=4,advance=4){
   assert.deepEqual(semis,[[A1,'winner(B2-A3)'],[B1,'winner(A2-B3)']]);
 }
 
-console.log('RR→KO engine tests: OK (8 suites)');
+
+{
+  // Reported live scenario: three players on four points; only one mutual match is finished.
+  const [A,B,C,D,E,F]=['A','B','C','D','E','F'].map((name,i)=>({name,seed:i+1}));
+  const match=(p1,p2,s1=null,s2=null)=>({p1,p2,s1,s2,winner:s1===null?null:s1>s2?1:2});
+  const matches=[
+    match(D,A,0,2),match(B,F,2,1),match(C,E,0,2),
+    match(D,F),match(A,E,2,0),match(B,C),
+    match(D,E),match(F,C,0,2),match(A,B),
+    match(D,C),match(E,B,0,2),match(F,A),
+    match(D,B,2,1),match(C,A,2,1),match(E,F)
+  ];
+  const expected=['A','B','C'];
+  const rows=rrTable([A,B,C,D,E,F],matches);
+  assert.deepEqual(rows.slice(0,3).map(r=>r.name),expected,'incomplete H2H must fall back to overall score difference');
+  assert.deepEqual(rows.slice(0,3).map(r=>[r.p,r.gw,r.gl,r.diff]),[[4,5,2,3],[4,5,3,2],[4,4,3,1]],'existing totals must remain unchanged');
+  assert.deepEqual(rrRows(displayMatches(matches)).slice(0,3).map(r=>r.name),expected,'projector must match the manager for incomplete H2H');
+  const playedOnly=matches.filter(m=>m.winner);
+  assert.deepEqual(rrTable([A,B,C,D,E,F],playedOnly).slice(0,3).map(r=>r.name),expected,'missing pair fixtures must not activate H2H');
+  assert.deepEqual(rrRows(displayMatches(playedOnly)).slice(0,3).map(r=>r.name),expected,'projector also handles missing pair fixtures');
+}
+{
+  // Complete three-way mini-table: H2H remains authoritative.
+  const [A,B,C]=['A','B','C'].map((name,i)=>({name,seed:i+1}));
+  const matches=[
+    {p1:A,p2:B,s1:3,s2:0,winner:1},
+    {p1:B,p2:C,s1:3,s2:1,winner:1},
+    {p1:C,p2:A,s1:3,s2:2,winner:1},
+  ];
+  assert.deepEqual(rrTable([A,B,C],matches).map(r=>r.name),['A','C','B']);
+  assert.deepEqual(rrRows(displayMatches(matches)).map(r=>r.name),['A','C','B'],'complete mini-table order also applies on projector');
+}
+
+console.log('RR→KO engine tests: OK (including complete and incomplete H2H on both displays)');

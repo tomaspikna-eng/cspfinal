@@ -284,7 +284,7 @@ function collectMatches(state){
 function decided(m){return m.winner===1||m.winner===2}
 function rrRows(matches){
   const tab=new Map();
-  const add=n=>{if(n&&!tab.has(n))tab.set(n,{name:n,w:0,l:0,gw:0,gl:0,p:0,h2h:0})};
+  const add=n=>{if(n&&!tab.has(n))tab.set(n,{name:n,w:0,l:0,gw:0,gl:0,p:0,h2h:0,h2hDiff:0,h2hScoreFor:0})};
   matches.forEach(m=>{add(m.p1);add(m.p2)});
   matches.filter(decided).forEach(m=>{
     const s1=Number(m.s1)||0,s2=Number(m.s2)||0,win=m.winner===1?m.p1:m.p2,lose=m.winner===1?m.p2:m.p1;
@@ -295,9 +295,21 @@ function rrRows(matches){
   const rows=[...tab.values()];
   // head-to-head among players level on points, as in the tournament page
   const byPts=new Map();rows.forEach(r=>{if(!byPts.has(r.p))byPts.set(r.p,[]);byPts.get(r.p).push(r)});
-  byPts.forEach(tied=>{if(tied.length<2)return;const names=new Set(tied.map(r=>r.name));
-    matches.filter(m=>decided(m)&&names.has(m.p1)&&names.has(m.p2)).forEach(m=>{tab.get(m.winner===1?m.p1:m.p2).h2h+=2})});
-  return rows.sort((a,b)=>b.p-a.p||b.h2h-a.h2h||(b.gw-b.gl)-(a.gw-a.gl)||b.gw-a.gw||a.name.localeCompare(b.name,'sk'));
+  byPts.forEach(tied=>{
+    if(tied.length<2)return;
+    const names=new Set(tied.map(r=>r.name));
+    const mutual=matches.filter(m=>m.p1&&m.p2&&m.p1!==m.p2&&names.has(m.p1)&&names.has(m.p2));
+    const pairs=new Set(mutual.map(m=>JSON.stringify([m.p1,m.p2].sort())));
+    // Match the manager: use head-to-head only when every tied pair has finished.
+    if(pairs.size!==tied.length*(tied.length-1)/2||mutual.some(m=>!decided(m)))return;
+    mutual.forEach(m=>{
+      const s1=Number(m.s1)||0,s2=Number(m.s2)||0,a=tab.get(m.p1),b=tab.get(m.p2);
+      tab.get(m.winner===1?m.p1:m.p2).h2h+=2;
+      a.h2hDiff+=s1-s2;b.h2hDiff+=s2-s1;
+      a.h2hScoreFor+=s1;b.h2hScoreFor+=s2;
+    });
+  });
+  return rows.sort((a,b)=>b.p-a.p||b.h2h-a.h2h||b.h2hDiff-a.h2hDiff||b.h2hScoreFor-a.h2hScoreFor||(b.gw-b.gl)-(a.gw-a.gl)||b.gw-a.gw||a.name.localeCompare(b.name,'sk'));
 }
 
 /* ---------- tournament view model ---------- */

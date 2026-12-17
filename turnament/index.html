@@ -4392,9 +4392,12 @@ function rrTable(players, matches){
   tiedByPoints.forEach(tied=>{
     if(tied.length<2)return;
     const tiedNames=new Set(tied.map(row=>row.name));
+    const mutual=matches.filter(m=>m.p1&&m.p2&&m.p1.name!==m.p2.name&&tiedNames.has(m.p1.name)&&tiedNames.has(m.p2.name));
+    const pairs=new Set(mutual.map(m=>JSON.stringify([m.p1.name,m.p2.name].sort())));
+    // Neúplnú minitabuľku ignorujeme: každý s každým musí mať dohraný zápas.
+    if(pairs.size!==tied.length*(tied.length-1)/2||mutual.some(m=>m.winner!==1&&m.winner!==2))return;
     const mini=new Map(tied.map(row=>[row.name,{points:0,scoreFor:0,scoreAgainst:0}]));
-    matches.forEach(match=>{
-      if(!match.winner||!match.p1||!match.p2||!tiedNames.has(match.p1.name)||!tiedNames.has(match.p2.name))return;
+    mutual.forEach(match=>{
       const s1=Number(match.s1)||0,s2=Number(match.s2)||0;
       const winner=match.winner===1?match.p1:match.p2;
       mini.get(match.p1.name).scoreFor+=s1;
