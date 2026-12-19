@@ -147,6 +147,13 @@
     .pr.adv{border-left-color:var(--green);background:rgba(38,208,125,.06)}
     .pr.wait{border-left-color:var(--gold);background:var(--gold-dim)}
     .pr.out{opacity:.5}.pr.out .pn{text-decoration:line-through;text-decoration-color:rgba(227,81,73,.8)}
+    .pr.manual-row{grid-template-columns:22px minmax(0,1fr) auto}
+    .pr.manual-row.out{opacity:1;border-left-color:var(--red);background:var(--red-dim)}
+    .pr.manual-row .elimination-label{min-height:26px}
+    .pr.manual-row .elimination-label input{padding:0;min-height:0;max-width:17px}
+    .pr.manual-row .elimination-label input:checked+span{color:#ff9d97}
+    .tc-a button.manual-close{color:var(--green)}
+    .tc-a button:disabled{opacity:.4;cursor:not-allowed}
     .pill{font-size:.6rem;font-weight:900;letter-spacing:.07em;padding:3px 7px;border-radius:99px;text-transform:uppercase}
     .pill.adv{color:var(--green);background:var(--green-dim)}.pill.wait{color:var(--gold);background:var(--gold-dim)}.pill.out{color:#ff9d97;background:var(--red-dim)}.pill.none{display:none}
     .tc-clk{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--muted-2);margin-top:-4px}
@@ -356,6 +363,7 @@ Martin Horváth"></textarea>
   let session=null;
   let busy=false;
   let refreshTimer=null;
+  let stateRequest=0;
   let scoreInfo=null,rulesDirty=false,roundInfo=null;
   const tableScore=id=>(scoreInfo?.tables||[]).find(x=>x.table_id===id)||null;
   document.addEventListener('click',e=>{const a=e.target.closest('a[href*="/karty-stol/"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();window.open(a.href,'_blank','noopener')});
@@ -571,6 +579,11 @@ Martin Horváth"></textarea>
     const cur=Number(state.settings.current_round_number)||1,done=state.settings.status==='completed';
     el.innerHTML=plan.map((p,i)=>{const k=i+1;const cls=done||k<cur?'done':k===cur?'cur':'';return `<div class="ps ${cls}"><div class="l">${(done||k<cur)?'✓ ':''}${stepLabel(i,plan.length)}</div><div class="v">${p.players}<small>hráčov · ${p.tables} ${p.tables===1?'stôl':p.tables<5?'stoly':'stolov'}</small></div></div>`}).join('');
   }
+  function manualEliminationAllowed(round,table,isCurrent){
+    const info=tableScore(table.id);
+    // The existing owner-only RPCs are used only for the open, unscored table in the current qualification round.
+    return !!(isCurrent&&round.type!=='final'&&table.status==='open'&&info&&Number(info.games)===0&&!Object.keys(info.places||{}).length);
+  }
   function tableRows(round,table,isCurrent){
     const info=tableScore(table.id),totals=info?.totals||{},places=info?.places||{},rule=info?.rule||null;
     const hasScores=info&&info.games>0;
@@ -584,8 +597,13 @@ Martin Horváth"></textarea>
       return (a.seat||0)-(b.seat||0);
     });
     const closed=table.status==='completed',per=rule?Math.min(rule.per_table,players.length-1):0;
+    const manual=manualEliminationAllowed(round,table,isCurrent);
     return players.map((p,i)=>{
       let cls='',pill='';
+      if(manual){
+        const eliminated=p.outcome==='eliminated';
+        return `<div class="pr manual-row${eliminated?' out':''}"><span class="pp">${i+1}.</span><span class="pn">${escH(p.name)}</span><label class="elimination-label"><input type="checkbox" data-eliminate="${escH(p.id)}" aria-label="Vypadáva: ${escH(p.name)}"${eliminated?' checked':''}${busy?' disabled':''}><span>Vypadáva</span></label></div>`;
+      }
       if(round.type!=='final'&&closed){
         const place=places[p.id];
         if(p.outcome==='eliminated'){cls='out';pill='<span class="pill out">Vypadol</span>'}
@@ -610,6 +628,9 @@ Martin Horváth"></textarea>
   setInterval(tickClocks,1000);
   function tableCard(round,table,isCurrent){
     const info=tableScore(table.id),games=Number(scoreInfo?.rules?.games_per_table)||5,played=info?.games||0,closed=table.status==='completed';
+    const manual=manualEliminationAllowed(round,table,isCurrent);
+    const marked=(table.players||[]).filter(p=>p.outcome==='eliminated').length;
+    const canClose=manual&&!busy&&marked>0&&marked<(table.players||[]).length;
     const chip=closed?'<span class="chip ok">✓ Ukončený</span>':played?'<span class="chip">● Hrá sa</span>':'<span class="chip idle">Čaká na zápis</span>';
     const dots=Array.from({length:Math.min(games,12)},(_,k)=>`<i class="${k<played?'on':''}"></i>`).join('');
     const card=document.createElement('div');card.className='tc'+(closed?' done':'');
@@ -617,9 +638,11 @@ Martin Horváth"></textarea>
       <div class="gp">${dots}<span>hra ${played}/${games}</span></div>
       ${clockLine(table,info)}
       <div class="plist">${tableRows(round,table,isCurrent)}</div>
-      <div class="tc-a">${info?.token?`<button type="button" data-qr="1">▦ QR zápisu</button><a href="${sheetUrl(info.token)}" target="_blank" rel="noopener">Otvoriť zápis ↗</a>`:''}${closed&&isCurrent&&round.type!=='final'?`<button type="button" class="muted" data-reopen="1">Znovu otvoriť stôl</button>`:''}</div>`;
+      <div class="tc-a">${info?.token?`<button type="button" data-qr="1">▦ QR zápisu</button><a href="${sheetUrl(info.token)}" target="_blank" rel="noopener">Otvoriť zápis ↗</a>`:''}${manual?`<button type="button" class="manual-close" data-manual-close="1"${canClose?'':' disabled'}>Ukončiť stôl</button>`:''}${closed&&isCurrent&&round.type!=='final'?`<button type="button" class="muted" data-reopen="1">Znovu otvoriť stôl</button>`:''}</div>`;
     card.querySelector('[data-qr]')?.addEventListener('click',()=>openQr(table));
-    card.querySelector('[data-reopen]')?.addEventListener('click',()=>{if(confirm(`Znovu otvoriť ${table.name}? Zapisovateľ potom môže opraviť body a stôl ukončiť znova.`))setTableStatus(table.id,'open')});
+    card.querySelectorAll('[data-eliminate]').forEach(input=>input.addEventListener('change',()=>setEliminated(table.id,input.dataset.eliminate,input.checked)));
+    card.querySelector('[data-manual-close]')?.addEventListener('click',()=>setTableStatus(table.id,'completed'));
+    card.querySelector('[data-reopen]')?.addEventListener('click',()=>{if(confirm(`Znovu otvoriť ${table.name}? Môžeš opraviť vypadávajúcich hráčov alebo výsledky a stôl ukončiť znova.`))setTableStatus(table.id,'open')});
     return card;
   }
   function renderRound(round,isCurrent,index,total){
@@ -643,7 +666,7 @@ Martin Horváth"></textarea>
     if(isCurrent){
       const foot=document.createElement('div');foot.className='rnd-foot';
       const all=allTablesClosed(round);
-      foot.innerHTML=all?'<span>Všetky stoly sú ukončené. Ďalšie kolo sa vytvára automaticky…</span>':`<span>Stoly ukončuje zapisovateľ cez zápis stola. Keď budú ukončené všetky, ďalšie kolo sa vytvorí <b>automaticky</b>.</span>`;
+      foot.innerHTML=all?'<span>Všetky stoly sú ukončené. Potvrď vytvorenie ďalšieho kola.</span>':`<span>Stôl ukončí zapisovateľ cez scoreboard alebo označ vypadávajúcich hráčov a ukonči stôl ručne.</span>`;
       if(all){const b=document.createElement('button');b.type='button';b.className='btn btn-secondary';b.textContent='Vygenerovať ďalšie kolo';b.disabled=busy;b.addEventListener('click',advanceRound);foot.appendChild(b)}
       block.appendChild(foot);
     }
@@ -719,7 +742,9 @@ Martin Horváth"></textarea>
   }
   async function loadState(silent=false){
     if(!tournamentId)throw new Error('V odkaze chýba ID turnaja.');
+    const request=++stateRequest;
     const {data,error}=await cspAuth.client.rpc('get_card_tournament_state',{p_tournament_id:tournamentId});
+    if(request!==stateRequest)return;
     if(error)throw error;
     state=data;
     renderTournament();
@@ -728,12 +753,15 @@ Martin Horváth"></textarea>
   }
   async function runRpc(name,args,successText){
     if(busy)return;
+    // Invalidate any poll launched before an organizer's edit.
+    stateRequest++;
     setBusy(true);message('');
     try{
       const {data,error}=await cspAuth.client.rpc(name,args);
       if(error)throw error;
       state=data;
       renderTournament();
+      loadTotals();
       sync(true,'Zmeny sú uložené na všetkých zariadeniach');
       if(successText)message(successText,'success');
     }catch(error){
