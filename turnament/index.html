@@ -2074,9 +2074,11 @@ async function silentSyncMatches(tournamentId){
   try{
     const matchRows=await reloadRealMatches();
     const oldCount=curT.rr?.matches?.length;
+    const oldSchedule=curT.format==='rr'?JSON.stringify((curT.rr?.matches||[]).map(m=>[m.round,m.p1?.id,m.p2?.id])):null;
     const rebuilt=rebuildRepairedRR(curT,matchRows);
     applyMatchRowsToBracket(matchRows);
-    if(rebuilt&&oldCount!==curT.rr?.matches?.length){const area=document.getElementById('matchArea');if(area)area.innerHTML=renderMatchArea(curT);}
+    const changedSchedule=oldSchedule!==null&&oldSchedule!==JSON.stringify((curT.rr?.matches||[]).map(m=>[m.round,m.p1?.id,m.p2?.id]));
+    if(changedSchedule||(rebuilt&&oldCount!==curT.rr?.matches?.length)){const area=document.getElementById('matchArea');if(area)area.innerHTML=renderMatchArea(curT);}
     else patchAllVisibleMatches();
   }catch(err){
     console.error('[turnament] silent match sync:',err);
@@ -2096,6 +2098,12 @@ async function handleRealtimeMatch(payload,tournamentId){
   if(!row.round_key){ await silentSyncMatches(tournamentId); return; }
   realMatchesByKey.set(row.round_key,row);
 
+  const rrScheduleChanged=curT.format==='rr'&&previous&&(Number(previous.round_number)!==Number(row.round_number)||previous.player1_id!==row.player1_id||previous.player2_id!==row.player2_id);
+  if(rrScheduleChanged){
+    applyManualPairingRows([row]);
+    const area=document.getElementById('matchArea');
+    if(area)area.innerHTML=renderMatchArea(curT);
+  }
   const justCompleted=row.status==='completed' && previous?.status!=='completed';
   if(justCompleted){
     // Only a finished match changes advancement/bracket structure.
@@ -3499,6 +3507,13 @@ function applyPairingOverrides(t){
 }
 function applyManualPairingRows(matchRows){
   if(!curT||!Array.isArray(matchRows))return;
+  // RR round placement is stored on the real match without changing its stable number or key.
+  if(curT.format==='rr'){
+    matchRows.forEach(row=>{
+      const m=matchFromDbRow(row),round=Number(row.round_number);
+      if(m&&Number.isInteger(round)&&round>0)m.round=round;
+    });
+  }
   if(!curT.pairingOverrides||typeof curT.pairingOverrides!=='object')curT.pairingOverrides={};
   matchRows.filter(row=>row?.pairing_manual_override).forEach(row=>{
     const m=matchFromDbRow(row),p1=pairingPlayerObject(row.player1_id),p2=pairingPlayerObject(row.player2_id);
@@ -3993,7 +4008,7 @@ function renderMatchList(t){
     html+=`</div></div></div>`;
     html+=`<div class="branch-label win" style="margin-top:18px">Zoznam zápasov · hráčov v kole môžeš prehodiť potiahnutím</div>`;
     let lastRound=0;
-    rr.matches.forEach((m,mi)=>{ if(m.round!==lastRound){ html+=`<div class="round-head" style="margin-top:12px"><span class="round-name">Kolo ${m.round}</span>${roundRaceControlByKey(`RR:${m.round}`)}</div>`; lastRound=m.round; } html+=matchRow(m,`rr:${mi}`); });
+    rr.matches.map((m,mi)=>({m,mi})).sort((a,b)=>Number(a.m.round)-Number(b.m.round)||a.mi-b.mi).forEach(({m,mi})=>{ if(m.round!==lastRound){ html+=`<div class="round-head" style="margin-top:12px"><span class="round-name">Kolo ${m.round}</span>${roundRaceControlByKey(`RR:${m.round}`)}</div>`; lastRound=m.round; } html+=matchRow(m,`rr:${mi}`); });
     return html;
   }
   else {
@@ -4626,7 +4641,7 @@ function tournamentSmartMatchEntries(t){
   }
   if(t?.thirdPlaceMatch)add(t.thirdPlaceMatch,'third:0:0');
 
-  return out.sort((a,b)=>a.number-b.number);
+  return out.sort((a,b)=>(t?.format==='rr'?Number(a.m.round)-Number(b.m.round):0)||a.number-b.number);
 }
 
 function smartCandidateReady(entry,busyPlayers,resourceId){
