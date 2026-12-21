@@ -10,6 +10,7 @@
 .sim-field label,.sim-result label{display:block;color:var(--muted2);font-size:13px;font-weight:550;margin-bottom:7px;line-height:1.4}
 .sim-input{position:relative}.sim-input input{width:100%;height:48px;font-size:20px;font-weight:650;padding:8px 55px 8px 13px;color:var(--fg);background:#090d0e;color-scheme:dark;min-width:0}
 .sim-input input::-webkit-inner-spin-button{opacity:1}.sim-input span{position:absolute;right:26px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);font-size:12px}
+.sim-rental-extra{display:grid;gap:12px}.sim-extra-table{border:1px solid var(--line);border-radius:11px;padding:12px;background:#090d0e;margin-bottom:5px}.sim-extra-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:13px;font-weight:650;color:var(--fg)}.sim-extra-head button{background:transparent;border:0;color:var(--muted2);padding:4px;cursor:pointer;font-size:12px}.sim-extra-head button:hover{color:var(--red)}.sim-extra-table .sim-field:last-child{margin-bottom:0}.sim-add-table{width:100%;margin:2px 0 10px;padding:10px 12px;border:1px dashed var(--line);border-radius:9px;background:transparent;color:var(--gold);font:inherit;font-weight:650;cursor:pointer}.sim-add-table:hover{border-color:var(--gold)}.sim-table-count{font-size:12px;color:var(--muted);margin:0 0 17px}.sim-table-count output{color:var(--fg);font-weight:650}
 .sim-subtotal{margin-top:auto;border-top:1px solid var(--line);padding-top:17px}.sim-subtotal span{display:block;color:var(--muted);font-size:12px}.sim-subtotal output{display:block;color:var(--gold);font-size:clamp(23px,2.4vw,30px);font-weight:700;letter-spacing:-.8px;overflow-wrap:anywhere}
 .sim-summary{margin-top:16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:30px;align-items:center;padding:26px}.sim-summary h2{font-size:19px;margin:0 0 15px}
 .sim-line{display:flex;align-items:center;gap:12px;margin:12px 0;font-size:14px}.sim-dot{width:9px;height:9px;border-radius:50%;flex:none}.sim-name{flex:1}.sim-line output{font-weight:650;white-space:nowrap}.sim-percent{font-size:12px;color:var(--muted);width:46px;text-align:right}
@@ -35,7 +36,7 @@
 <main class="main"><header class="topbar"><div><strong id="clubName">Club Manager</strong> · Simulácia</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a class="ghost" href="/profil-ul/">← Späť na profil</a><button type="button" class="ghost" id="logout">Odhlásiť</button></div></header>
 <section class="content"><div class="page-head"><h1>Simulácia – biliard</h1><p>Mesačná výkonnosť: prenájom stolov, permanentky, bar a nájom priestorov.</p></div>
 <div id="simStatus" class="notice" role="status">Načítavam…</div>
-<div id="simulation" hidden><div class="sim-grid"><section class="sim-card" aria-labelledby="rental-title"><div class="sim-number">01 / PRENÁJOM</div><h2 id="rental-title">Prenájom stolov</h2><div class="sim-field"><label for="count">Počet biliardových stolov</label><div class="sim-input"><input type="number" id="count" min="0" step="1" value="1" inputmode="numeric"><span>ks</span></div></div><div class="sim-field"><label for="hours">Prenajaté hodiny na jeden stôl za mesiac</label><div class="sim-input"><input type="number" id="hours" min="0" step="any" value="60" inputmode="decimal"><span>h</span></div></div><div class="sim-field"><label for="price">Cena prenájmu za hodinu</label><div class="sim-input"><input type="number" id="price" min="0" step="0.01" value="6" inputmode="decimal"><span>€</span></div></div><div class="sim-subtotal"><span>Tržba z prenájmu</span><output id="rental" for="count hours price">360,00 €</output></div></section>
+<div id="simulation" hidden><div class="sim-grid"><section class="sim-card" aria-labelledby="rental-title"><div class="sim-number">01 / PRENÁJOM</div><h2 id="rental-title">Prenájom stolov</h2><div class="sim-field"><label for="count">Počet biliardových stolov s rovnakými podmienkami</label><div class="sim-input"><input type="number" id="count" min="0" step="1" value="1" inputmode="numeric"><span>ks</span></div></div><div class="sim-field"><label for="hours">Prenajaté hodiny na jeden stôl za mesiac</label><div class="sim-input"><input type="number" id="hours" min="0" step="any" value="60" inputmode="decimal"><span>h</span></div></div><div class="sim-field"><label for="price">Cena prenájmu za hodinu</label><div class="sim-input"><input type="number" id="price" min="0" step="0.01" value="6" inputmode="decimal"><span>€</span></div></div><div id="extraTables" class="sim-rental-extra"></div><button type="button" class="sim-add-table" id="addTable">+ Pridať stôl</button><p class="sim-table-count">Spolu stolov: <output id="rentalCount" aria-live="polite">1</output></p><div class="sim-subtotal"><span>Tržba z prenájmu</span><output id="rental" for="count hours price">360,00 €</output></div></section>
 <section class="sim-card" aria-labelledby="membership-title"><div class="sim-number">02 / ČLENSTVO</div><h2 id="membership-title">Mesačné permanentky</h2><div class="sim-field"><label for="passes">Počet permanentiek</label><div class="sim-input"><input type="number" id="passes" min="0" step="1" value="36" inputmode="numeric"><span>ks</span></div></div><div class="sim-field"><label for="passPrice">Cena permanentky</label><div class="sim-input"><input type="number" id="passPrice" min="0" step="0.01" value="40" inputmode="decimal"><span>€</span></div></div><div class="sim-subtotal"><span>Tržba z permanentiek</span><output id="membership" for="passes passPrice">1 440,00 €</output></div></section>
 <section class="sim-card" aria-labelledby="barRevenue-title"><div class="sim-number">03 / BAR</div><h2 id="barRevenue-title">Bar</h2><div class="sim-field"><label for="people">Počet návštev zákazníkov za mesiac</label><div class="sim-input"><input type="number" id="people" min="0" step="1" value="180" inputmode="numeric"><span>os.</span></div></div><div class="sim-field"><label for="spend">Priemerná útrata na osobu</label><div class="sim-input"><input type="number" id="spend" min="0" step="0.01" value="10" inputmode="decimal"><span>€</span></div></div><div class="sim-subtotal"><span>Tržba z baru</span><output id="barRevenue" for="people spend">1 800,00 €</output></div></section>
 <section class="sim-card" aria-labelledby="rentCost-title"><div class="sim-number">04 / NÁKLADY</div><h2 id="rentCost-title">Výška nájmu</h2><div class="sim-field"><label for="premisesRent">Mesačný nájom priestorov</label><div class="sim-input"><input type="number" id="premisesRent" min="0" step="0.01" value="1900" inputmode="decimal"><span>€</span></div></div><div class="sim-subtotal"><span>Mesačný náklad na nájom</span><output id="rentCost" for="premisesRent" class="sim-expense">1 900,00 €</output></div></section></div>
@@ -56,8 +57,28 @@ const integers=new Set(['count','passes','people']);
 const num=id=>{const v=Number(el(id).value);return Number.isFinite(v)?Math.max(0,integers.has(id)?Math.floor(v):v):0};
 const money=new Intl.NumberFormat('sk-SK',{style:'currency',currency:'EUR'}),fmt=v=>money.format(v);
 let key;
+let extraTables=[];
+const nonNegative=v=>{const n=Number(v);return Number.isFinite(n)?Math.max(0,n):0;};
+function renderExtraTables(){
+ const root=el('extraTables');
+ root.innerHTML='';
+ extraTables.forEach((table,index)=>{
+  const box=document.createElement('div');
+  box.className='sim-extra-table';
+  box.innerHTML=`<div class="sim-extra-head"><span>Ďalší stôl ${index+1}</span><button type="button" data-remove aria-label="Odstrániť ďalší stôl ${index+1}">Odstrániť</button></div><div class="sim-field"><label for="extra-hours-${index}">Prenajaté hodiny za mesiac</label><div class="sim-input"><input type="number" id="extra-hours-${index}" min="0" step="any" inputmode="decimal" data-field="hours"><span>h</span></div></div><div class="sim-field"><label for="extra-price-${index}">Cena prenájmu za hodinu</label><div class="sim-input"><input type="number" id="extra-price-${index}" min="0" step="0.01" inputmode="decimal" data-field="price"><span>€</span></div></div>`;
+  for(const field of ['hours','price']){
+   const input=box.querySelector('[data-field="'+field+'"]');
+   input.value=String(table[field]);
+   input.addEventListener('input',()=>{table[field]=nonNegative(input.value);calculate();});
+   input.addEventListener('change',()=>{table[field]=nonNegative(input.value);if(input.value!==''&&Number(input.value)!==table[field])input.value=String(table[field]);calculate();});
+  }
+  box.querySelector('[data-remove]').addEventListener('click',()=>{extraTables.splice(index,1);renderExtraTables();calculate();});
+  root.appendChild(box);
+ });
+}
 function calculate(){
- const rental=num('count')*num('hours')*num('price'),membership=num('passes')*num('passPrice'),bar=num('people')*num('spend'),total=rental+membership+bar;
+ const rental=num('count')*num('hours')*num('price')+extraTables.reduce((sum,t)=>sum+t.hours*t.price,0),membership=num('passes')*num('passPrice'),bar=num('people')*num('spend'),total=rental+membership+bar;
+ el('rentalCount').textContent=String(num('count')+extraTables.length);
  for(const [name,value,output] of [['rental',rental,'rental'],['membership',membership,'membership'],['bar',bar,'barRevenue']]){
   const pct=total>0&&Number.isFinite(total)?value/total*100:0;
   el(output).textContent=fmt(value);
@@ -71,7 +92,7 @@ function calculate(){
  el('rentSummary').textContent=fmt(-rent);
  el('balance').textContent=fmt(balance);
  el('balance').classList.toggle('negative',balance<0);
- if(key)try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(ids.map(id=>[id,num(id)]))))}catch(_){}
+ if(key)try{localStorage.setItem(key,JSON.stringify({...Object.fromEntries(ids.map(id=>[id,num(id)])),extraTables}))}catch(_){}
 }
 async function init(){
  if(!A)throw Error('Club Manager sa nepodarilo načítať.');
@@ -80,7 +101,9 @@ async function init(){
  if(!session?.user?.id)throw Error('LOGIN_REQUIRED');
  el('clubName').textContent=ctx.club?.name||'Club Manager';
  key='csp-cm-simulation-v1:'+session.user.id+':'+(ctx.club?.id||'no-club');
- try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){for(const id of ids){const v=saved[id];if(typeof v==='number'&&Number.isFinite(v)&&v>=0)el(id).value=String(integers.has(id)?Math.floor(v):v)}}}catch(_){}
+ try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){for(const id of ids){const v=saved[id];if(typeof v==='number'&&Number.isFinite(v)&&v>=0)el(id).value=String(integers.has(id)?Math.floor(v):v)}if(Array.isArray(saved.extraTables))extraTables=saved.extraTables.filter(t=>t&&typeof t==='object').map(t=>({hours:nonNegative(t.hours),price:nonNegative(t.price)}));}}catch(_){}
+ renderExtraTables();
+ el('addTable').addEventListener('click',()=>{extraTables.push({hours:num('hours'),price:num('price')});renderExtraTables();calculate();});
  for(const id of ids){el(id).addEventListener('input',calculate);el(id).addEventListener('change',()=>{if(el(id).value!==''&&num(id)!==Number(el(id).value))el(id).value=String(num(id));calculate()})}
  calculate();
  el('simStatus').hidden=true;
