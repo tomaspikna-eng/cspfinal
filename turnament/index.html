@@ -226,10 +226,11 @@ input:focus,select:focus{border-color:var(--gold)}
 .bracket-match-key{padding:5px 9px;background:rgba(255,255,255,.025);font-family:var(--mono);font-size:.58rem;color:var(--muted)}
 .bracket-player{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 9px;font-size:.78rem;font-weight:700;border-top:1px solid var(--line-2)}
 .bracket-player.win{color:var(--green)}.bracket-score{font-family:var(--mono);color:var(--gold)}
-.pair-draggable{cursor:grab!important;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;transition:background .12s,border-color .12s,opacity .12s}
+.pair-draggable{cursor:grab!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:relative;transition:background .12s,border-color .12s,opacity .12s}
 .pair-draggable::before{content:'⋮⋮';margin-right:5px;color:var(--gold);font-size:.65rem;letter-spacing:-.14em;opacity:.72}
 .pair-draggable:hover{background:rgba(212,168,67,.08)}
 .pair-dragging{opacity:.38;background:rgba(212,168,67,.12)!important}
+.pair-selected{outline:2px solid var(--gold);outline-offset:-2px;background:rgba(212,168,67,.16)!important}
 .pair-drop-target{background:rgba(38,208,125,.13)!important;outline:1px solid rgba(38,208,125,.55);outline-offset:-1px}
 .pair-drop-invalid{background:rgba(227,81,73,.10)!important;outline:1px solid rgba(227,81,73,.42);outline-offset:-1px}
 .match-row .mt-side.pair-draggable{padding:6px 8px;border-radius:7px}
@@ -3493,8 +3494,12 @@ function pairingRoundPool(loc){
   });
   return players;
 }
+function pairingAllowedForLoc(loc){
+  // Ručné prehadzovanie hráčov v zápasoch je vypnuté vo všetkých formátoch (RR, skupiny aj pavúk).
+  return false;
+}
 function canEditPairing(m,loc){
-  return pairingMatchEditable(m,loc)&&pairingRoundPool(loc).length>=2;
+  return pairingAllowedForLoc(loc)&&pairingMatchEditable(m,loc)&&pairingRoundPool(loc).length>=2;
 }
 function applyPairingOverrides(t){
   if(!t||!t.pairingOverrides||typeof t.pairingOverrides!=='object')return;
@@ -3535,6 +3540,12 @@ function pairingClearDragClasses(){
 }
 async function persistPairingSwap(source,target){
   if(!source||!target)return;
+  if(!pairingAllowedForLoc(source.entry.loc)||!pairingAllowedForLoc(target.entry.loc)){
+    toast('Prehadzovanie hráčov v zápasoch je vypnuté.',true);return;
+  }
+  if(source.id===target.id)return;
+  const nameOf=id=>pairingPlayerObject(id)?.name||'hráča';
+  if(!confirm(`Prehodiť hráčov ${nameOf(source.id)} a ${nameOf(target.id)}?`)){pairingClearDragClasses();return;}
   if(source.entry.loc===target.entry.loc&&source.side===target.side)return;
   if(pairingRoundToken(source.entry.loc)!==pairingRoundToken(target.entry.loc)){
     toast('Hráčov možno presúvať iba v rámci rovnakého kola a skupiny.',true);return;
@@ -3636,43 +3647,51 @@ function pairingDragEnd(){
   pairingClearDragClasses();
 }
 
-let pairingPointerState=null;
+let pairingPointerState=null,pairingTouchPick=null;
+function pairingTouchClearPick(){
+  pairingTouchPick=null;
+  document.querySelectorAll('.pair-selected').forEach(el=>el.classList.remove('pair-selected'));
+}
 function pairingPointerStart(event,loc,side){
   if(event.pointerType==='mouse')return;
   const slot=pairingSlot(loc,side);
   if(!slot)return;
-  pairingPointerState={...slot,startX:event.clientX,startY:event.clientY,active:false,pointerId:event.pointerId,sourceEl:event.currentTarget};
-  event.currentTarget.setPointerCapture?.(event.pointerId);
+  const el=event.currentTarget;
+  const state={...slot,startX:event.clientX,startY:event.clientY,pointerId:event.pointerId,el,longPress:false,moved:false};
+  state.timer=setTimeout(()=>{
+    if(pairingPointerState!==state||state.moved)return;
+    state.longPress=true;
+    pairingTouchClearPick();
+    pairingTouchPick=slot;
+    el.classList.add('pair-selected');
+    try{navigator.vibrate?.(30)}catch(_){}
+    toast('Ťukni na hráča v tom istom kole, s ktorým ho chceš prehodiť.');
+  },550);
+  pairingPointerState=state;
 }
 function pairingPointerMove(event){
   const state=pairingPointerState;
   if(!state||state.pointerId!==event.pointerId)return;
-  const dist=Math.hypot(event.clientX-state.startX,event.clientY-state.startY);
-  if(!state.active&&dist<8)return;
-  state.active=true;
-  event.preventDefault();
-  state.sourceEl?.classList.add('pair-dragging');
-  document.querySelectorAll('.pair-drop-target,.pair-drop-invalid')
-    .forEach(el=>el.classList.remove('pair-drop-target','pair-drop-invalid'));
-  const el=document.elementFromPoint(event.clientX,event.clientY)?.closest?.('[data-pair-loc][data-pair-side]');
-  if(!el)return;
-  const loc=el.dataset.pairLoc,side=Number(el.dataset.pairSide);
-  const valid=pairingRoundToken(state.entry.loc)===pairingRoundToken(loc)&&!!pairingSlot(loc,side);
-  el.classList.add(valid?'pair-drop-target':'pair-drop-invalid');
+  if(Math.hypot(event.clientX-state.startX,event.clientY-state.startY)>8){
+    state.moved=true;clearTimeout(state.timer);pairingPointerState=null; // posúvanie stránky: nič nemeníme
+  }
 }
 async function pairingPointerEnd(event){
   const state=pairingPointerState;
   if(!state||state.pointerId!==event.pointerId)return;
   pairingPointerState=null;
-  if(!state.active){pairingClearDragClasses();return;}
-  event.preventDefault();
-  event.stopPropagation();
-  const el=document.elementFromPoint(event.clientX,event.clientY)?.closest?.('[data-pair-loc][data-pair-side]');
-  const target=el?pairingSlot(el.dataset.pairLoc,Number(el.dataset.pairSide)):null;
-  pairingClearDragClasses();
-  if(target)await persistPairingSwap(state,target);
+  clearTimeout(state.timer);
+  if(state.longPress||state.moved)return;
+  if(!pairingTouchPick)return;
+  event.preventDefault();event.stopPropagation();
+  const source=pairingTouchPick;pairingTouchClearPick();
+  if(source.entry.loc===state.entry.loc&&source.side===state.side)return;
+  if(pairingRoundToken(source.entry.loc)!==pairingRoundToken(state.entry.loc)){toast('Hráčov možno presúvať iba v rámci rovnakého kola.',true);return;}
+  const target=pairingSlot(state.entry.loc,state.side);
+  if(target)await persistPairingSwap(source,target);
 }
 function pairingPointerCancel(){
+  if(pairingPointerState)clearTimeout(pairingPointerState.timer);
   pairingPointerState=null;
   pairingClearDragClasses();
 }
@@ -4006,7 +4025,7 @@ function renderMatchList(t){
     });
     if(rrConflictNumbers(t).length)html+='<div class="note-box">Duplicitné výsledky '+rrConflictNumbers(t).map(n=>'#'+Number(n)).join(', ')+' sú dočasne nezapočítané do potvrdenia správneho výsledku.</div>';
     html+=`</div></div></div>`;
-    html+=`<div class="branch-label win" style="margin-top:18px">Zoznam zápasov · hráčov v kole môžeš prehodiť potiahnutím</div>`;
+    html+=`<div class="branch-label win" style="margin-top:18px">Zoznam zápasov</div>`;
     let lastRound=0;
     rr.matches.map((m,mi)=>({m,mi})).sort((a,b)=>Number(a.m.round)-Number(b.m.round)||a.mi-b.mi).forEach(({m,mi})=>{ if(m.round!==lastRound){ html+=`<div class="round-head" style="margin-top:12px"><span class="round-name">Kolo ${m.round}</span>${roundRaceControlByKey(`RR:${m.round}`)}</div>`; lastRound=m.round; } html+=matchRow(m,`rr:${mi}`); });
     return html;
