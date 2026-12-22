@@ -230,34 +230,70 @@ let currentSession = null;
    itself (all admins share equal CMS access). Used for both the cover
    image and content image/gallery blocks below, rather than the old
    base64-inline approach which bloated the `content` text column. */
-async function uploadToStorage(file){
-  if(file.size > 5*1024*1024){ toast('Obrázok je príliš veľký (max 5MB).', true); return null; }
-  const ext = (file.name.split('.').pop()||'jpg').toLowerCase();
-  const path = `editor/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+/* Pred odoslaním obrázok zmenšíme a skomprimujeme (menší súbor = menej prerušených spojení),
+   potom ho skúsime poslať cez náš web, pri výpadku spojenia ešte raz a nakoniec priamo do úložiska. */
+async function compressImage(file){
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type||'')) return file;
   try{
-    const { data: { session } } = await cspAuth.client.auth.getSession();
-    if(!session?.access_token){ toast('Prihlásenie vypršalo. Prihlás sa znova.', true); return null; }
-    const response = await cspAuth.withTimeout(fetch('/api/cms-upload?path='+encodeURIComponent(path),{
-      method:'POST',
-      headers:{
-        'Authorization':'Bearer '+session.access_token,
-        'Content-Type':file.type||'application/octet-stream'
-      },
-      body:file
-    }),20000,'upload image');
-    let payload={};
-    try{ payload=await response.json(); }catch(_){}
-    if(!response.ok){
-      console.error('[cms-editor] Upload failed:',response.status,payload);
-      toast(payload?.error||'Nahrávanie zlyhalo.',true);
-      return null;
+    const bmp = await createImageBitmap(file);
+    const max = 1920, k = Math.min(1, max/Math.max(bmp.width,bmp.height));
+    const w = Math.round(bmp.width*k), h = Math.round(bmp.height*k);
+    const c = document.createElement('canvas'); c.width=w; c.height=h;
+    c.getContext('2d').drawImage(bmp,0,0,w,h);
+    let blob = await new Promise(r=>c.toBlob(r,'image/webp',0.86));
+    if(!blob || blob.type!=='image/webp'){
+      const ctx=c.getContext('2d'); ctx.globalCompositeOperation='destination-over'; ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h);
+      blob = await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
     }
-    return payload.publicUrl||null;
-  }catch(err){
-    console.error('[cms-editor] Upload failed:',err);
-    toast('Nahrávanie zlyhalo.', true);
-    return null;
+    if(!blob || blob.size >= file.size) return file;
+    const ext = blob.type==='image/webp'?'webp':'jpg';
+    return new File([blob], file.name.replace(/\.[^.]+$/,'')+'.'+ext, {type:blob.type});
+  }catch(err){ console.warn('[cms-editor] compress skipped:',err); return file; }
+}
+async function uploadViaProxy(file,path,token){
+  const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(),25000);
+  try{
+    const response = await fetch('/api/cms-upload?path='+encodeURIComponent(path),{
+      method:'POST', signal:ctrl.signal,
+      headers:{'Authorization':'Bearer '+token,'Content-Type':file.type||'application/octet-stream'},
+      body:file
+    });
+    let payload={}; try{ payload=await response.json(); }catch(_){}
+    if(!response.ok) return {fatal:true, error:payload?.error||('Nahrávanie zlyhalo ('+response.status+').')};
+    return {url:payload.publicUrl||null};
+  }catch(err){ return {network:true, error:err}; }
+  finally{ clearTimeout(t); }
+}
+async function uploadDirect(file,path){
+  try{
+    const { error } = await cspAuth.withTimeout(
+      cspAuth.client.storage.from('article-covers').upload(path, file, { upsert:false, contentType:file.type }),
+      25000, 'upload image direct');
+    if(error) return {error};
+    return {url: cspAuth.client.storage.from('article-covers').getPublicUrl(path).data.publicUrl};
+  }catch(err){ return {network:true, error:err}; }
+}
+async function uploadToStorage(original){
+  const file = await compressImage(original);
+  if(file.size > 5*1024*1024){ toast('Obrázok je príliš veľký (max 5MB).', true); return null; }
+  if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){ toast('Nepodporovaný typ obrázka. Použi JPG, PNG, WEBP alebo GIF.', true); return null; }
+  const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
+  const newPath = () => `editor/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const { data: { session } } = await cspAuth.client.auth.getSession();
+  if(!session?.access_token){ toast('Prihlásenie vypršalo. Prihlás sa znova.', true); return null; }
+  let last=null;
+  for(let attempt=1; attempt<=2; attempt++){
+    const r = await uploadViaProxy(file,newPath(),session.access_token);
+    if(r.url) return r.url;
+    if(r.fatal){ console.error('[cms-editor] Upload failed:',r.error); toast(r.error,true); return null; }
+    last=r.error; console.warn('[cms-editor] Upload attempt '+attempt+' interrupted:',r.error);
+    toast('Spojenie sa prerušilo, skúšam znova…');
   }
+  const d = await uploadDirect(file,newPath());
+  if(d.url) return d.url;
+  console.error('[cms-editor] Upload failed:', d.error||last);
+  toast('Spojenie sa počas nahrávania prerušilo. Skontroluj internet (prípadne antivírus či VPN) a skús znova.', true);
+  return null;
 }
 
 async function uploadCoverFile(input){
