@@ -5650,12 +5650,15 @@ function cspWizardBadge(player){
   const matches=cspCandidatesForName(player?.name);
   return matches.length?'<span class="csp-player-badge match" title="Meno existuje v CSP, ale hráč ešte nie je overene prepojený">CSP ?</span>':'';
 }
+/* Do nového turnaja (aj zo série) sa zaraďujú iba odprezentovaní hráči.
+   Pri úprave už existujúceho turnaja (mimo série) ostáva pôvodné správanie, aby sa staré turnaje nerozbili. */
+function wizardUsesPresence(){return !!(wiz?.seriesRosterMode||!wiz?.editId);}
 function wizardParticipants(){
   const players=Array.isArray(wiz?.players)?wiz.players:[];
-  return wiz?.seriesRosterMode?players.filter(p=>p.present):players;
+  return wizardUsesPresence()?players.filter(p=>p.present):players;
 }
 function wizardPresentNames(){
-  const players=wiz?.seriesRosterMode
+  const players=wizardUsesPresence()
     ? wizardParticipants()
     : (Array.isArray(wiz?.players)?wiz.players.filter(p=>p.present):[]);
   return players.map(p=>p.name);
@@ -6178,7 +6181,7 @@ function renderWiz(){
         <div class="sumrow"><span class="k">Názov</span><span class="v">${esc(wiz.name||'—')}</span></div>
         <div class="sumrow"><span class="k">Šport · disciplína</span><span class="v">${esc(wiz.sport)} · ${esc(wiz.discipline)}</span></div>
         <div class="sumrow"><span class="k">Formát</span><span class="v">${isKarty()?'Karty — generátor stolov':(wiz.groupsOnly?'Round Robin':f.t)}</span></div>
-        <div class="sumrow"><span class="k">${wiz.seriesRosterMode?'Zaradení hráči':'Hráči'}</span><span class="v">${participantCount}</span></div>
+        <div class="sumrow"><span class="k">${wizardUsesPresence()?'Zaradení hráči':'Hráči'}</span><span class="v">${participantCount}</span></div>
         <div class="sumrow"><span class="k">Prítomní</span><span class="v">${presentCount}/${wiz.players.length}</span></div>
         <div class="sumrow"><span class="k">Seedovanie</span><span class="v">${wiz.seedCount>0?`${wiz.seedCount} seedov`:'bez seedovania'}</span></div>
         ${isCombo()?`<div class="sumrow"><span class="k">Počet skupín</span><span class="v">${wiz.groups}</span></div>`:''}
@@ -6342,7 +6345,7 @@ function renderPreview(){
   const participants=wizardParticipants();
   const players = participants.length>=2 ? participants.map((p,i)=>({...p,seed:i+1}))
                  : Array.from({length:8},(_,i)=>({name:`Hráč ${i+1}`,seed:i+1}));
-  const demoNote = participants.length<2?`<div class="note-box">Pridaj aspoň 2 hráčov — náhľad používa zástupné mená.</div>`:'';
+  const demoNote = participants.length<2?`<div class="note-box">${wizardUsesPresence()?'Odprezentuj aspoň 2 hráčov':'Pridaj aspoň 2 hráčov'} — náhľad používa zástupné mená.</div>`:'';
   if(isKarty()){
     el.innerHTML=demoNote+`<div class="note-box"><b>Karty — ${wiz.discipline}:</b> ${participants.length} hráčov. Po vytvorení ťa presmerujeme do Generátora stolov, kde sa rozdelia do stolov a hrajú sa kolá — žiadny pavúk ani tabuľka RR sa tu negeneruje.</div>`;
   }
@@ -6381,7 +6384,11 @@ function renderPreview(){
 
 async function createTournament(){
   const participants=wizardParticipants();
-  if(participants.length<2){ toast(wiz.seriesRosterMode?'Označ aspoň 2 prítomných hráčov.':'Pridaj aspoň 2 hráčov.',true); return; }
+  if(participants.length<2){ toast(wizardUsesPresence()?'Odprezentuj aspoň 2 hráčov.':'Pridaj aspoň 2 hráčov.',true); return; }
+  if(wizardUsesPresence()&&!wiz.seriesRosterMode){
+    const absent=(wiz.players||[]).filter(p=>!p.present).length;
+    if(absent&&!confirm(`${absent} ${absent===1?'hráč nie je odprezentovaný a nebude zaradený':absent<5?'hráči nie sú odprezentovaní a nebudú zaradení':'hráčov nie je odprezentovaných a nebudú zaradení'}. Pokračovať?`))return;
+  }
   const dkoSize=wiz.format==='dko'?participants.length:(wiz.format==='rr_dko'?wiz.groups*wiz.advance:0);
   if(dkoSize>TM.MAX_DKO_PLAYERS){
     toast(`Double KO podporuje najviac ${TM.MAX_DKO_PLAYERS} hráčov.`,true);
