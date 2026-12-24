@@ -1,4 +1,4 @@
-const CACHE='csp-club-manager-v6';
+const CACHE='csp-club-manager-v7';
 const CORE=[
   '/clubmanager/',
   '/clubmanager/dashboard/',

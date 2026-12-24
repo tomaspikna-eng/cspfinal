@@ -35,6 +35,7 @@
 <section class="content">
   <div class="staff-head">
     <div class="grow"><h1>Personál</h1><p>Zamestnanci, pracovné údaje, dovolenka/PN a schvaľovanie žiadostí.</p></div>
+    <button class="ghost" id="ownerPinBtn">Zmeniť PIN majiteľa</button>
     <button class="primary" id="addEmployeeBtn">+ Pridať zamestnanca</button>
   </div>
 
@@ -72,7 +73,8 @@
       <label>Pozícia<input id="fRole"></label>
       <label>Hodinová sadzba €<input id="fRate" type="number" min="0" step=".01"></label>
       <label>Dovolenka / rok<input id="fVacationTotal" type="number" min="0" value="20"></label>
-      <label>PIN na tablet<input id="fPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4 číslice"><small>Osobný PIN otvorí pracovný Club Manager. Začiatok zmeny sa potvrdzuje kartou.</small></label>
+      <label>Prístup do Club Managera<select id="fAccess"><option value="staff">Personál – Dashboard a Rezervácie</option><option value="manager">Manažér – všetky časti</option></select></label>
+      <label>PIN<input id="fPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="5 číslic"><small>Osobný 5-miestny PIN odomkne Club Manager podľa prístupu zamestnanca.</small></label>
       <label>Stav<select id="fActive"><option value="true">Aktívny</option><option value="false">Neaktívny</option></select></label>
       <label class="wide">Foto URL<input id="fPhoto"></label>
     </div>
@@ -178,7 +180,7 @@ function openModal(e=null){
   editingId=e?.id||null;
   employeeModalTitle.textContent=editingId?'Upraviť zamestnanca':'Nový zamestnanec';
   fName.value=e?.full_name||'';fEmail.value=e?.email||'';fPhone.value=e?.phone||'';fRole.value=e?.role_name||'';
-  fRate.value=e?.hourly_rate??'';fVacationTotal.value=e?.vacation_days_total??20;fPin.value='';fActive.value=String(e?.is_active??true);fPhoto.value=e?.photo_url||'';
+  fRate.value=e?.hourly_rate??'';fVacationTotal.value=e?.vacation_days_total??20;fPin.value='';fAccess.value=e?.access_level==='manager'?'manager':'staff';fActive.value=String(e?.is_active??true);fPhoto.value=e?.photo_url||'';
   employeeModal.classList.remove('hidden');
 }
 function closeModal(){employeeModal.classList.add('hidden')}
@@ -303,6 +305,15 @@ activationSend.onclick=async()=>{
   }
 };
 
+ownerPinBtn.onclick=async()=>{
+  const pin=prompt('Nový 5-miestny PIN majiteľa:');if(pin===null)return;
+  if(!/^\d{5}$/.test(pin.trim()))return show('PIN musí mať presne 5 číslic.',true);
+  if(prompt('Zopakuj nový PIN majiteľa:')!==pin)return show('PIN sa nezhoduje.',true);
+  const {error}=await A.db.rpc('club_manager_set_owner_pin',{p_club_id:ctx.club.id,p_pin:pin.trim()});
+  if(error)return show(String(error.message).includes('PIN_ALREADY_USED')?'Tento PIN už používa niekto iný.':error.message,true);
+  show('PIN majiteľa bol zmenený.');
+};
+
 employeeSave.onclick=async()=>{
   const btn=employeeSave;btn.disabled=true;btn.textContent='Ukladám…';
   try{
@@ -326,15 +337,16 @@ employeeSave.onclick=async()=>{
       row.club_id=ctx.club.id;row.employee_code=code;
       const {data,error}=await A.db.from('club_employees').insert(row).select('id').single();if(error)throw error;employeeId=data.id;
     }
+    {const {error}=await A.db.rpc('club_manager_set_employee_access',{p_employee_id:employeeId,p_access_level:fAccess.value});if(error)throw error;}
     const pin=fPin.value.trim();
     if(pin){
-      if(!/^\d{4}$/.test(pin))throw new Error('PIN_FORMAT');
+      if(!/^\d{5}$/.test(pin))throw new Error('PIN_FORMAT');
       const {error}=await A.db.rpc('club_manager_set_employee_pin',{p_employee_id:employeeId,p_pin:pin});if(error)throw error;
     }
     closeModal();await load();show(editingId?'Zamestnanec bol upravený.':'Zamestnanec bol vytvorený.');
   }catch(err){
     const m=String(err.message||err);
-    show(m.includes('PIN_ALREADY_USED')?'Tento 4-miestny PIN už používa iný aktívny zamestnanec.':m.includes('PIN_FORMAT')?'PIN musí mať presne 4 číslice.':(err.message||'Uloženie zlyhalo.'),true)
+    show(m.includes('PIN_ALREADY_USED')?'Tento PIN už používa niekto iný.':m.includes('PIN_FORMAT')?'PIN musí mať presne 5 číslic.':(err.message||'Uloženie zlyhalo.'),true)
   }
   finally{btn.disabled=false;btn.textContent='Uložiť'}
 };

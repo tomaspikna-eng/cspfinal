@@ -64,8 +64,8 @@ body{background:radial-gradient(circle at 70% 0,rgba(32,51,40,.16),transparent 3
 <div class="login-backdrop" id="loginLayer">
   <div class="login-card">
     <h1>Prihlásenie personálu</h1>
-    <p>Zadaj svoj osobný 4-miestny PIN. PIN otvorí pracovný Club Manager, ale ešte nezačne dochádzku.</p>
-    <input class="pin" id="loginPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
+    <p>Zadaj svoj osobný 5-miestny PIN. PIN otvorí pracovný Club Manager, ale ešte nezačne dochádzku.</p>
+    <input class="pin" id="loginPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="•••••">
     <div class="notice-inline" id="loginError"></div>
     <button class="primary" id="loginBtn" style="width:100%;margin-top:14px;min-height:50px">PRIHLÁSIŤ SA</button>
   </div>
@@ -105,7 +105,7 @@ body{background:radial-gradient(circle at 70% 0,rgba(32,51,40,.16),transparent 3
 </div>
 
 <div class="modal-backdrop hidden" id="pinOutModal">
- <div class="modal-card"><h2>Ukončiť smenu</h2><p>Pre potvrdenie zadaj svoj PIN.</p><input class="pin" id="outPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="••••"><div class="modal-actions"><button class="ghost" id="cancelOut">Zrušiť</button><button class="primary" id="confirmOut">Ukončiť smenu</button></div></div>
+ <div class="modal-card"><h2>Ukončiť smenu</h2><p>Pre potvrdenie zadaj svoj PIN.</p><input class="pin" id="outPin" type="password" inputmode="numeric" maxlength="5" pattern="[0-9]*" placeholder="•••••"><div class="modal-actions"><button class="ghost" id="cancelOut">Zrušiť</button><button class="primary" id="confirmOut">Ukončiť smenu</button></div></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
@@ -162,7 +162,7 @@ function render(){
   breakBtn.textContent=attendanceSession?.status==='break'?'Pokračovať':'Prestávka';
  }else{
   heroEmployee.textContent='Neprihlásený zamestnanec';
-  heroRole.textContent='Prihlásenie 4-miestnym PIN-om';
+  heroRole.textContent='Prihlásenie 5-miestnym PIN-om';
  }
  activeCount.textContent=sessions.length;
  const future=reservations.filter(r=>new Date(r.starts_at)>=new Date());nextReservation.textContent=future[0]?new Date(future[0].starts_at).toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'}):'—';
@@ -173,7 +173,7 @@ function render(){
 loginBtn.onclick=async()=>{
  loginError.textContent='';
  const pin=loginPin.value.trim();
- if(!/^\d{4}$/.test(pin))return loginError.textContent='PIN musí mať presne 4 číslice.';
+ if(!/^\d{5}$/.test(pin))return loginError.textContent='PIN musí mať presne 5 číslic.';
  loginBtn.disabled=true;
  try{
   const {data,error}=await A.db.rpc('club_manager_employee_pin_unlock',{p_club_id:ctx.club.id,p_pin:pin});
@@ -186,7 +186,7 @@ loginBtn.onclick=async()=>{
   await loadLive();
   render();
  }catch(e){
-  loginError.textContent=e.message.includes('PIN_INVALID')?'Nesprávny PIN.':e.message.includes('PIN_AMBIGUOUS')?'Tento PIN má priradených viac zamestnancov. Zmeň PIN v Personal.':e.message.includes('PIN_FORMAT')?'PIN musí mať presne 4 číslice.':e.message;
+  loginError.textContent=e.message.includes('PIN_INVALID')?'Nesprávny PIN.':e.message.includes('PIN_AMBIGUOUS')?'Tento PIN má priradených viac zamestnancov. Zmeň PIN v Personal.':e.message.includes('PIN_FORMAT')?'PIN musí mať presne 5 číslic.':e.message;
  }finally{loginBtn.disabled=false}
 };
 loginPin.addEventListener('keydown',e=>{if(e.key==='Enter')loginBtn.click()});
