@@ -668,7 +668,7 @@ Martin Horváth"></textarea>
     players.forEach((p,idx)=>{
       const pos=finalPlacements.get(p.id);const v=totals[p.id];
       const row=document.createElement('div');row.className='fin-row'+(pos===1?' p1':'');
-      row.innerHTML=`<span class="fp">${pos?pos+'.':(played?(idx+1)+'.':'–')}</span><span class="fn">${escH(p.name)}</span><span class="pt" style="font-weight:900">${v!=null?'Σ '+fmtPts(Number(v)):''}</span>`;
+      row.innerHTML=`<span class="fp">${pos?pos+'.':(played?(idx+1)+'.':'–')}</span><span class="fn">${escH(p.name)}</span><span class="pt" style="font-weight:900">${v!=null?fmtPts(Number(v)):''}</span>`;
       wrap.appendChild(row);
     });
     container.appendChild(wrap);
