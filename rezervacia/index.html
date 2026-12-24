@@ -111,7 +111,8 @@ async function loadSlots(){
   $('matrix').innerHTML='<div class="state">Načítavam dostupnosť…</div>';
   const {data,error}=await cspAuth.client.rpc('get_public_booking_calendar',{p_club_id:clubId,p_day:selectedDate});
   if(error)throw error;
-  slots=(Array.isArray(data)?data:[]).filter(x=>new Date(x.ends_at)>new Date());
+  const daySlots=Array.isArray(data)?data:[];const closeAt=daySlots.reduce((m,x)=>Math.max(m,new Date(x.ends_at).getTime()),0);const lastStart=closeAt-60*60*1000,now=Date.now();
+  slots=daySlots.filter(x=>{const t=new Date(x.starts_at).getTime();return t>now&&t<=lastStart;});
   renderSports();renderMatrix();
 }
 async function loadContext(){
