@@ -59,7 +59,7 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.wrap{width:min(1
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),clubId=params.get('club_id');
-let slots=[],selectedSlot=null,selectedSport=null,selectedDate=null,weekAnchor=null;
+let slots=[],picked=new Map(),selectedSport=null,selectedDate=null,weekAnchor=null;
 const dayLabels=['Po','Ut','St','Št','Pi','So','Ne'];
 function esc(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
 function startWeek(v){const d=new Date(v);d.setHours(0,0,0,0);const n=(d.getDay()+6)%7;d.setDate(d.getDate()-n);return d}
@@ -84,7 +84,6 @@ function renderMatrix(){
   if(!rows.length){$('matrix').innerHTML='<div class="state">Pre tento šport nie sú v daný deň dostupné športoviská.</div>';return}
   const times=[...new Map(rows.map(x=>[String(x.starts_at),x])).values()].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
   const stations=[...new Map(rows.map(x=>[String(x.station_id),x])).values()];
-  const selected=selectedSlot?slotKey(selectedSlot):'';
   const head=times.map(x=>'<th>'+time(x.starts_at)+'</th>').join('');
   const body=stations.map(st=>{
     const cells=times.map(t=>{
@@ -93,21 +92,45 @@ function renderMatrix(){
       const state=x.state==='available'?'available':x.state==='occupied'?'occupied':'blocked';
       const text=state==='available'?'Voľné':state==='occupied'?'Obsadené':'—';
       const attr=state==='available'?' data-slot="'+esc(slotKey(x))+'"':'';
-      return '<td class="cell '+state+(selected===slotKey(x)?' selected':'')+'"'+attr+'>'+text+'</td>';
+      return '<td class="cell '+state+(picked.has(slotKey(x))?' selected':'')+'"'+attr+'>'+text+'</td>';
     }).join('');
     const price=Number(st.base_hourly_rate||0),priceText=price>0?price.toLocaleString('sk-SK',{maximumFractionDigits:2})+' € / h':'';
     return '<tr><th>'+esc(st.station_name||'Športovisko')+'<small>'+esc(priceText)+'</small></th>'+cells+'</tr>';
   }).join('');
   $('matrix').innerHTML='<table class="matrix"><thead><tr><th>'+esc(sportLabel(selectedSport))+'</th>'+head+'</tr></thead><tbody>'+body+'</tbody></table>';
 }
-function syncSubmit(){ $('submitBtn').disabled=!(selectedSlot&&$('firstName').value.trim()&&$('lastName').value.trim()&&$('customerEmail').value.trim()&&$('customerPhone').value.trim()) }
-function selectSlot(x){
-  selectedSlot=x;$('bookingDetails').hidden=false;
-  $('selection').innerHTML='Vybrané: <strong>'+esc(x.station_name||'Športovisko')+'</strong> · '+new Date(x.starts_at).toLocaleDateString('sk-SK',{day:'numeric',month:'long'})+' · '+time(x.starts_at)+' – '+time(x.ends_at);
-  renderMatrix();syncSubmit();$('bookingDetails').scrollIntoView({behavior:'smooth',block:'nearest'});
+function syncSubmit(){ $('submitBtn').disabled=!(picked.size&&$('firstName').value.trim()&&$('lastName').value.trim()&&$('customerEmail').value.trim()&&$('customerPhone').value.trim()) }
+/* Vybrané hodiny zoskupené po stoloch do súvislých blokov = jednotlivé rezervácie. */
+function groups(){
+  const by=new Map();
+  for(const x of picked.values()){if(!by.has(x.station_id))by.set(x.station_id,[]);by.get(x.station_id).push(x)}
+  const out=[];
+  for(const list of by.values()){
+    list.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));let g=null;
+    for(const x of list){
+      if(g&&new Date(g.ends_at).getTime()===new Date(x.starts_at).getTime()){g.ends_at=x.ends_at;g.hours++}
+      else{g={station_id:x.station_id,station_name:x.station_name,rate:Number(x.base_hourly_rate||0),starts_at:x.starts_at,ends_at:x.ends_at,hours:1};out.push(g)}
+    }
+  }
+  return out.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at)||String(a.station_name).localeCompare(String(b.station_name)));
+}
+function renderSelection(){
+  const gs=groups();
+  if(!gs.length){$('bookingDetails').hidden=true;$('selection').textContent='';return}
+  const hours=gs.reduce((a,g)=>a+g.hours,0),price=gs.reduce((a,g)=>a+g.hours*g.rate,0);
+  $('selection').innerHTML='Vybrané · '+esc(new Date(gs[0].starts_at).toLocaleDateString('sk-SK',{day:'numeric',month:'long'}))+':'
+    +gs.map(g=>'<br><strong>'+esc(g.station_name||'Športovisko')+'</strong> · '+time(g.starts_at)+' – '+time(g.ends_at)+' ('+g.hours+' h)').join('')
+    +'<br>Spolu: <strong>'+hours+' h'+(price>0?' · '+price.toLocaleString('sk-SK',{maximumFractionDigits:2})+' €':'')+'</strong>';
+  $('bookingDetails').hidden=false;
+}
+function toggleSlot(x){
+  const k=slotKey(x);
+  if(picked.has(k))picked.delete(k);else picked.set(k,x);
+  renderSelection();renderMatrix();syncSubmit();
+  if(picked.size===1&&picked.has(k))$('bookingDetails').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 async function loadSlots(){
-  selectedSlot=null;$('bookingDetails').hidden=true;message('');
+  picked.clear();$('bookingDetails').hidden=true;message('');
   $('matrix').innerHTML='<div class="state">Načítavam dostupnosť…</div>';
   const {data,error}=await cspAuth.client.rpc('get_public_booking_calendar',{p_club_id:clubId,p_day:selectedDate});
   if(error)throw error;
@@ -126,19 +149,24 @@ async function loadContext(){
 $('weekDays').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b||b.disabled)return;selectedDate=b.dataset.day;selectedSport=null;renderWeek();loadSlots().catch(err=>message(err.message||'Dostupnosť sa nepodarilo načítať.',true))});
 $('prevWeek').addEventListener('click',()=>{weekAnchor.setDate(weekAnchor.getDate()-7);selectedDate=dateKey(weekAnchor);selectedSport=null;renderWeek();loadSlots().catch(err=>message(err.message,true))});
 $('nextWeek').addEventListener('click',()=>{weekAnchor.setDate(weekAnchor.getDate()+7);selectedDate=dateKey(weekAnchor);selectedSport=null;renderWeek();loadSlots().catch(err=>message(err.message,true))});
-$('sports').addEventListener('click',e=>{const b=e.target.closest('[data-sport]');if(!b)return;selectedSport=b.dataset.sport;selectedSlot=null;$('bookingDetails').hidden=true;renderSports();renderMatrix()});
-$('matrix').addEventListener('click',e=>{const cell=e.target.closest('[data-slot]');if(!cell)return;const x=slots.find(s=>slotKey(s)===cell.dataset.slot);if(x&&x.state==='available')selectSlot(x)});
+$('sports').addEventListener('click',e=>{const b=e.target.closest('[data-sport]');if(!b)return;selectedSport=b.dataset.sport;picked.clear();$('bookingDetails').hidden=true;renderSports();renderMatrix()});
+$('matrix').addEventListener('click',e=>{const cell=e.target.closest('[data-slot]');if(!cell)return;const x=slots.find(s=>slotKey(s)===cell.dataset.slot);if(x&&x.state==='available')toggleSlot(x)});
 ['firstName','lastName','customerEmail','customerPhone'].forEach(id=>$(id).addEventListener('input',syncSubmit));
 $('bookingForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(!selectedSlot)return;
+  e.preventDefault();if(!picked.size)return;
   const first=$('firstName').value.trim(),last=$('lastName').value.trim(),email=$('customerEmail').value.trim(),phone=$('customerPhone').value.trim();
   if(!first||!last||!email||!phone)return message('Vyplň všetky kontaktné údaje.',true);
   const btn=$('submitBtn');btn.disabled=true;btn.textContent='Potvrdzujem…';
   try{
-    const {error}=await cspAuth.client.rpc('create_public_reservation',{p_club_id:clubId,p_station_id:selectedSlot.station_id,p_starts_at:selectedSlot.starts_at,p_ends_at:selectedSlot.ends_at,p_customer_name:(first+' '+last).trim(),p_customer_email:email,p_customer_phone:phone,p_party_size:1,p_public_note:null});
-    if(error)throw error;
-    $('bookingForm').reset();$('bookingDetails').hidden=true;selectedSlot=null;message('Rezervácia bola potvrdená.');
-    await loadSlots();
+    const done=[];
+    for(const g of groups()){
+      const label=(g.station_name||'Športovisko')+' '+time(g.starts_at)+' – '+time(g.ends_at);
+      const {error}=await cspAuth.client.rpc('create_public_reservation',{p_club_id:clubId,p_station_id:g.station_id,p_starts_at:g.starts_at,p_ends_at:g.ends_at,p_customer_name:(first+' '+last).trim(),p_customer_email:email,p_customer_phone:phone,p_party_size:1,p_public_note:null});
+      if(error){if(done.length)await loadSlots().catch(()=>{});throw new Error((done.length?'Vytvorené: '+done.join(', ')+'. ':'')+'Nepodarilo sa: '+label+' (termín už nie je voľný).')}
+      done.push(label);
+    }
+    $('bookingForm').reset();$('bookingDetails').hidden=true;
+    await loadSlots();message(done.length>1?'Rezervácie boli vytvorené.':'Rezervácia bola vytvorená.');
   }catch(err){message(err?.message||'Rezerváciu sa nepodarilo vytvoriť.',true)}
   finally{btn.textContent='Potvrdiť rezerváciu';syncSubmit()}
 });
