@@ -117,6 +117,117 @@ function initShell(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initShell,{once:true});
 else initShell();
 
+/* ---------- PIN prístup: majiteľ / manažér / personál ---------- */
+const PIN_KEY='csp_cm_pin_access';
+const PIN_IDLE_MS=5*60*1000;
+const STAFF_PAGES=new Set(['dashboard','reservations','rezervacnykalendar']);
+const PIN_EXEMPT=new Set(['login','bar','scoreboard']);
+const LEVEL_LABEL={owner:'Majiteľ',manager:'Manažér',staff:'Personál'};
+const pageKey=()=>{const p=location.pathname.split('/').filter(Boolean);const k=p.at(-1)||'';return routeNames.has(k)?k:'dashboard';};
+let pinClubId=null,pinLastActivity=Date.now();
+function pinRead(){try{const v=JSON.parse(sessionStorage.getItem(PIN_KEY)||'null');if(!v||v.club!==pinClubId)return null;if(Date.now()-Number(v.at||0)>PIN_IDLE_MS)return null;return v;}catch(e){return null;}}
+function pinWrite(v){try{sessionStorage.setItem(PIN_KEY,JSON.stringify(v));}catch(e){}}
+function pinClear(){try{sessionStorage.removeItem(PIN_KEY);}catch(e){}}
+function pinTouch(){pinLastActivity=Date.now();const v=pinRead();if(v){v.at=pinLastActivity;pinWrite(v);}}
+function pageAllowed(level,key=pageKey()){return level==='owner'||level==='manager'||STAFF_PAGES.has(key);}
+function pinStyle(){
+  if(document.getElementById('cspPinStyle'))return;
+  const s=document.createElement('style');s.id='cspPinStyle';
+  s.textContent=`
+  .csp-pin-overlay{position:fixed;inset:0;z-index:5000;background:rgba(5,7,8,.96);display:grid;place-items:center;padding:20px;font-family:inherit}
+  .csp-pin-card{width:min(360px,100%);background:#0f1415;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:26px 22px;text-align:center;color:#f3f4f4}
+  .csp-pin-card h2{margin:0 0 6px;font-size:20px;color:#e4bb62}.csp-pin-card p{margin:0 0 18px;color:#939a9e;font-size:13px;line-height:1.5}
+  .csp-pin-dots{display:flex;justify-content:center;gap:12px;margin:0 0 16px}.csp-pin-dots i{width:14px;height:14px;border-radius:50%;border:2px solid #58df8a}.csp-pin-dots i.on{background:#58df8a}
+  .csp-pin-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.csp-pin-keys button{height:56px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#151b1c;color:#f3f4f4;font-size:22px;font-weight:700;cursor:pointer}
+  .csp-pin-keys button:active{background:#1e2829}.csp-pin-keys .ghost-key{font-size:14px;color:#939a9e}
+  .csp-pin-err{min-height:18px;margin:12px 0 0;color:#ff7b7b;font-size:13px}
+  .csp-pin-card .csp-pin-btn{margin-top:14px;width:100%;height:44px;border-radius:10px;border:0;background:#58df8a;color:#0b0d0e;font-weight:800;cursor:pointer}
+  .cm-locked{opacity:.32!important;pointer-events:none!important;filter:grayscale(1)}
+  .csp-pin-user{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#e4bb62;font-weight:700}
+  .csp-pin-user small{color:#939a9e;font-weight:600}`;
+  document.head.appendChild(s);
+}
+function pinPad({title,text,onSubmit}){
+  pinStyle();
+  return new Promise(resolve=>{
+    const o=document.createElement('div');o.className='csp-pin-overlay';
+    o.innerHTML=`<div class="csp-pin-card" role="dialog" aria-modal="true"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="csp-pin-dots">${'<i></i>'.repeat(5)}</div><div class="csp-pin-keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-k="${n}">${n}</button>`).join('')}<button type="button" class="ghost-key" data-k="clr">Zmazať</button><button type="button" data-k="0">0</button><button type="button" class="ghost-key" data-k="del">⌫</button></div><div class="csp-pin-err"></div></div>`;
+    document.body.appendChild(o);
+    let pin='',busy=false;
+    const dots=[...o.querySelectorAll('.csp-pin-dots i')],err=o.querySelector('.csp-pin-err');
+    const draw=()=>dots.forEach((d,i)=>d.classList.toggle('on',i<pin.length));
+    const press=async k=>{
+      if(busy)return;
+      if(k==='del')pin=pin.slice(0,-1);else if(k==='clr')pin='';else if(pin.length<5)pin+=k;
+      draw();err.textContent='';
+      if(pin.length===5){
+        busy=true;
+        try{const r=await onSubmit(pin);o.remove();removeEventListener('keydown',kb);resolve(r);}
+        catch(e){err.textContent=e.message||'Nesprávny PIN.';pin='';draw();}
+        finally{busy=false;}
+      }
+    };
+    const kb=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');};
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k);});
+    addEventListener('keydown',kb);
+  });
+}
+const pinMessage=m=>m.includes('PIN_INVALID')?'Nesprávny PIN.':m.includes('PIN_AMBIGUOUS')?'Tento PIN má viac ľudí. Zmeň ho v časti Personál.':m.includes('PIN_ALREADY_USED')?'Tento PIN už niekto používa.':m.includes('PIN_FORMAT')?'PIN musí mať 5 číslic.':(m||'Chyba overenia PIN.');
+async function setupOwnerPin(){
+  let first='';
+  await pinPad({title:'Nastav PIN majiteľa',text:'Club Manager sa odomyká 5-miestnym PIN-om. Zadaj PIN majiteľa (plný prístup).',onSubmit:async pin=>{first=pin;}});
+  await pinPad({title:'Zopakuj PIN',text:'Zadaj ten istý PIN ešte raz.',onSubmit:async pin=>{
+    if(pin!==first)throw new Error('PIN sa nezhoduje. Zadaj ho znova.');
+    const {error}=await db.rpc('club_manager_set_owner_pin',{p_club_id:pinClubId,p_pin:pin});if(error)throw new Error(pinMessage(error.message));
+  }});
+  return {club:pinClubId,level:'owner',name:'Majiteľ',employee_id:null,at:Date.now()};
+}
+async function unlockWithPin(){
+  return pinPad({title:'Zadaj PIN',text:'Club Manager je zamknutý. Zadaj svoj 5-miestny PIN.',onSubmit:async pin=>{
+    const {data,error}=await db.rpc('club_manager_access_unlock',{p_club_id:pinClubId,p_pin:pin});
+    if(error)throw new Error(pinMessage(error.message));
+    return {club:pinClubId,level:data.level,name:data.name||LEVEL_LABEL[data.level],employee_id:data.employee_id||null,at:Date.now()};
+  }});
+}
+function applyPinUi(state){
+  pinStyle();
+  const staff=state.level==='staff';
+  document.querySelectorAll('.sidebar a[href], .bottom-nav a[href]').forEach(a=>{
+    const href=a.getAttribute('href')||'';
+    const m=href.match(/\/clubmanager\/(?:.*\/)?([a-z]+)\/?$/);
+    const blocked=staff&&(m?!STAFF_PAGES.has(m[1]):href!=='#');
+    a.classList.toggle('cm-locked',blocked);
+    if(blocked)a.setAttribute('aria-disabled','true');else a.removeAttribute('aria-disabled');
+  });
+  document.querySelectorAll('a[href="/profil-ul/"], #logout, #logoutMobile').forEach(el=>el.classList.toggle('cm-locked',staff));
+  const bar=document.querySelector('.topbar > div:last-child');
+  if(bar){
+    let box=document.getElementById('cspPinUser');
+    if(!box){box=document.createElement('span');box.id='cspPinUser';box.className='csp-pin-user';bar.prepend(box);}
+    box.innerHTML=`${esc(state.name||LEVEL_LABEL[state.level])} <small>${esc(LEVEL_LABEL[state.level]||'')}</small><button type="button" class="ghost" id="cspPinLock">Zamknúť</button>`;
+    box.querySelector('#cspPinLock').onclick=()=>pinLock();
+  }
+}
+function pinLock(){pinClear();location.reload();}
+async function pinGate(boot){
+  if(PIN_EXEMPT.has(pageKey()))return null;
+  pinClubId=boot?.club?.id||null;
+  if(!pinClubId)return null;
+  let state=pinRead();
+  if(!state){
+    const {data:st}=await db.rpc('club_manager_access_state',{p_club_id:pinClubId});
+    state=st?.owner_pin_set?await unlockWithPin():await setupOwnerPin();
+    pinWrite(state);
+  }
+  if(!pageAllowed(state.level)){location.replace(route('dashboard/'));throw new Error('PIN_PAGE_DENIED');}
+  const apply=()=>applyPinUi(state);
+  apply();setTimeout(apply,300);setTimeout(apply,1200);
+  ['click','keydown','pointerdown','touchstart'].forEach(ev=>addEventListener(ev,pinTouch,{passive:true}));
+  pinTouch();
+  setInterval(()=>{if(Date.now()-pinLastActivity>PIN_IDLE_MS)pinLock();},15000);
+  return state;
+}
+
 const api={
  db,route,esc,
  async session(){const {data,error}=await db.auth.getSession();if(error)throw error;return data.session;},
@@ -132,6 +243,7 @@ const api={
      document.getElementById('logoutDenied').onclick=async()=>{await db.auth.signOut();location.replace('/login/');};
      throw new Error('PLAN_REQUIRED');
    }
+   data.pinAccess=await pinGate(data);
    return data;
  },
  money:v=>`${Number(v||0).toFixed(2)} €`,
@@ -145,5 +257,6 @@ const api={
 const setNetwork=()=>document.documentElement.classList.toggle('offline',!navigator.onLine);
 addEventListener('online',setNetwork);addEventListener('offline',setNetwork);setNetwork();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/clubmanager/service-worker.js',{scope:'/clubmanager/',updateViaCache:'none'}).catch(()=>{});
+api.pinLock=pinLock;
 window.CSPClubManager=api;
 })();
