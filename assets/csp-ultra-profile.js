@@ -452,7 +452,11 @@ async function loadPublicBookingDay(date){
   try{
     const {data,error}=await auth.client.rpc('get_public_booking_calendar',{p_club_id:club.id,p_day:date});
     if(error)throw error;
-    publicBookingSlots=(Array.isArray(data)?data:[]).filter(x=>new Date(x.ends_at)>new Date());
+    const daySlots=Array.isArray(data)?data:[];
+    /* Rezervácia môže začať najneskôr hodinu pred zatváracou hodinou; časy, ktoré už začali, sa neponúkajú. */
+    const closeAt=daySlots.reduce((m,x)=>Math.max(m,new Date(x.ends_at).getTime()),0);
+    const lastStart=closeAt-60*60*1000,now=Date.now();
+    publicBookingSlots=daySlots.filter(x=>{const t=new Date(x.starts_at).getTime();return t>now&&t<=lastStart;});
     renderBookingSports();
     renderBookingMatrix();
     $('publicBookingSubtitle').textContent=publicBookingSlots.length
@@ -500,7 +504,13 @@ async function refreshPublicReservationData(){
 $('reservationWeek')?.addEventListener('click',e=>{
   if(!club?.id)return;
   const day=e.target.closest('.reservation-day[data-booking-date]');
-  if(day)location.href='/rezervacia/?club_id='+encodeURIComponent(club.id)+'&date='+encodeURIComponent(day.dataset.bookingDate);
+  if(day)openInlineBooking(day.dataset.bookingDate);
+});
+$('calendarOpen')?.addEventListener('click',e=>{
+  e.preventDefault();
+  if(!club?.id)return;
+  const d=new Date();
+  openInlineBooking(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
 });
 $('publicBookingWeek')?.addEventListener('click',e=>{
   const day=e.target.closest('[data-booking-day]');
