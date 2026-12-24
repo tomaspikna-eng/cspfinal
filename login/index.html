@@ -61,6 +61,7 @@ body{
 .foot{text-align:center;font-size:.78rem;color:var(--muted2);margin-top:20px}
 .foot a{color:var(--gold);text-decoration:none;font-weight:700}
 .foot a:hover{text-decoration:underline}
+.captcha{height:0;overflow:visible}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
 <script src="/assets/csp-auth.js?v=20261206-password-reset-1"></script>
@@ -96,6 +97,7 @@ body{
     <label class="remember" for="rememberMe"><input id="rememberMe" type="checkbox" checked><span>Zostať prihlásený</span></label>
 
     <div class="msg" id="msg"></div>
+    <div class="captcha" id="capLogin"></div>
     <button class="btn btn-gold" id="btnLogin">Prihlásiť sa →</button>
   </div>
 
@@ -106,6 +108,7 @@ body{
     </div>
     <div class="field"><label>E-mail</label><input id="resetEmail" type="email" placeholder="vas@email.sk" autocomplete="email"/></div>
     <div class="msg" id="resetMsg"></div>
+    <div class="captcha" id="capReset"></div>
     <button class="btn btn-gold" id="btnSendReset">Poslať odkaz</button>
     <button class="back" id="btnBack" type="button">← Späť na prihlásenie</button>
   </div>
@@ -116,7 +119,10 @@ body{
 
 </div>
 
+<script src="/assets/csp-captcha.js?v=20261224-1"></script>
 <script>
+const capLogin=cspCaptcha.mount(document.getElementById('capLogin'));
+const capReset=cspCaptcha.mount(document.getElementById('capReset'));
 (function(){
   if(window.location.hash && window.location.hash.includes('access_token'))
     history.replaceState(null,'',window.location.pathname);
@@ -182,14 +188,17 @@ document.getElementById('btnLogin').addEventListener('click', async () => {
   const password = document.getElementById('password').value;
   if(!email){ showMsg('Zadaj e-mail.'); return; }
   if(!password){ showMsg('Zadaj heslo.'); return; }
+  const captchaToken=await cspCaptcha.token(capLogin);
+  if(!captchaToken){ showMsg(cspCaptcha.missingMessage); return; }
 
   const btn = document.getElementById('btnLogin');
   const remember = document.getElementById('rememberMe')?.checked !== false;
   cspAuth.setRememberMe(remember);
   btn.disabled = true; btn.textContent = 'Prihlasujem...';
 
-  const { data, error } = await cspAuth.signIn(email, password);
+  const { data, error } = await cspAuth.signIn(email, password, captchaToken);
   btn.disabled = false; btn.textContent = 'Prihlásiť sa →';
+  if(error) cspCaptcha.reset(capLogin);
 
   if(error){
     showMsg(cspAuth.friendlyError(error));
@@ -227,9 +236,12 @@ document.getElementById('btnSendReset').addEventListener('click', async () => {
   const email=document.getElementById('resetEmail').value.trim();
   const msg=document.getElementById('resetMsg');
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent='Zadaj platný e-mail.'; msg.className='msg err'; return; }
+  const captchaToken=await cspCaptcha.token(capReset);
+  if(!captchaToken){ msg.textContent=cspCaptcha.missingMessage; msg.className='msg err'; return; }
   const btn=document.getElementById('btnSendReset');
   btn.disabled=true; btn.textContent='Posielam...';
-  const { error } = await cspAuth.sendPasswordReset(email, window.location.origin + '/obnova-hesla/');
+  const { error } = await cspAuth.sendPasswordReset(email, window.location.origin + '/obnova-hesla/', captchaToken);
+  cspCaptcha.reset(capReset);
   btn.disabled=false; btn.textContent='Poslať odkaz';
   if(error){ msg.textContent=cspAuth.friendlyError(error); msg.className='msg err'; return; }
   msg.textContent='Ak k tomuto e-mailu existuje účet, poslali sme naň odkaz na zmenu hesla. Skontroluj aj priečinok spam.';

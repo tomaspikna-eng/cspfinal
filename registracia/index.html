@@ -114,8 +114,10 @@ body{
 .foot{text-align:center;font-size:.78rem;color:var(--muted2);margin-top:14px}
 .foot a{color:var(--gold);text-decoration:none;font-weight:700}
 .foot a:hover{text-decoration:underline}
+.captcha{height:0;overflow:visible}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js" integrity="sha384-AkNSQdptcXlJ0/NBZc4qGk86cDVXcCevwoWgEKIpHOEfbvlXGLlIkimQtONt8KNf" crossorigin="anonymous"></script>
+<script src="/assets/csp-captcha.js?v=20261224-1"></script>
 <script src="/assets/csp-auth.js"></script>
 <script src="/assets/csp-password-toggle.js?v=20261206-1" defer></script>
 <script src="/assets/csp-registration-human-check.js?v=20260916-1"></script>
@@ -193,6 +195,7 @@ body{
       </label>
 
       <div class="msg" id="msg"></div>
+      <div class="captcha" id="capReg"></div>
       <button class="btn btn-gold" id="btnReg">🚀 Vytvoriť účet</button>
 
       <div class="tos">Vytvorením účtu súhlasíš s <a href="/obchodne-podmienky/">podmienkami</a> a <a href="/ochrana-osobnych-udajov/">ochranou súkromia</a>.</div>
@@ -225,6 +228,7 @@ const RETURN_TO=safeReturnTo();
 const loginLink=document.getElementById('loginLink');
 if(loginLink&&RETURN_TO!='/profil/') loginLink.href='/login/?returnTo='+encodeURIComponent(RETURN_TO);
 
+const capReg=cspCaptcha.mount(document.getElementById('capReg'));
 document.getElementById('btnGoogle').addEventListener('click', async () => {
   const btn = document.getElementById('btnGoogle');
   btn.disabled = true;
@@ -247,11 +251,14 @@ document.getElementById('btnReg').addEventListener('click', async () => {
   }
   const humanResult = window.cspRegistrationHumanCheck.validate();
   if(!humanResult.ok){ showMsg(humanResult.message,'err'); return; }
+  const captchaToken=await cspCaptcha.token(capReg);
+  if(!captchaToken){ showMsg(cspCaptcha.missingMessage,'err'); return; }
 
   const btn = document.getElementById('btnReg');
   btn.disabled = true; btn.textContent = '⏳ Vytváram účet...';
 
-  const { data, error } = await cspAuth.signUp(email, p1);
+  const { data, error } = await cspAuth.signUp(email, p1, captchaToken);
+  cspCaptcha.reset(capReg);
 
   if(error){
     btn.disabled = false; btn.textContent = '🚀 Vytvoriť účet';

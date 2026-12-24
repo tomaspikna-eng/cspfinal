@@ -210,18 +210,18 @@
     };
   })();
 
-  function signUp(email, password) {
-    return client.auth.signUp({ email: email, password: password });
+  function signUp(email, password, captchaToken) {
+    return client.auth.signUp({ email: email, password: password, options: captchaToken ? { captchaToken: captchaToken } : undefined });
   }
 
-  function signIn(email, password) {
-    return client.auth.signInWithPassword({ email: email, password: password });
+  function signIn(email, password, captchaToken) {
+    return client.auth.signInWithPassword({ email: email, password: password, options: captchaToken ? { captchaToken: captchaToken } : undefined });
   }
 
-  function sendPasswordReset(email, redirectTo) {
-    return client.auth.resetPasswordForEmail(email, {
-      redirectTo: redirectTo || (global.location.origin + '/obnova-hesla/')
-    });
+  function sendPasswordReset(email, redirectTo, captchaToken) {
+    var opts = { redirectTo: redirectTo || (global.location.origin + '/obnova-hesla/') };
+    if (captchaToken) opts.captchaToken = captchaToken;
+    return client.auth.resetPasswordForEmail(email, opts);
   }
 
   function updatePassword(password) {
@@ -292,6 +292,7 @@
     if (lower.indexOf('email not confirmed') !== -1) return 'E-mail nie je potvrdený. Skontroluj svoju schránku.';
     if (lower.indexOf('already registered') !== -1 || lower.indexOf('already exists') !== -1 || lower.indexOf('user already registered') !== -1) return 'Tento e-mail je už registrovaný.';
     if (lower.indexOf('rate limit') !== -1) return 'Príliš veľa pokusov. Skús to o chvíľu znova.';
+    if (lower.indexOf('captcha') !== -1) return 'Overenie „nie som robot“ zlyhalo alebo vypršalo. Potvrď ho znova.';
     if (lower.indexOf('password') !== -1 && lower.indexOf('least') !== -1) return msg;
     return msg;
   }
