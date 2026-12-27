@@ -37,7 +37,7 @@ body.layout-center{align-items:center;justify-content:center}
 'use strict';
 const root=document.getElementById('root');
 const token=new URLSearchParams(location.search).get('token')||'';
-let lastSig='',timer=null,failures=0;
+let lastSig='',timer=null,failures=0,fetching=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function statusLive(status){return ['active','live','in_progress'].includes(String(status||'').toLowerCase())}
 function matchMeta(c,m){
@@ -79,22 +79,26 @@ function html(payload){
   return '<section class="overlay '+layout+'"><div class="accent"></div><div class="event"><span>'+esc(event)+'</span><span class="live '+(live?'':'hidden')+'"><i></i>LIVE</span></div><div class="scoreline"><div class="side"><div class="name">'+esc(home)+'</div><div class="meta">'+esc(homeMeta)+'</div></div><div class="score">'+hs+' – '+as+'</div><div class="side away"><div class="name">'+esc(away)+'</div><div class="meta">'+esc(awayMeta)+'</div></div></div>'+duel+'</section>';
 }
 async function load(){
-  if(!token){root.innerHTML='';return}
+  if(!token){root.innerHTML='';lastSig='';return}
+  if(fetching)return;
+  fetching=true;
   try{
     const r=await cspAuth.client.rpc('get_broadcast_payload',{p_token:token});
     if(r.error)throw r.error;
     const payload=r.data;
-    if(!payload){root.innerHTML='';root.classList.remove('loading');return}
+    if(!payload){root.innerHTML='';lastSig='';failures=0;root.classList.remove('loading');return}
     const cfg=payload?.config||{},layout=['lower-third','scorebug','center'].includes(cfg.layout)?cfg.layout:'lower-third';
     document.body.classList.remove('layout-lower-third','layout-scorebug','layout-center');
     document.body.classList.add('layout-'+layout);
-    const sig=JSON.stringify(payload);
+    const {server_now,...stablePayload}=payload;
+    const sig=JSON.stringify(stablePayload);
     if(sig!==lastSig){root.innerHTML=html(payload);lastSig=sig;requestAnimationFrame(()=>root.classList.remove('loading'))}
+    root.classList.remove('loading');
     failures=0;
   }catch(e){
     failures++;console.error('[broadcast overlay]',e);
     if(failures>4)root.classList.add('loading');
-  }
+  }finally{fetching=false}
 }
 load();timer=setInterval(load,900);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
