@@ -33,38 +33,39 @@
 .preview.layout-center .lt-name{font-size:18px}
 .preview.layout-center .lt-score{min-width:0;font-size:48px;padding:12px 15px}.lt-top{height:8px;background:var(--gold)}.lt-event{padding:9px 15px;color:#a7afb1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.lt-main{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;border-top:1px solid rgba(255,255,255,.08)}.lt-side{padding:13px 15px}.lt-side.away{text-align:right}.lt-name{font-size:20px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lt-sub{font-size:10px;color:var(--muted);margin-top:4px}.lt-score{min-width:115px;display:grid;place-items:center;padding:10px 14px;background:rgba(212,168,67,.09);font-family:ui-monospace,monospace;font-size:34px;font-weight:900;color:var(--gold)}.outputs{display:grid;gap:10px;margin-top:18px}.output{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel2);transition:.2s}.output.created{border-color:var(--green);box-shadow:0 0 0 1px rgba(38,208,125,.25),0 0 28px rgba(38,208,125,.12)}.output-top{display:flex;gap:10px;align-items:flex-start}.output-info{min-width:0;flex:1}.output-name{font-weight:900}.output-meta{font-size:12px;color:var(--muted);margin-top:3px}.url{margin-top:10px;padding:9px 10px;background:#080b0c;border:1px solid #20282a;border-radius:8px;font-family:ui-monospace,monospace;font-size:11px;color:#b8c0c2;overflow:auto;white-space:nowrap}.output-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.small{padding:7px 10px;font-size:11px}.status{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:.08em;color:var(--green)}.dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}.status.off{color:var(--red)}.empty{padding:30px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--muted)}.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--green);color:#04150b;padding:11px 16px;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;transition:.2s;z-index:50}.toast.show{opacity:1}.toast.err{background:var(--red);color:#fff}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.head{align-items:flex-start;flex-direction:column}.preview{min-height:230px;padding:14px}.lt-name{font-size:15px}.lt-score{font-size:26px;min-width:90px}}
+.preview-idle{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;font-weight:900;letter-spacing:.1em;pointer-events:none}
+.preview-idle[hidden],#previewCard[hidden]{display:none!important}.status.idle{color:var(--muted)}.output-meta{line-height:1.45;overflow-wrap:anywhere}.output-actions .btn:disabled{opacity:.55;cursor:default}
 </style>
 </head>
 <body>
 <header class="top"><a class="brand" href="/"><img src="/assets/csp-logo-full.png" alt="Connect Sports Pro"></a><div class="top-actions"><a class="btn" href="/profil/">← Profil</a><a class="btn" href="/turnament/">Turnaje</a><a class="btn" href="/teams/">Teams</a></div></header>
 <main class="wrap">
   <div class="head">
-    <div><div class="eyebrow">CSP VYSIELANIE</div><h1>Centrum vysielania</h1><p>Vytvor živý grafický výstup pre OBS. Skóre a aktuálny duel sa aktualizujú z CSP automaticky bez ručného prepisovania grafiky.</p></div>
+    <div><div class="eyebrow">CSP VYSIELANIE</div><h1>Centrum vysielania</h1><p>Skopíruj trvalé odkazy do OBS iba raz. Potom priraďuj zápasy k jednotlivým rozloženiam grafiky.</p></div>
   </div>
   <div class="grid">
     <section class="panel">
-      <h2>Nový stream</h2><div class="panel-sub">Vyber zdroj, ktorý bude riadiť grafiku streamu.</div>
+      <h2>Priradiť zápas</h2><div class="panel-sub">Vyber zápas a rozloženie. URL výstupu sa nemení.</div>
       <div class="tabs"><button class="tab active" data-type="tournament_match">Turnajový zápas</button><button class="tab" data-type="team_meeting">Tímové stretnutie</button></div>
-      <div class="field"><label>Názov výstupu</label><input id="outputName" value="Hlavný stream" maxlength="80"></div>
       <div class="field" id="tournamentField"><label>Turnaj</label><select id="tournamentSelect"><option value="">Načítavam…</option></select></div>
-      <div class="field" id="matchField"><label>Zápas</label><select id="matchSelect"><option value="">Najprv vyber turnaj</option></select><div class="hint">Výstup sleduje konkrétny zápas a jeho živé skóre.</div></div>
+      <div class="field" id="matchField"><label>Zápas</label><select id="matchSelect"><option value="">NO MATCH</option></select><div class="hint">Výstup sleduje konkrétny zápas a jeho živé skóre.</div></div>
       <div class="field" id="meetingField" hidden><label>Tímové stretnutie</label><select id="meetingSelect"><option value="">Načítavam…</option></select><div class="hint">CSP automaticky zobrazí tímové skóre a aktuálny duel. Po ukončení duelu prejde na ďalší.</div></div>
       <div class="field"><label>Rozloženie</label><select id="layoutSelect"><option value="lower-third">Spodná lišta</option><option value="scorebug">Skóre v rohu</option><option value="center">Skóre v strede</option></select></div>
       <label class="checkline"><input id="showCompetition" type="checkbox" checked> Zobraziť názov súťaže</label>
       <label class="checkline"><input id="showMeta" type="checkbox" checked> Zobraziť disciplínu / cieľové skóre / kolo</label>
       <div id="liveSmartBox" style="margin:0 0 16px"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn green" id="createBtn" type="button">＋ Vytvoriť stream</button>
-        <button class="btn" id="cancelEditBtn" type="button" hidden>Zrušiť úpravu</button>
+        <button class="btn green" id="createBtn" type="button" disabled>Nastaviť NO MATCH</button>
       </div>
     </section>
     <section class="panel">
       <h2>Náhľad</h2><div class="panel-sub">Orientačný vzhľad. Grafický výstup pre OBS má transparentné pozadie.</div>
       <div class="preview layout-lower-third" id="previewStage">
-        <div class="lower-third" id="previewCard"><div class="lt-top"></div><div class="lt-event" id="previewEvent">CONNECT SPORTS PRO · NAŽIVO</div><div class="lt-main"><div class="lt-side"><div class="lt-name" id="previewHome">DOMÁCI</div><div class="lt-sub" id="previewHomeSub">HRÁČ / TÍM</div></div><div class="lt-score" id="previewScore">0 – 0</div><div class="lt-side away"><div class="lt-name" id="previewAway">HOSTIA</div><div class="lt-sub" id="previewAwaySub">HRÁČ / TÍM</div></div></div><div class="preview-corner"><div class="corner-rows"><div class="lt-side"><div class="lt-name" id="previewCornerHome">DOMÁCI</div><div class="lt-sub" id="previewCornerHomeSub" hidden></div></div><div class="corner-value" id="previewCornerHomeScore">0</div><div class="lt-side"><div class="lt-name" id="previewCornerAway">HOSTIA</div><div class="lt-sub" id="previewCornerAwaySub" hidden></div></div><div class="corner-value" id="previewCornerAwayScore">0</div></div><div class="corner-meta" id="previewCornerMeta">HRÁČ / TÍM</div></div></div>
+        <div class="preview-idle" id="previewIdle">NO MATCH</div><div class="lower-third" id="previewCard" hidden><div class="lt-top"></div><div class="lt-event" id="previewEvent">CONNECT SPORTS PRO · NAŽIVO</div><div class="lt-main"><div class="lt-side"><div class="lt-name" id="previewHome">DOMÁCI</div><div class="lt-sub" id="previewHomeSub">HRÁČ / TÍM</div></div><div class="lt-score" id="previewScore">0 – 0</div><div class="lt-side away"><div class="lt-name" id="previewAway">HOSTIA</div><div class="lt-sub" id="previewAwaySub">HRÁČ / TÍM</div></div></div><div class="preview-corner"><div class="corner-rows"><div class="lt-side"><div class="lt-name" id="previewCornerHome">DOMÁCI</div><div class="lt-sub" id="previewCornerHomeSub" hidden></div></div><div class="corner-value" id="previewCornerHomeScore">0</div><div class="lt-side"><div class="lt-name" id="previewCornerAway">HOSTIA</div><div class="lt-sub" id="previewCornerAwaySub" hidden></div></div><div class="corner-value" id="previewCornerAwayScore">0</div></div><div class="corner-meta" id="previewCornerMeta">HRÁČ / TÍM</div></div></div>
       </div>
-      <h2 style="margin-top:22px">Moje streamy</h2>
-      <div class="outputs" id="outputs"><div class="empty">Načítavam streamy…</div></div>
+      <h2 style="margin-top:22px">Trvalé výstupy pre OBS</h2>
+      <div class="panel-sub">Každé rozloženie má vlastný odkaz. NO MATCH skryje grafiku v OBS.</div>
+      <div class="outputs" id="outputs"><div class="empty">Načítavam výstupy…</div></div>
     </section>
   </div>
 </main>
@@ -74,7 +75,12 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let session=null,type='tournament_match',tournaments=[],meetings=[],outputs=[],lastCreatedId=null,editingOutputId=null,liveSmartMatches=[],liveSmartTimer=null;
+const LAYOUTS=[{key:'lower-third',label:'Spodná lišta'},{key:'scorebug',label:'Skóre v rohu'},{key:'center',label:'Skóre v strede'}];
+let session=null,type='tournament_match',tournaments=[],meetings=[],outputs=[],lastUpdatedId=null,saving=false,ready=false,liveSmartMatches=[],liveSmartTimer=null;
+const selectedSourceId=()=>type==='tournament_match'?$('matchSelect').value:$('meetingSelect').value;
+const slotFor=layout=>outputs.find(o=>o.permanent_layout===layout);
+function updateAssignButton(){const b=$('createBtn');b.disabled=!ready||saving;b.textContent=saving?'Ukladám…':selectedSourceId()?'Priradiť zápas':'Nastaviť NO MATCH'}
+function selectLayout(layout){$('layoutSelect').value=layout;const o=slotFor(layout);$('showCompetition').checked=o?.config?.show_competition!==false;$('showMeta').checked=o?.config?.show_meta!==false;renderPreview()}
 function toast(msg,err=false){const e=$('toast');e.textContent=msg;e.classList.toggle('err',err);e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2500)}
 function overlayUrl(token){return location.origin+'/broadcast/overlay/?token='+encodeURIComponent(token)}
 function formatMatch(m){const no=m.match_number?'#'+m.match_number+' · ':'';const round=m.round_key||('Kolo '+(m.round_number||''));return no+(round||'Zápas')+' · '+(m.player1?.name||m.player1_name||'—')+' vs '+(m.player2?.name||m.player2_name||'—')}
@@ -85,7 +91,9 @@ async function init(){
     document.querySelector('main.wrap').innerHTML='<div class="panel" style="max-width:720px;margin:40px auto"><div class="eyebrow">ULTRA</div><h1 style="font-size:34px;margin:8px 0 10px">Centrum vysielania</h1><p style="color:var(--muted);line-height:1.6">Centrum vysielania je dostupné iba v pláne ULTRA.</p><a class="btn primary" href="/profil/">Späť na profil</a></div>';
     return;
   }
-  bind();await Promise.all([loadTournaments(),loadMeetings(),loadOutputs()]);await loadLiveSmartMatches();await applyContext();renderPreview();
+  bind();const slots=await cspAuth.client.rpc('ensure_broadcast_slots');if(slots.error)throw slots.error;
+  await Promise.all([loadTournaments(),loadMeetings(),loadOutputs()]);ready=true;selectLayout($('layoutSelect').value);await applyContext();renderPreview();
+  try{await loadLiveSmartMatches()}catch(e){console.warn('[broadcast smart]',e)}
   clearInterval(liveSmartTimer);liveSmartTimer=setInterval(()=>loadLiveSmartMatches().catch(()=>{}),2500);
 }
 async function applyContext(){
@@ -111,18 +119,17 @@ function bind(){
   $('tournamentSelect').addEventListener('change',loadMatches);
   $('matchSelect').addEventListener('change',renderPreview);
   $('meetingSelect').addEventListener('change',renderPreview);
-  $('layoutSelect').addEventListener('change',renderPreview);
+  $('layoutSelect').addEventListener('change',()=>selectLayout($('layoutSelect').value));
   $('showCompetition').addEventListener('change',renderPreview);
   $('showMeta').addEventListener('change',renderPreview);
-  $('createBtn').addEventListener('click',createOutput);
-  $('cancelEditBtn').addEventListener('click',resetEditor);
+  $('createBtn').addEventListener('click',assignSelected);
   $('liveSmartBox').addEventListener('click',onLiveSmartClick);
   $('outputs').addEventListener('click',onOutputClick);
 }
 async function loadTournaments(){
   const r=await cspAuth.client.from('tournaments').select('id,name,sport,discipline,status,date').eq('owner_id',session.user.id).in('status',['ready','active','completed']).order('created_at',{ascending:false}).limit(50);
   if(r.error)throw r.error;tournaments=r.data||[];
-  $('tournamentSelect').innerHTML='<option value="">Vyber turnaj</option>'+tournaments.map(t=>'<option value="'+t.id+'">'+esc(t.name)+' · '+esc(t.sport||'')+'</option>').join('');
+  $('tournamentSelect').innerHTML='<option value="">NO MATCH · Vyber turnaj</option>'+tournaments.map(t=>'<option value="'+t.id+'">'+esc(t.name)+' · '+esc(t.sport||'')+'</option>').join('');
 }
 async function loadLiveSmartMatches(){
   const tids=tournaments.map(t=>t.id);
@@ -162,69 +169,40 @@ async function onLiveSmartClick(e){
   $('matchSelect').value=m.id;
   renderPreview();
 }
-function resetEditor(){
-  editingOutputId=null;
-  $('createBtn').textContent='＋ Vytvoriť stream';
-  $('cancelEditBtn').hidden=true;
-  $('outputName').value='Hlavný stream';
-}
-async function editOutput(id){
-  const o=outputs.find(x=>x.id===id);if(!o)return;
-  editingOutputId=o.id;
-  $('outputName').value=o.name||'Hlavný stream';
-  $('layoutSelect').value=o.config?.layout||'lower-third';
-  $('showCompetition').checked=o.config?.show_competition!==false;
-  $('showMeta').checked=o.config?.show_meta!==false;
-  type=o.source_type;
-  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.type===type));
-  $('tournamentField').hidden=type!=='tournament_match';$('matchField').hidden=type!=='tournament_match';$('meetingField').hidden=type!=='team_meeting';
-  if(type==='team_meeting'){
-    $('meetingSelect').value=o.source_id;
-  }else{
-    const mr=await cspAuth.client.from('matches').select('id,tournament_id').eq('id',o.source_id).maybeSingle();
-    if(mr.error)throw mr.error;
-    if(mr.data?.tournament_id){
-      $('tournamentSelect').value=mr.data.tournament_id;
-      await loadMatches();
-      $('matchSelect').value=o.source_id;
-    }
-  }
-  $('createBtn').textContent='✓ Uložiť zmeny';
-  $('cancelEditBtn').hidden=false;
-  renderPreview();
-  window.scrollTo({top:0,behavior:'smooth'});
-}
 async function loadMatches(){
-  const tid=$('tournamentSelect').value;if(!tid){$('matchSelect').innerHTML='<option value="">Najprv vyber turnaj</option>';renderPreview();return}
-  const r=await cspAuth.client.from('matches').select('id,round_key,round_number,match_number,status,score1,score2,race_to,player1_id,player2_id,tournament_players!matches_player1_id_fkey(name)').eq('tournament_id',tid).not('player1_id','is',null).not('player2_id','is',null).order('match_number',{ascending:true});
-  let rows=r.data||[];
-  if(r.error){
-    const m=await cspAuth.client.from('matches').select('id,round_key,round_number,match_number,status,score1,score2,race_to,player1_id,player2_id').eq('tournament_id',tid).not('player1_id','is',null).not('player2_id','is',null).order('match_number',{ascending:true});
-    if(m.error)throw m.error;
-    rows=m.data||[];
-    const ids=[...new Set(rows.flatMap(x=>[x.player1_id,x.player2_id]).filter(Boolean))];
-    const p=ids.length?await cspAuth.client.from('tournament_players').select('id,name').in('id',ids):{data:[]};
-    const map=new Map((p.data||[]).map(x=>[x.id,x.name]));
-    rows=rows.map(x=>({...x,player1_name:map.get(x.player1_id)||'—',player2_name:map.get(x.player2_id)||'—'}));
-  }
-  $('matchSelect').dataset.rows=JSON.stringify(rows);
-  $('matchSelect').innerHTML='<option value="">Vyber zápas</option>'+rows.map(m=>'<option value="'+m.id+'">'+esc(formatMatch(m))+' · '+Number(m.score1||0)+' – '+Number(m.score2||0)+'</option>').join('');
+  const tid=$('tournamentSelect').value;
+  $('matchSelect').dataset.rows='[]';
+  $('matchSelect').innerHTML='<option value="">NO MATCH</option>';
+  renderPreview();
+  if(!tid)return;
+  const r=await cspAuth.client.from('matches').select('id,round_key,round_number,match_number,status,score1,score2,race_to,player1_id,player2_id').eq('tournament_id',tid).not('player1_id','is',null).not('player2_id','is',null).order('match_number',{ascending:true});
+  if(r.error){toast(r.error.message,true);return}
+  const rows=r.data||[],ids=[...new Set(rows.flatMap(x=>[x.player1_id,x.player2_id]).filter(Boolean))];
+  const p=ids.length?await cspAuth.client.from('tournament_players').select('id,name').in('id',ids):{data:[]};
+  if(p.error){toast(p.error.message,true);return}
+  if($('tournamentSelect').value!==tid)return;
+  const map=new Map((p.data||[]).map(x=>[x.id,x.name]));
+  const matches=rows.map(x=>({...x,player1_name:map.get(x.player1_id)||'—',player2_name:map.get(x.player2_id)||'—'}));
+  $('matchSelect').dataset.rows=JSON.stringify(matches);
+  $('matchSelect').innerHTML='<option value="">NO MATCH</option>'+matches.map(m=>'<option value="'+m.id+'">'+esc(formatMatch(m))+' · '+Number(m.score1||0)+' – '+Number(m.score2||0)+'</option>').join('');
   renderPreview();
 }
 async function loadMeetings(){
   const cr=await cspAuth.client.from('team_competitions').select('id,name,sport,season_name').eq('owner_id',session.user.id).order('created_at',{ascending:false}).limit(50);
   if(cr.error)throw cr.error;
-  const comps=cr.data||[],cids=comps.map(x=>x.id);if(!cids.length){$('meetingSelect').innerHTML='<option value="">Žiadne tímové súťaže</option>';return}
+  const comps=cr.data||[],cids=comps.map(x=>x.id);if(!cids.length){$('meetingSelect').innerHTML='<option value="">NO MATCH · Žiadne tímové súťaže</option>';return}
   const mr=await cspAuth.client.from('team_meetings').select('id,competition_id,round_label,status,home_team_id,away_team_id,home_score,away_score').in('competition_id',cids).order('created_at',{ascending:false}).limit(100);
   if(mr.error)throw mr.error;
   const tids=[...new Set((mr.data||[]).flatMap(x=>[x.home_team_id,x.away_team_id]))];
   const tr=tids.length?await cspAuth.client.from('teams').select('id,name,short_name').in('id',tids):{data:[]};
   const teams=new Map((tr.data||[]).map(x=>[x.id,x])),cm=new Map(comps.map(x=>[x.id,x]));
   meetings=(mr.data||[]).map(m=>({...m,competition:cm.get(m.competition_id),home:teams.get(m.home_team_id),away:teams.get(m.away_team_id)}));
-  $('meetingSelect').innerHTML='<option value="">Vyber tímové stretnutie</option>'+meetings.map(m=>'<option value="'+m.id+'">'+esc(m.competition?.name||'Tímová súťaž')+' · '+esc(m.home?.name||'Domáci')+' '+m.home_score+' – '+m.away_score+' '+esc(m.away?.name||'Hostia')+'</option>').join('');
+  $('meetingSelect').innerHTML='<option value="">NO MATCH</option>'+meetings.map(m=>'<option value="'+m.id+'">'+esc(m.competition?.name||'Tímová súťaž')+' · '+esc(m.home?.name||'Domáci')+' '+m.home_score+' – '+m.away_score+' '+esc(m.away?.name||'Hostia')+'</option>').join('');
 }
 function selectedMatch(){try{return JSON.parse($('matchSelect').dataset.rows||'[]').find(x=>x.id===$('matchSelect').value)}catch{return null}}
 function renderPreview(){
+  const hasSource=!!selectedSourceId();
+  $('previewIdle').hidden=hasSource;$('previewCard').hidden=!hasSource;updateAssignButton();
   let home='DOMÁCI',away='HOSTIA',score='0 – 0',event='CONNECT SPORTS PRO · NAŽIVO',hs='HRÁČ / TÍM',as='HRÁČ / TÍM';
   if(type==='tournament_match'){
     const t=tournaments.find(x=>x.id===$('tournamentSelect').value),m=selectedMatch();
@@ -249,58 +227,56 @@ function renderPreview(){
   stage.classList.remove('layout-lower-third','layout-scorebug','layout-center');
   stage.classList.add('layout-'+layout);
 }
-async function createOutput(){
-  const sourceId=type==='tournament_match'?$('matchSelect').value:$('meetingSelect').value;
-  if(!sourceId){toast('Vyber zdroj pre stream.',true);return}
-  const name=$('outputName').value.trim()||'Hlavný stream';
-  const config={layout:$('layoutSelect').value,accent:'gold',show_competition:$('showCompetition').checked,show_meta:$('showMeta').checked};
-  const isEdit=!!editingOutputId;
-  const popup=isEdit?null:window.open('about:blank','_blank');
-  $('createBtn').disabled=true;
-  $('createBtn').textContent=isEdit?'Ukladám…':'Vytváram stream…';
+async function assignSelected(){
+  const layout=$('layoutSelect').value;
+  await saveSlot(layout,type,selectedSourceId()||null,$('showCompetition').checked,$('showMeta').checked);
+}
+async function saveSlot(layout,sourceType,sourceId,showCompetition,showMeta){
+  if(saving||!ready)return;
+  saving=true;updateAssignButton();renderOutputs();
   try{
-    let r;
-    if(isEdit){
-      r=await cspAuth.client.from('broadcast_outputs').update({name,source_type:type,source_id:sourceId,config,updated_at:new Date().toISOString()}).eq('id',editingOutputId).eq('owner_id',session.user.id).select('id,name,source_type,source_id,public_token,is_active,config,created_at').single();
-    }else{
-      r=await cspAuth.client.from('broadcast_outputs').insert({owner_id:session.user.id,name,source_type:type,source_id:sourceId,config}).select('id,name,source_type,source_id,public_token,is_active,config,created_at').single();
-    }
+    const r=await cspAuth.client.rpc('set_broadcast_slot',{p_layout:layout,p_source_type:sourceType,p_source_id:sourceId,p_show_competition:showCompetition,p_show_meta:showMeta});
     if(r.error)throw r.error;
-    lastCreatedId=r.data.id;
-    await loadOutputs();
-    if(isEdit){
-      toast('Stream bol upravený.');
-      resetEditor();
-    }else{
-      const url=overlayUrl(r.data.public_token);
-      if(popup){popup.location.href=url}else{toast('Stream vytvorený. Prehliadač zablokoval nové okno — použi tlačidlo Otvoriť grafiku.',true)}
-      const card=document.getElementById('stream-'+r.data.id);
-      if(card){card.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>card.classList.remove('created'),3000)}
-      history.replaceState(null,'',location.pathname+location.search+'#stream-'+r.data.id);
-      if(popup)toast('Stream vytvorený a grafika pre OBS otvorená.');
+    lastUpdatedId=r.data;
+    if(!sourceId&&$('layoutSelect').value===layout){
+      $('matchSelect').value='';$('meetingSelect').value='';renderPreview();
     }
-  }catch(e){
-    if(popup)popup.close();
-    console.error(e);toast(e.message||'Stream sa nepodarilo uložiť.',true)
-  }finally{
-    $('createBtn').disabled=false;
-    if(editingOutputId)$('createBtn').textContent='✓ Uložiť zmeny';else $('createBtn').textContent='＋ Vytvoriť stream';
-  }
+    await loadOutputs();
+    toast(sourceId?'Zápas priradený. OBS sa aktualizuje automaticky.':'NO MATCH · Grafika je v OBS skrytá.');
+    setTimeout(()=>{lastUpdatedId=null;document.querySelectorAll('.output.created').forEach(el=>el.classList.remove('created'))},2500);
+  }catch(e){console.error(e);toast(e.message||'Výstup sa nepodarilo uložiť.',true)}
+  finally{saving=false;updateAssignButton();renderOutputs()}
 }
 async function loadOutputs(){
-  const r=await cspAuth.client.from('broadcast_outputs').select('id,name,source_type,source_id,public_token,is_active,config,created_at').eq('owner_id',session.user.id).order('created_at',{ascending:false});
-  if(r.error)throw r.error;outputs=r.data||[];renderOutputs();
+  const r=await cspAuth.client.from('broadcast_outputs').select('id,name,source_type,source_id,public_token,is_active,config,permanent_layout').eq('owner_id',session.user.id).not('permanent_layout','is',null);
+  if(r.error)throw r.error;
+  const rows=r.data||[];
+  outputs=await Promise.all(rows.map(async o=>{
+    if(!o.source_id||!o.is_active)return {...o,payload:null};
+    try{const p=await cspAuth.client.rpc('get_broadcast_payload',{p_token:o.public_token});return {...o,payload:p.data||null,payloadError:!!p.error}}
+    catch(_){return {...o,payload:null,payloadError:true}}
+  }));
+  renderOutputs();
 }
 function renderOutputs(){
-  if(!outputs.length){$('outputs').innerHTML='<div class="empty">Zatiaľ nemáš vytvorený žiadny stream.</div>';return}
-  $('outputs').innerHTML=outputs.map(o=>{const url=overlayUrl(o.public_token),layoutLabel=o.config?.layout==='scorebug'?'Skóre v rohu':o.config?.layout==='center'?'Skóre v strede':'Spodná lišta';return '<article id="stream-'+o.id+'" class="output '+(o.id===lastCreatedId?'created':'')+'" data-id="'+o.id+'"><div class="output-top"><div class="output-info"><div class="output-name">'+esc(o.name)+'</div><div class="output-meta">'+(o.source_type==='team_meeting'?'Tímové stretnutie':'Turnajový zápas')+' · '+layoutLabel+'</div></div><span class="status '+(o.is_active?'':'off')+'"><span class="dot"></span>'+(o.is_active?'AKTÍVNY':'VYPNUTÝ')+'</span></div><div class="url">'+esc(url)+'</div><div class="output-actions"><button class="btn small" data-copy="'+esc(url)+'">Kopírovať URL pre OBS</button><a class="btn small" href="'+esc(url)+'" target="_blank" rel="noopener">Otvoriť grafiku</a><button class="btn small" data-edit="'+o.id+'">Upraviť</button><button class="btn small" data-toggle="'+o.id+'">'+(o.is_active?'Vypnúť':'Zapnúť')+'</button><button class="btn small danger" data-delete="'+o.id+'">Zmazať</button></div></article>'}).join('');
+  if(!outputs.length){$('outputs').innerHTML='<div class="empty">Načítavam trvalé výstupy…</div>';return}
+  $('outputs').innerHTML=LAYOUTS.map(layout=>{
+    const o=slotFor(layout.key);if(!o)return '';
+    const p=o.payload,url=overlayUrl(o.public_token),m=p?.type==='team_meeting'?p.meeting:p?.match;
+    const label=m?(p.competition?.name||'')+' · '+(m.match_number?'#'+m.match_number+' · ':'')+(m.home_short||m.home_team||m.home_name||'—')+' vs '+(m.away_short||m.away_team||m.away_name||'—'):(o.payloadError?'Stav sa nepodarilo overiť':o.source_id?'Priradený zápas nie je dostupný':'Bez priradeného zápasu');
+    const status=o.payloadError?'NEOVERENÉ':m?'PRIRADENÝ':'NO MATCH';
+    const disabled=saving?' disabled':'';
+    return '<article id="stream-'+esc(o.id)+'" class="output '+(o.id===lastUpdatedId?'created':'')+'"><div class="output-top"><div class="output-info"><div class="output-name">'+esc(layout.label)+'</div><div class="output-meta">'+esc(label)+'</div></div><span class="status '+(m?'':'idle')+'"><span class="dot"></span>'+status+'</span></div><div class="url">'+esc(url)+'</div><div class="output-actions"><button class="btn small" data-copy="'+esc(url)+'">Kopírovať URL pre OBS</button><a class="btn small" href="'+esc(url)+'" target="_blank" rel="noopener">Otvoriť grafiku</a><button class="btn small" data-choose="'+layout.key+'"'+disabled+'>Vybrať výstup</button><button class="btn small" data-clear="'+layout.key+'"'+(saving||!o.source_id?' disabled':'')+'>NO MATCH</button></div></article>';
+  }).join('');
 }
 async function onOutputClick(e){
-  const copy=e.target.closest('[data-copy]'),edit=e.target.closest('[data-edit]'),toggle=e.target.closest('[data-toggle]'),del=e.target.closest('[data-delete]');
-  if(copy){await navigator.clipboard.writeText(copy.dataset.copy);toast('URL pre OBS bola skopírovaná.');return}
-  if(edit){try{await editOutput(edit.dataset.edit)}catch(err){console.error(err);toast(err.message||'Stream sa nepodarilo načítať na úpravu.',true)}return}
-  if(toggle){const o=outputs.find(x=>x.id===toggle.dataset.toggle);if(!o)return;const r=await cspAuth.client.from('broadcast_outputs').update({is_active:!o.is_active,updated_at:new Date().toISOString()}).eq('id',o.id);if(r.error)return toast(r.error.message,true);await loadOutputs();return}
-  if(del){if(!confirm('Zmazať tento stream?'))return;const r=await cspAuth.client.from('broadcast_outputs').delete().eq('id',del.dataset.delete);if(r.error)return toast(r.error.message,true);await loadOutputs()}
+  const copy=e.target.closest('[data-copy]'),choose=e.target.closest('[data-choose]'),clear=e.target.closest('[data-clear]');
+  if(copy){try{await navigator.clipboard.writeText(copy.dataset.copy);toast('URL pre OBS bola skopírovaná.')}catch(_){toast('URL skopíruj z poľa s odkazom.',true)}return}
+  if(choose){selectLayout(choose.dataset.choose);window.scrollTo({top:0,behavior:'smooth'});return}
+  if(clear){
+    const o=slotFor(clear.dataset.clear);if(!o)return;
+    await saveSlot(o.permanent_layout,o.source_type||'tournament_match',null,o.config?.show_competition!==false,o.config?.show_meta!==false);
+  }
 }
 init().catch(e=>{console.error(e);toast(e.message||String(e),true)});
 })();
