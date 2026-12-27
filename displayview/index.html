@@ -119,9 +119,12 @@ button{font:inherit}
 .st span:nth-child(n+3){text-align:center}
 .st .p{color:var(--gold);font-weight:900}
 .st.adv{color:#fff}.st.adv span:first-child{color:var(--green);font-weight:900}
-.alive{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem 1rem;font-size:1.1rem}
-.alive div{padding:.35rem 0;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.alive .lives{color:var(--gold);font-size:.8rem;margin-left:.4rem}
+.st.ko-rank{grid-template-columns:2.2rem minmax(0,1fr) 2.2rem 2.2rem 4.2rem 3.2rem;gap:.45rem;font-variant-numeric:tabular-nums}
+.st.ko-rank span:first-child{color:var(--muted)}
+.st.ko-rank:not(.h) span:nth-child(2){font-weight:750}
+.st.ko-rank .games{color:var(--gold);font-weight:800}
+.st.ko-rank .pct{color:#c4cac5}
+.ko-page{color:var(--muted);font-size:.85rem;text-align:right;padding-top:.45rem}
 .progress{height:.3rem;border-radius:.2rem;background:#1b201c;overflow:hidden;margin-top:.5rem}
 .progress i{display:block;height:100%;background:var(--gold)}
 .champ{border:1px solid rgba(212,168,67,.45);border-radius:1rem;background:radial-gradient(circle at 50% -40%,rgba(212,168,67,.18),transparent 55%),var(--panel);padding:1.2rem;text-align:center}
@@ -265,7 +268,7 @@ function collectMatches(state){
       return}
     if(!node||typeof node!=='object')return;
     if('p1' in node&&'p2' in node&&('key' in node||'number' in node)){
-      out.push({p1:node.p1?.name||'',p2:node.p2?.name||'',s1:node.s1,s2:node.s2,winner:node.winner,
+      out.push({p1:node.p1?.name||'',p2:node.p2?.name||'',p1Bye:!!node.p1?.bye,p2Bye:!!node.p2?.bye,p1Seed:node.p1?.seed,p2Seed:node.p2?.seed,s1:node.s1,s2:node.s2,winner:node.winner,
         number:Number(node.number||0),round:Number(node.round||0),group:ctx.group,stage:ctx.stage,side:ctx.side,ri:ctx.ri,rn:ctx.rn});
       return;
     }
@@ -312,6 +315,59 @@ function rrRows(matches){
   return rows.sort((a,b)=>b.p-a.p||b.h2h-a.h2h||b.h2hDiff-a.h2hDiff||b.h2hScoreFor-a.h2hScoreFor||(b.gw-b.gl)-(a.gw-a.gl)||b.gw-a.gw||a.name.localeCompare(b.name,'sk'));
 }
 
+/* Knockout ranking uses the same phase order and tie rules as
+   Tournament Manager's TM.rankFrom, dkoRanking (in progress) and skoRanking.
+   Walkovers against a structural BYE are not played matches. */
+function koRankFrom(entries){
+  const stats=new Map();
+  function ensure(p){
+    if(p?.name&&!p.bye&&!stats.has(p.name))stats.set(p.name,{name:p.name,seed:p.seed,wins:0,losses:0,gw:0,gl:0,exit:0});
+  }
+  entries.forEach(({m,phase})=>{
+    if(!m)return;
+    ensure(m.p1);ensure(m.p2);
+    if(!decided(m)||!m.p1?.name||!m.p2?.name||m.p1.bye||m.p2.bye)return;
+    const w=stats.get(m.winner===1?m.p1.name:m.p2.name);
+    const l=stats.get(m.winner===1?m.p2.name:m.p1.name);
+    const s1=Number(m.s1)||0,s2=Number(m.s2)||0;
+    w.wins++;w.gw+=Math.max(s1,s2);w.gl+=Math.min(s1,s2);
+    l.losses++;l.gw+=Math.min(s1,s2);l.gl+=Math.max(s1,s2);
+    w.exit=Math.max(w.exit,phase);l.exit=Math.max(l.exit,phase);
+  });
+  const result=[...stats.values()].map(r=>({...r,gp:r.wins+r.losses,pct:(r.gw+r.gl)?Math.round(100*r.gw/(r.gw+r.gl)):0}));
+  result.sort((a,b)=>b.wins-a.wins||b.exit-a.exit||(b.gw-b.gl)-(a.gw-a.gl)||b.pct-a.pct||a.seed-b.seed);
+  let place=0,previous=null;
+  result.forEach((r,i)=>{
+    const tie=r.wins+'|'+r.exit;
+    if(tie!==previous){place=i+1;previous=tie}
+    r.place=place;
+  });
+  return result;
+}
+function koSkoRows(bracket,maxRound){
+  const rounds=bracket?.rounds||[];
+  return koRankFrom(rounds.slice(0,maxRound===undefined?undefined:maxRound+1).flatMap((round,i)=>round.map(m=>({m,phase:i+1}))));
+}
+function koDkoRows(dko){
+  const list=[...(dko.W||[]).flat(),...(dko.L||[]).flat(),...(dko.KO||[]).flat(),...(dko.QF||[]),...(dko.SF||[]),...(dko.F?[dko.F]:[])];
+  return koRankFrom(list.map((m,i)=>({m,phase:i+1})));
+}
+function koRows(state,koStage){
+  if(state?.dko)return koDkoRows(state.dko);
+  if(state?.bracket)return koSkoRows(state.bracket);
+  const phase=state?.phase2;
+  if(phase?.kind==='standard-dko'&&phase.dko)return koDkoRows(phase.dko);
+  if(phase?.kind==='standard-sko'&&phase.bracket)return koSkoRows(phase.bracket);
+  if(phase?.kind==='protected-sko'){
+    if(!phase.main)return koSkoRows(phase.prelim,phase.prelimCutoff);
+    const main=koSkoRows(phase.main),names=new Set(main.map(r=>r.name)),survivors=Number(phase.survivorCount||0);
+    const prelim=koSkoRows(phase.prelim,phase.prelimCutoff).filter(r=>!names.has(r.name)).map(r=>({...r,place:main.length+Math.max(1,r.place-survivors)}));
+    return [...main,...prelim].sort((a,b)=>a.place-b.place||a.seed-b.seed);
+  }
+  // Older bracket shapes: keep the table usable without inventing match results.
+  return koRankFrom(koStage.filter(m=>m.stage!=='thirdPlaceMatch').map((m,i)=>({m:{...m,p1:m.p1?{name:m.p1,seed:m.p1Seed,bye:m.p1Bye}:null,p2:m.p2?{name:m.p2,seed:m.p2Seed,bye:m.p2Bye}:null},phase:i+1})));
+}
+
 /* ---------- tournament view model ---------- */
 function buildModel(){
   const t=payload.tournament||{},rows=Array.isArray(payload.matches)?payload.matches:[];
@@ -338,7 +394,7 @@ function buildModel(){
     results.push({p1:r.player1_name,p2:r.player2_name,s1:r.score1,s2:r.score2,winner:r.winner_name===r.player1_name?1:2})});
   all.filter(decided).sort((a,b)=>b.number-a.number).forEach(m=>{const k=pairKey(m.p1,m.p2);if(!m.p1||!m.p2||seen.has(k))return;seen.add(k);results.push(m)});
 
-  // standings: round robin table, group tables, or who is still in the knockout
+  // standings: round robin table, group tables, or current knockout ranking
   let table=null;
   if(payload.state?.rr){table={kind:'rr',title:'Tabuľka',rows:rrRows(groupStage),done:groupStage.filter(decided).length,total:groupStage.length}}
   else if(groupStage.length&&!(koStarted&&groupStage.every(decided))){
@@ -347,18 +403,15 @@ function buildModel(){
     const adv=t.groups_only?0:Number(payload.state?.grp?.advance||0);
     table={kind:'group',title:names.length>1?`Skupina ${g}`:'Tabuľka',rows:rrRows(gm),adv,done:gm.filter(decided).length,total:gm.length,groupsLeft:names.length};
   }else if(koStage.length){
-    const limit=t.format==='dko'||t.format==='rr_dko'?2:1;
-    const losses=new Map(),names=new Set();
-    koStage.forEach(m=>{[m.p1,m.p2].forEach(n=>n&&names.add(n));if(decided(m)){const l=m.winner===1?m.p2:m.p1;if(l)losses.set(l,(losses.get(l)||0)+1)}});
-    const alive=[...names].filter(n=>(losses.get(n)||0)<limit).map(n=>({name:n,lives:limit-(losses.get(n)||0)})).sort((a,b)=>b.lives-a.lives);
-    table={kind:'ko',title:'Ešte v hre',alive,limit,done:koStage.filter(decided).length,total:koStage.filter(m=>m.p1||m.p2).length};
+    const rank=koRows(payload.state,koStage);
+    table={kind:'ko',title:'Rebríček',rows:rank,done:rank.reduce((n,r)=>n+r.wins,0),total:koStage.filter(m=>m.p1&&m.p2).length};
   }
   let champion=null;
   if(t.status==='completed'){
     const finals=koStage.filter(m=>decided(m)&&m.stage!=='thirdPlaceMatch').sort((a,b)=>b.number-a.number);
     if(finals.length)champion=finals[0].winner===1?finals[0].p1:finals[0].p2;
     else if(table?.rows?.length&&!t.groups_only)champion=table.rows[0].name;
-    if(table?.kind==='ko')table=null; // nobody is "still in" a finished knockout
+    if(table?.kind==='ko')table=null; // completed knockout retains its existing winner/results screen
   }
   const phase=t.status==='completed'||activePool!==koStage?null:finalPhase(koStage);
   return {t,live,pending,results,table,champion,phase,rows};
@@ -428,10 +481,14 @@ function tableHtml(table,maxRows){
   const pct=table.total?Math.round(100*table.done/table.total):0;
   const note=table.total?`po ${table.done} z ${table.total} zápasov`:'';
   if(table.kind==='ko'){
-    const shown=table.alive.slice(0,maxRows*2);
-    return `<div class="sec-h">${esc(table.title)} <span>${table.alive.length} ${table.alive.length===1?'hráč':table.alive.length<5?'hráči':'hráčov'}</span></div>
-      <div class="alive">${shown.map(a=>`<div>${esc(a.name)}${table.limit>1&&a.lives===1?'<span class="lives">1 život</span>':''}</div>`).join('')}</div>
-      <div class="progress"><i style="width:${pct}%"></i></div>`;
+    const rank=table.rows, pages=Math.max(1,Math.ceil(rank.length/maxRows));
+    const page=(isPortrait()?Math.floor(rotateIndex/2):rotateIndex)%pages,start=page*maxRows;
+    const shown=rank.slice(start,start+maxRows),played=rank.some(r=>r.gp>0);
+    return `<div class="sec-h">${esc(table.title)} <span>${played?esc(table.done+' odohraných zápasov'):'Zatiaľ bez výsledkov'}</span></div>
+      <div class="st h ko-rank"><span>#</span><span>Hráč</span><span>V</span><span>P</span><span>Hry</span><span>%</span></div>
+      ${shown.map(r=>`<div class="st ko-rank"><span>${played?r.place:'–'}</span><span>${esc(r.name)}</span><span>${r.wins}</span><span>${r.losses}</span><span class="games">${r.gw}:${r.gl}</span><span class="pct">${r.pct}%</span></div>`).join('')}
+      ${pages>1?`<div class="ko-page">${start+1}–${start+shown.length} / ${rank.length} hráčov</div>`:''}
+      <div class="progress"><i style="width:${Math.min(100,pct)}%"></i></div>`;
   }
   const rows=table.rows.slice(0,maxRows);
   return `<div class="sec-h">${esc(table.title)} <span>${esc(note)}</span></div>
