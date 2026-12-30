@@ -35,6 +35,16 @@
 @media(max-width:900px){.grid{grid-template-columns:1fr}.head{align-items:flex-start;flex-direction:column}.preview{min-height:230px;padding:14px}.lt-name{font-size:15px}.lt-score{font-size:26px;min-width:90px}}
 .preview-idle{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;font-weight:900;letter-spacing:.1em;pointer-events:none}
 .preview-idle[hidden],#previewCard[hidden]{display:none!important}.status.idle{color:var(--muted)}.output-meta{line-height:1.45;overflow-wrap:anywhere}.output-actions .btn:disabled{opacity:.55;cursor:default}
+
+.timer-output{margin-top:10px}
+.timer-readout{font:700 clamp(46px,6vw,72px)/1 Arial,Helvetica,sans-serif;color:var(--green);font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"zero" 0;text-align:center;padding:22px 0 18px;font-variant-ligatures:none}
+.timer-config{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.timer-config .field{margin:0;flex:0 1 88px;min-width:72px}
+.timer-config input{font-variant-numeric:tabular-nums}
+.timer-presets{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.timer-output .btn:disabled{opacity:.42;cursor:not-allowed}
+.timer-output a[aria-disabled="true"]{opacity:.42;pointer-events:none}
+.timer-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -66,6 +76,30 @@
       <h2 style="margin-top:22px">Trvalé výstupy pre OBS</h2>
       <div class="panel-sub">Každé rozloženie má vlastný odkaz. NO MATCH skryje grafiku v OBS.</div>
       <div class="outputs" id="outputs"><div class="empty">Načítavam výstupy…</div></div>
+      <article class="output timer-output" id="streamTimer">
+        <div class="output-top"><div class="output-info"><div class="output-name">Stream Timer</div><div class="output-meta">Odpočet do začiatku vysielania</div></div><span class="status idle" id="timerStatus">NAČÍTAVAM</span></div>
+        <div class="timer-readout" id="timerReadout" data-no-translate>--:--</div>
+        <div class="timer-presets">
+          <button type="button" class="btn small" data-timer-preset="300" disabled>5 min</button>
+          <button type="button" class="btn small" data-timer-preset="600" disabled>10 min</button>
+          <button type="button" class="btn small" data-timer-preset="900" disabled>15 min</button>
+        </div>
+        <div class="timer-config">
+          <div class="field"><label for="timerMinutes">Minúty</label><input id="timerMinutes" type="number" min="0" max="99" step="1" value="5" disabled></div>
+          <div class="field"><label for="timerSeconds">Sekundy</label><input id="timerSeconds" type="number" min="0" max="59" step="1" value="0" disabled></div>
+          <button type="button" class="btn" id="timerSet" disabled>Nastaviť</button>
+        </div>
+        <div class="timer-controls">
+          <button type="button" class="btn green" id="timerStart" disabled>Štart</button>
+          <button type="button" class="btn" id="timerPause" disabled>Pauza</button>
+          <button type="button" class="btn" id="timerReset" disabled>Reset</button>
+        </div>
+        <div class="url" id="timerUrl" data-no-translate>Načítavam URL…</div>
+        <div class="output-actions">
+          <button type="button" class="btn small" id="timerCopy" disabled>Kopírovať URL pre OBS</button>
+          <a class="btn small" id="timerOpen" target="_blank" rel="noopener" aria-disabled="true" tabindex="-1">Otvoriť grafiku</a>
+        </div>
+      </article>
     </section>
   </div>
 </main>
@@ -91,7 +125,7 @@ async function init(){
     document.querySelector('main.wrap').innerHTML='<div class="panel" style="max-width:720px;margin:40px auto"><div class="eyebrow">ULTRA</div><h1 style="font-size:34px;margin:8px 0 10px">Centrum vysielania</h1><p style="color:var(--muted);line-height:1.6">Centrum vysielania je dostupné iba v pláne ULTRA.</p><a class="btn primary" href="/profil/">Späť na profil</a></div>';
     return;
   }
-  bind();const slots=await cspAuth.client.rpc('ensure_broadcast_slots');if(slots.error)throw slots.error;
+  bind();void initStreamTimer();const slots=await cspAuth.client.rpc('ensure_broadcast_slots');if(slots.error)throw slots.error;
   await Promise.all([loadTournaments(),loadMeetings(),loadOutputs()]);ready=true;selectLayout($('layoutSelect').value);await applyContext();renderPreview();
   try{await loadLiveSmartMatches()}catch(e){console.warn('[broadcast smart]',e)}
   clearInterval(liveSmartTimer);liveSmartTimer=setInterval(()=>loadLiveSmartMatches().catch(()=>{}),2500);
@@ -278,6 +312,95 @@ async function onOutputClick(e){
     await saveSlot(o.permanent_layout,o.source_type||'tournament_match',null,o.config?.show_competition!==false,o.config?.show_meta!==false);
   }
 }
+
+let timerState=null,timerBusy=false,timerReading=false,timerVersion=0,timerAnchor=0,timerDraftDirty=false,timerLink='';
+function streamTimerRemaining(){
+  if(!timerState)return 0;
+  return Math.max(0,Number(timerState.remaining_ms)-(timerState.status==='running'?performance.now()-timerAnchor:0));
+}
+function streamTimerStatus(){
+  return timerState?.status==='running'&&streamTimerRemaining()<=0?'finished':timerState?.status;
+}
+function streamTimerFormat(ms){
+  const n=Math.max(0,Math.ceil(ms/1000));
+  return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+}
+function renderStreamTimer(){
+  if(!timerState)return;
+  const state=streamTimerStatus(),locked=state==='running'||state==='paused';
+  $('timerReadout').textContent=streamTimerFormat(streamTimerRemaining());
+  $('timerStatus').textContent=({ready:'PRIPRAVENÝ',running:'ODPOČET',paused:'PAUZA',finished:'UKONČENÝ'})[state];
+  $('timerStatus').classList.toggle('idle',state!=='running');
+  for(const id of ['timerMinutes','timerSeconds','timerSet'])$(id).disabled=timerBusy||locked;
+  document.querySelectorAll('[data-timer-preset]').forEach(x=>x.disabled=timerBusy||locked);
+  $('timerStart').textContent=state==='paused'?'Pokračovať':'Štart';
+  $('timerStart').disabled=timerBusy||state==='running';
+  $('timerPause').disabled=timerBusy||state!=='running';
+  $('timerReset').disabled=timerBusy;
+}
+function applyStreamTimer(data,command=false){
+  if(!data||!data.public_token||!['ready','running','paused','finished'].includes(data.status)||!Number.isFinite(Number(data.remaining_ms)))throw Error('Časovač nie je dostupný.');
+  const newDuration=timerState?.duration_seconds!==data.duration_seconds;
+  timerState=data;timerAnchor=performance.now();
+  if(command||data.status==='running'||data.status==='paused'||(!timerDraftDirty&&newDuration)){
+    $('timerMinutes').value=Math.floor(data.duration_seconds/60);
+    $('timerSeconds').value=data.duration_seconds%60;
+    timerDraftDirty=false;
+  }
+  const link=location.origin+'/broadcast/timer/?token='+encodeURIComponent(data.public_token);
+  if(link!==timerLink){
+    timerLink=link;$('timerUrl').textContent=link;$('timerCopy').disabled=false;
+    $('timerOpen').href=link;$('timerOpen').removeAttribute('aria-disabled');$('timerOpen').removeAttribute('tabindex');
+  }
+  renderStreamTimer();
+}
+function readTimerDuration(){
+  const m=$('timerMinutes').valueAsNumber,s=$('timerSeconds').valueAsNumber;
+  if(!Number.isInteger(m)||!Number.isInteger(s)||m<0||m>99||s<0||s>59||m*60+s===0){toast('Zadaj platný čas od 00:01 do 99:59.',true);return null}
+  return m*60+s;
+}
+async function loadStreamTimer(){
+  if(timerReading||timerBusy)return;
+  timerReading=true;const version=timerVersion;
+  try{
+    const r=await cspAuth.client.rpc('stream_timer_control',{p_action:'get',p_duration_seconds:null});
+    if(r.error)throw r.error;
+    if(version===timerVersion&&!timerBusy)applyStreamTimer(r.data);
+  }catch(e){
+    console.warn('[stream timer]',e);
+    if(!timerState)$('timerStatus').textContent='NEDOSTUPNÝ';
+  }finally{timerReading=false}
+}
+async function streamTimerCommand(action,duration=null){
+  if(timerBusy||!timerState)return;
+  timerBusy=true;timerVersion++;renderStreamTimer();
+  try{
+    const r=await cspAuth.client.rpc('stream_timer_control',{p_action:action,p_duration_seconds:duration});
+    if(r.error)throw r.error;
+    applyStreamTimer(r.data,true);
+  }catch(e){console.error('[stream timer]',e);toast('Časovač sa nepodarilo upraviť. Skús znova.',true)}
+  finally{timerBusy=false;renderStreamTimer();void loadStreamTimer()}
+}
+async function initStreamTimer(){
+  document.querySelectorAll('[data-timer-preset]').forEach(x=>x.addEventListener('click',()=>streamTimerCommand('configure',Number(x.dataset.timerPreset))));
+  for(const id of ['timerMinutes','timerSeconds'])$(id).addEventListener('input',()=>{timerDraftDirty=true});
+  $('timerSet').addEventListener('click',()=>{const d=readTimerDuration();if(d!==null)void streamTimerCommand('configure',d)});
+  $('timerStart').addEventListener('click',()=>{
+    if(streamTimerStatus()==='paused'){void streamTimerCommand('start');return}
+    const d=readTimerDuration();if(d!==null)void streamTimerCommand('start',d);
+  });
+  $('timerPause').addEventListener('click',()=>streamTimerCommand('pause'));
+  $('timerReset').addEventListener('click',()=>streamTimerCommand('reset'));
+  $('timerCopy').addEventListener('click',async()=>{
+    if(!timerLink)return;
+    try{await navigator.clipboard.writeText(timerLink);toast('URL časovača bola skopírovaná.')}
+    catch(_){toast('URL skopíruj z poľa s odkazom.',true)}
+  });
+  setInterval(renderStreamTimer,150);setInterval(loadStreamTimer,2500);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void loadStreamTimer()});
+  await loadStreamTimer();
+}
+
 init().catch(e=>{console.error(e);toast(e.message||String(e),true)});
 })();
 </script>
