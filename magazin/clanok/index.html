@@ -71,6 +71,9 @@ h1{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800;letter-spacing:-.02em;line
 .article-foot a{font-size:.88rem;font-weight:600;color:var(--gold)}
 .article-foot a:hover{text-decoration:underline}
 .social-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.social-btn{min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card-2);font-weight:800}.social-btn:hover,.social-btn.liked{border-color:rgba(38,208,125,.5);color:var(--green)}.social-btn:disabled{opacity:.55;cursor:wait}
+.article-lang{color:var(--fg);background:var(--card-2);border:1px solid var(--line);border-radius:8px;font:600 .85rem var(--font);padding:7px 8px;max-width:84px;flex-shrink:0;cursor:pointer}
+.translation-state{max-width:720px;margin:18px auto -18px;padding:0 22px;color:var(--gold);font-size:.85rem}
+@media(max-width:480px){.header-in{padding:0 10px;gap:8px}.brand{gap:6px}.brand-word{font-size:.82rem}.brand-mag{font-size:.57rem}.back-link{font-size:.75rem;line-height:1.2}.article-lang{padding:6px 4px;max-width:60px}}
 </style>
 <link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
 <meta name="description" content="Článok magazínu Connect Sports Pro.">
@@ -87,10 +90,10 @@ h1{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800;letter-spacing:-.02em;line
   <div class="lightbox-stage" id="lightboxStage">
     <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Zavrieť">×</button>
     <button class="lightbox-prev" id="lightboxPrev" type="button" aria-label="Predchádzajúca fotka">‹</button>
-    <img class="lightbox-img" id="lightboxImg" alt="">
+    <img class="lightbox-img" id="lightboxImg" data-no-translate alt="">
     <button class="lightbox-next" id="lightboxNext" type="button" aria-label="Nasledujúca fotka">›</button>
     <div class="lightbox-count" id="lightboxCount"></div>
-    <div class="lightbox-caption" id="lightboxCaption"></div>
+    <div class="lightbox-caption" id="lightboxCaption" data-no-translate></div>
   </div>
 </div>
 
@@ -101,9 +104,13 @@ h1{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800;letter-spacing:-.02em;line
       <span><span class="brand-word"><span class="g">Connect</span><span class="w">Sports</span><span class="g">Pro</span></span><span class="brand-mag">Magazine</span></span>
     </a>
     <a href="/magazin/" class="back-link">← Späť do magazínu</a>
+    <select id="cspLanguageSelect" class="article-lang" data-no-translate translate="no" aria-label="Jazyk / Language">
+      <option value="sk">SK</option><option value="cs">CZ</option><option value="en">EN</option><option value="de">DE</option><option value="pl">PL</option><option value="ru">RU</option><option value="hu">HU</option>
+    </select>
   </div>
 </header>
 
+<div id="articleTranslationStatus" class="translation-state" role="status" aria-live="polite" data-no-translate hidden></div>
 <div class="wrap" id="wrap">
   <div class="state-box" id="loadingState">Načítavam článok…</div>
 </div>
@@ -129,9 +136,9 @@ function getSlug(){
   return (params.get('slug') || '').trim();
 }
 
-function fmtDate(d){
+function fmtDate(d,lang='sk'){
   if(!d) return null;
-  try{ return new Date(d).toLocaleDateString('sk-SK', {day:'numeric', month:'long', year:'numeric'}); }
+  try{ return new Date(d).toLocaleDateString(lang, {day:'numeric', month:'long', year:'numeric'}); }
   catch(e){ return null; }
 }
 
@@ -157,6 +164,7 @@ function renderError(){
 let lightboxImages=[];
 let lightboxIndex=0;
 let lightboxTouchStartX=0;
+let articleLightboxBound=false;
 
 function closeArticleLightbox(){
   const box=document.getElementById('articleLightbox');
@@ -185,7 +193,7 @@ function initArticleLightbox(){
   lightboxImages=imgs.map(img=>({
     src:img.currentSrc||img.src,
     alt:img.alt||'',
-    caption:img.closest('figure')?.querySelector('figcaption')?.textContent?.trim()||''
+    caption:img.closest('figure,.gallery-item')?.querySelector('figcaption')?.textContent?.trim()||''
   }));
   imgs.forEach((img,index)=>{
     img.tabIndex=0;
@@ -194,6 +202,8 @@ function initArticleLightbox(){
     img.addEventListener('click',()=>showArticleLightbox(index));
     img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showArticleLightbox(index);}});
   });
+  if(articleLightboxBound)return;
+  articleLightboxBound=true;
   const box=document.getElementById('articleLightbox');
   const stage=document.getElementById('lightboxStage');
   document.getElementById('lightboxClose').onclick=closeArticleLightbox;
@@ -214,15 +224,18 @@ function initArticleLightbox(){
   });
 }
 
-function renderArticle(article){
+function renderArticle(article,lang='sk'){
+  closeArticleLightbox();
+  displayedArticle=article;
+  displayedLanguage=lang;
   document.title = article.title + ' · Connect Sports Pro Magazine';
-  const dateLabel = fmtDate(article.published_at);
+  const dateLabel = fmtDate(article.published_at,lang);
   const coverUrl = safeMediaUrl(article.cover_image_url);
   const coverHtml = coverUrl
-    ? `<img class="cover" src="${coverUrl}" alt="${escHtml(article.title)}"/>`
+    ? `<img class="cover" data-no-translate src="${coverUrl}" alt="${escHtml(article.title)}"/>`
     : '';
   const excerptHtml = article.excerpt
-    ? `<p class="excerpt">${escHtml(article.excerpt)}</p>`
+    ? `<p class="excerpt" data-no-translate lang="${lang}">${escHtml(article.excerpt)}</p>`
     : '';
 
   function renderStructuredBlock(block){
@@ -279,11 +292,11 @@ function renderArticle(article){
 
   document.getElementById('wrap').innerHTML = `
     <div class="kicker">${escHtml(ARTICLE_CAT_LABEL[article.category]||'Z magazínu')}</div>
-    <h1>${escHtml(article.title)}</h1>
-    <div class="meta-row">${escHtml(dateLabel || 'Nepublikované')}</div>
+    <h1 data-no-translate lang="${lang}">${escHtml(article.title)}</h1>
+    <div class="meta-row" data-no-translate lang="${lang}">${escHtml(dateLabel || '')}</div>
     ${excerptHtml}
     ${coverHtml}
-    <div class="content">${contentHtml}</div>
+    <div class="content" data-no-translate lang="${lang}">${contentHtml}</div>
     <div class="article-foot">
       <a href="/magazin/">← Ďalšie články</a>
       <div class="social-actions">
@@ -304,6 +317,100 @@ function renderArticle(article){
   }).catch(error=>console.error('[clanok] social init failed:',error));
 }
 
+
+const ARTICLE_LANGS=new Set(['sk','cs','en','de','pl','ru','hu']);
+const LANG_KEY='csp_language';
+const TRANSLATION_MESSAGES={
+  sk:['Prekladá sa článok…','Preklad je dočasne nedostupný. Zobrazuje sa pôvodný článok.'],
+  cs:['Překládá se článek…','Překlad je dočasně nedostupný. Zobrazuje se původní článek.'],
+  en:['Translating the article…','Translation is temporarily unavailable. The original article is shown.'],
+  de:['Der Artikel wird übersetzt…','Die Übersetzung ist vorübergehend nicht verfügbar. Der Originalartikel wird angezeigt.'],
+  pl:['Trwa tłumaczenie artykułu…','Tłumaczenie jest chwilowo niedostępne. Wyświetlany jest oryginalny artykuł.'],
+  ru:['Перевод статьи…','Перевод временно недоступен. Показана оригинальная статья.'],
+  hu:['A cikk fordítása folyamatban…','A fordítás átmenetileg nem érhető el. Az eredeti cikk látható.']
+};
+function normalizeArticleLanguage(lang){return lang==='cz'?'cs':ARTICLE_LANGS.has(lang)?lang:'sk';}
+function savedArticleLanguage(){try{return normalizeArticleLanguage(localStorage.getItem(LANG_KEY));}catch{return 'sk';}}
+let sourceArticle=null,displayedArticle=null,displayedLanguage='sk',wantedLanguage=savedArticleLanguage();
+let pendingLanguage=null,translationController=null,translationSequence=0;
+const articleTranslations=new Map();
+const articleSelector=document.getElementById('cspLanguageSelect');
+articleSelector.value=wantedLanguage;
+function translationStatus(lang,kind){
+  const node=document.getElementById('articleTranslationStatus');
+  node.hidden=kind===null;
+  node.textContent=kind===null?'':TRANSLATION_MESSAGES[lang][kind];
+  node.lang=lang;
+}
+function restoreArticleTitle(){
+  if(displayedArticle)document.title=displayedArticle.title+' · Connect Sports Pro Magazine';
+}
+async function refreshArticleLanguage(value){
+  const lang=normalizeArticleLanguage(value);
+  wantedLanguage=lang;
+  articleSelector.value=lang;
+  if(!sourceArticle)return;
+  if(pendingLanguage===lang)return;
+  if(!pendingLanguage&&displayedLanguage===lang){translationStatus(lang,null);restoreArticleTitle();return;}
+  translationController?.abort();
+  const sequence=++translationSequence;
+  pendingLanguage=null;
+  if(lang==='sk'){
+    if(displayedLanguage!=='sk')renderArticle(sourceArticle,'sk');
+    translationStatus(lang,null);restoreArticleTitle();return;
+  }
+  if(articleTranslations.has(lang)){
+    renderArticle(articleTranslations.get(lang),lang);
+    translationStatus(lang,null);return;
+  }
+  if(displayedLanguage!=='sk')renderArticle(sourceArticle,'sk');
+  pendingLanguage=lang;
+  translationStatus(lang,0);
+  const controller=new AbortController();
+  translationController=controller;
+  const timeout=setTimeout(()=>controller.abort(),90000);
+  try{
+    const query=new URLSearchParams({slug:sourceArticle.slug,lang});
+    let payload;
+    for(let n=0;n<35;n++){
+      const response=await fetch('/api/article-translation?'+query,{signal:controller.signal});
+      if(response.status===202){await new Promise(resolve=>setTimeout(resolve,2000));if(controller.signal.aborted)throw new Error('Cancelled');continue;}
+      if(!response.ok)throw new Error('Translation unavailable ('+response.status+')');
+      payload=await response.json();break;
+    }
+    if(!payload||payload.language!==lang||typeof payload.title!=='string'||typeof payload.excerpt!=='string'||typeof payload.content!=='string'|| Date.parse(payload.version)!==Date.parse(sourceArticle.updated_at))
+      throw new Error('Invalid or outdated translation');
+    if(sequence!==translationSequence)return;
+    const localized={...sourceArticle,title:payload.title,excerpt:payload.excerpt,content:payload.content};
+    articleTranslations.set(lang,localized);
+    renderArticle(localized,lang);
+    translationStatus(lang,null);
+  }catch(error){
+    if(sequence===translationSequence){
+      console.warn('[clanok] Translation unavailable:',error.message);
+      translationStatus(lang,1);
+      restoreArticleTitle();
+    }
+  }finally{
+    clearTimeout(timeout);
+    if(sequence===translationSequence){pendingLanguage=null;translationController=null;}
+  }
+}
+articleSelector.addEventListener('change',()=>{
+  const lang=normalizeArticleLanguage(articleSelector.value);
+  try{localStorage.setItem(LANG_KEY,lang);}catch{}
+  void refreshArticleLanguage(lang);
+});
+window.addEventListener('csp:language-changed',()=>{restoreArticleTitle();});
+window.addEventListener('storage',event=>{
+  if(event.key===LANG_KEY) void refreshArticleLanguage(event.newValue);
+});
+window.addEventListener('pageshow',()=>{
+  const lang=savedArticleLanguage();
+  if(lang!==wantedLanguage)void refreshArticleLanguage(lang);
+  else restoreArticleTitle();
+});
+
 async function loadArticle(){
   const slug = getSlug();
   if(!slug){ renderNotFound(); return; }
@@ -311,7 +418,7 @@ async function loadArticle(){
   try{
     const { data, error } = await cspAuth.withTimeout(
       cspAuth.client.from('articles')
-        .select('id, slug, title, excerpt, content, cover_image_url, published_at, status, category')
+        .select('id, slug, title, excerpt, content, cover_image_url, published_at, updated_at, status, category')
         .eq('slug', slug)
         .eq('status', 'published')
         .maybeSingle(),
@@ -319,7 +426,9 @@ async function loadArticle(){
     );
     if(error){ console.error('[clanok] Could not load article:', error); renderError(); return; }
     if(!data){ renderNotFound(); return; }
+    sourceArticle=data;
     renderArticle(data);
+    void refreshArticleLanguage(wantedLanguage);
   }catch(err){
     console.error('[clanok] loadArticle timed out:', err);
     renderError();
