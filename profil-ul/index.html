@@ -77,6 +77,7 @@ body .sidebar .nav .plan-create:hover{background:rgba(88,223,138,.07)}
 .reservation-calendar-head{height:46px;display:grid;grid-template-columns:34px 1fr 34px;gap:8px;align-items:center;margin:4px 0 10px}.reservation-calendar-head button{height:32px;border:1px solid #5c4a28;border-radius:6px;background:#11120f;color:var(--gold);cursor:pointer}.reservation-calendar-head strong{text-align:center;color:var(--gold);font-size:12px}
 .reservation-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.reservation-day{min-height:68px;padding:8px 5px;border:1px solid var(--line);border-radius:7px;background:#0d1112;text-align:center}.reservation-day.today{border-color:var(--gold);background:rgba(228,187,98,.06)}.reservation-day span,.reservation-day b,.reservation-day small{display:block}.reservation-day span{color:#8f9698;font-size:7px;text-transform:uppercase}.reservation-day b{margin-top:4px;font-size:15px}.reservation-day small{margin-top:5px;color:var(--gold);font-size:8px}
 .reservation-list-panel{margin-top:16px;padding:15px;border:1px solid #5c4a28;border-radius:9px;background:linear-gradient(145deg,rgba(228,187,98,.06),rgba(10,13,14,.7))}.public-reservation-list{display:grid;gap:7px;margin-top:10px}.public-reservation{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:9px;border:1px solid var(--line);border-radius:7px;background:#0c1011}.public-reservation time{color:var(--gold);font-size:9px;font-weight:800}.public-reservation b,.public-reservation span{display:block}.public-reservation b{font-size:9px}.public-reservation span{margin-top:3px;color:#969da0;font-size:8px}
+.settings-avatar{display:flex;align-items:center;gap:18px;margin:0 0 14px}.settings-avatar-preview{flex:none;width:104px;height:104px;overflow:hidden;display:grid;place-items:center;border:2px solid var(--gold);border-radius:50%;background:#171d1b;color:var(--gold);font-size:26px;font-weight:900}.settings-avatar-preview img{width:100%;height:100%;object-fit:cover}.settings-avatar-actions{display:flex;flex-wrap:wrap;gap:8px}.csp-avatar-edit-btn{min-height:42px;padding:0 14px;border-radius:9px;border:1px solid #343934;background:#151815;color:#eee;font-size:12px;font-weight:800;cursor:pointer}
 .settings-card-wide{width:min(720px,100%);max-height:90vh;overflow:auto}.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.settings-span{grid-column:1/-1}.settings-section-title{margin:18px 0 10px;color:var(--gold);font-size:12px}.opening-hours-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.opening-row{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center}.opening-row label{color:var(--gold);font-size:9px;font-weight:800}.opening-row input{height:38px;border:1px solid #343b3e;border-radius:7px;background:#111617;color:#fff;padding:0 10px;outline:none;font-size:9px}
 @media(max-width:620px){.settings-grid,.opening-hours-grid{grid-template-columns:1fr}.settings-span{grid-column:auto}.reservation-week{grid-template-columns:repeat(4,1fr)}}
 /* ULTRA profile layout 2026-10-23 */
@@ -179,7 +180,7 @@ body .sidebar .nav .plan-create:hover{background:rgba(88,223,138,.07)}
 
 </style>
 <script src="/assets/csp-notifications.js" defer></script>
-<script src="/assets/csp-ultra-profile.js?v=20261206-flags" defer></script>
+<script src="/assets/csp-ultra-profile.js?v=20270101-avatar-1" defer></script>
 <script src="/assets/csp-flags.js?v=20261206-1"></script>
 </head>
 <body>
@@ -305,6 +306,13 @@ body .sidebar .nav .plan-create:hover{background:rgba(88,223,138,.07)}
 
   <div class="settings-overlay" id="settingsOverlay"><div class="settings-card settings-card-wide">
   <h2>Nastavenia profilu</h2><p>Údaje klubu zobrazované v CSP a rezervačnom systéme.</p>
+  <div class="settings-avatar">
+    <div class="settings-avatar-preview" id="avatarPreview"><span id="avatarInitials">–</span></div>
+    <div class="settings-avatar-actions">
+      <input id="avatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <button class="csp-avatar-edit-btn" id="avatarButton" type="button">Zmeniť fotografiu</button>
+    </div>
+  </div>
   <div class="settings-grid">
     <div class="settings-field"><label>Názov klubu</label><input id="settingsName"></div>
     <div class="settings-field"><label>Popis / motto</label><input id="settingsBio"></div>

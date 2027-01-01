@@ -52,7 +52,23 @@ function openSettings(){
   $('settingsCountry').value=club?.country||'';
   const hours=club?.opening_hours||{};
   dayKeys.forEach((key,i)=>$(dayInputIds[i]).value=hours[key]||'');
+  renderAvatarPreview();
   $('settingsOverlay').classList.add('show');
+}
+function renderAvatarPreview(){
+  const root=$('avatarPreview');if(!root)return;
+  root.replaceChildren();
+  if(profile?.avatar_url){const img=new Image();img.src=profile.avatar_url;img.alt='Profilová fotografia';root.append(img);}
+  else{const mark=document.createElement('span');mark.id='avatarInitials';mark.textContent=initials(club?.name||profile?.full_name||'Klub');root.append(mark);}
+}
+// Rovnaký editor fotografie ako v hráčskom profile; len pre majiteľa účtu.
+function enableAvatarEditor(){
+  if(publicMode||document.querySelector('script[data-avatar-editor]'))return;
+  $('avatarButton')?.addEventListener('click',()=>$('avatarInput').click());
+  const script=document.createElement('script');
+  script.src='/assets/csp-avatar-crop.js?v=20260923-avatar-upload-1';
+  script.setAttribute('data-avatar-editor','1');
+  document.head.appendChild(script);
 }
 function closeSettings(){ $('settingsOverlay')?.classList.remove('show'); }
 
@@ -72,6 +88,11 @@ function renderIdentity(){
     $('profileAvatar').src=profile.avatar_url;
     $('profileAvatar').hidden=false;
     $('profilePortrait').classList.add('has-image');
+    if(publicMode){
+      const img=$('profileAvatar');
+      img.style.objectPosition=`${profile.avatar_position_x??50}% ${profile.avatar_position_y??50}%`;
+      img.style.transform=`scale(${profile.avatar_zoom??1})`;
+    }
   }
 }
 
@@ -207,10 +228,12 @@ async function loadPublic(){
   venues=Array.isArray(data.venues)?data.venues:[];
   publicTournaments=Array.isArray(data.tournaments)?data.tournaments:[];
   publicEvents=Array.isArray(data.events)?data.events:[];
-  const [leagueRes,rankingRes]=await Promise.all([
+  const [cropRes,leagueRes,rankingRes]=await Promise.all([
+    auth.client.from('profiles').select('avatar_position_x,avatar_position_y,avatar_zoom').eq('id',publicOwnerId).maybeSingle(),
     auth.client.from('leagues').select('id,name,sport,discipline,season_name,status,visibility').eq('owner_id',publicOwnerId).neq('status','draft').in('visibility',['public','unlisted']).order('created_at',{ascending:false}),
     auth.client.from('event_series').select('id,title,sport,discipline,status,visibility,club_id,owner_id').eq('club_id',club.id).eq('visibility','public').in('status',['published','completed']).order('created_at',{ascending:false})
   ]);
+  if(!cropRes.error&&cropRes.data)Object.assign(profile,cropRes.data);
   publicLeagues=leagueRes.error?[]:(leagueRes.data||[]);
   publicRankings=rankingRes.error?[]:(rankingRes.data||[]);
 
@@ -274,6 +297,7 @@ async function loadPrivate(){
   if(clubRes.error) throw clubRes.error;
   club=clubRes.data||null;
   renderIdentity();
+  enableAvatarEditor();
 
   if(!club){
     $('activityList').innerHTML='<div class="empty-row">Klub ešte nie je vytvorený.</div>';
@@ -334,6 +358,13 @@ $('accountToggle')?.addEventListener('click',e=>{if(publicMode||e.target.closest
 document.addEventListener('click',e=>{if(!e.target.closest('#accountToggle'))$('accountMenu')?.classList.remove('show')});
 $('profileSettingsBtn')?.addEventListener('click',e=>{e.stopPropagation();$('accountMenu')?.classList.remove('show');openSettings()});
 $('editProfile')?.addEventListener('click',openSettings);
+// Po uložení novej fotografie editor zmení jej src; zobraz ju aj na profile bez obnovenia stránky.
+$('profileAvatar')?.addEventListener('load',e=>{
+  if(publicMode||!profile)return;
+  profile.avatar_url=e.target.src;
+  e.target.hidden=false;
+  $('profilePortrait').classList.add('has-image');
+});
 $('settingsCancel')?.addEventListener('click',closeSettings);
 $('settingsOverlay')?.addEventListener('click',e=>{if(e.target===e.currentTarget)closeSettings()});
 $('calendarPrev')?.addEventListener('click',()=>{calendarOffset=Math.max(-1,calendarOffset-1);renderReservationCalendar()});
