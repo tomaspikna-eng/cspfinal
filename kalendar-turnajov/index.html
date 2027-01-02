@@ -586,7 +586,7 @@ window.addEventListener('resize',hideCalendarTooltip);
   async function init(){
     if(!window.cspAuth?.client)return;
     const {data:{session}}=await cspAuth.client.auth.getSession();if(!session)return;user=session.user;
-    const {data:prof}=await cspAuth.client.from('profiles').select('plan,is_admin').eq('id',user.id).maybeSingle();
+    const {data:prof}=await cspAuth.getCurrentProfile(user);
     if(!(prof&&(prof.is_admin||ALLOWED.includes(String(prof.plan)))))return;
     $('extAddBtn').hidden=false;
     $('extAddBtn').onclick=()=>{fill(null);$('extSports').innerHTML=[...new Set([...document.querySelectorAll('#sportFilter option')].map(o=>o.value).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');$('extModal').hidden=false;loadMine();};
