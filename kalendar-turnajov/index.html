@@ -122,6 +122,27 @@ button{background:var(--green);color:var(--greenText);font-weight:900;border-col
   .mini-calendar{padding:14px}
   .calendar-day{min-height:38px}
 }
+
+.hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ext-add{border:0;border-radius:12px;padding:12px 18px;background:var(--green);color:var(--greenText);font-weight:900;cursor:pointer}
+.badge-ext{display:inline-block;padding:3px 8px;border-radius:999px;border:1px solid rgba(216,176,75,.45);color:var(--gold);font-size:.7rem;font-weight:800;letter-spacing:.04em}
+.ext-modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:16px}
+.ext-modal[hidden]{display:none}
+.ext-box{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.ext-box h2{margin:0 0 4px;font-size:1.3rem}.ext-box .sub{color:var(--muted);font-size:.85rem;margin:0 0 16px}
+.ext-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ext-grid .full{grid-column:1/-1}
+.ext-grid label{display:grid;gap:6px;font-size:.78rem;color:var(--muted);font-weight:700}
+.ext-grid input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit}
+.ext-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.ext-actions button{border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--text)}
+.ext-actions .primary{background:var(--green);color:var(--greenText);border:0}
+.ext-msg{min-height:18px;margin-top:10px;font-size:.85rem;color:var(--muted)}.ext-msg.error{color:#ff7b7b}
+.ext-mine{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}.ext-mine h3{margin:0 0 10px;font-size:1rem}
+.ext-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--card2)}
+.ext-item b{display:block;font-size:.92rem}.ext-item span{color:var(--muted);font-size:.78rem}
+.ext-item .btns{display:flex;gap:6px}.ext-item button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:700;cursor:pointer}
+.ext-item button.del{color:#ff7b7b;border-color:rgba(255,123,123,.35)}
+@media(max-width:560px){.ext-grid{grid-template-columns:1fr}.ext-add{width:100%}}
 </style>
 <link rel="icon" type="image/png" href="/assets/csp-logo-mark.png">
 <link rel="canonical" href="https://connectsportspro.com/kalendar-turnajov/">
@@ -145,6 +166,7 @@ button{background:var(--green);color:var(--greenText);font-weight:900;border-col
     <div class="hero-copy">
       <h1>Kalendár turnajov</h1>
     </div>
+    <button type="button" class="ext-add" id="extAddBtn" hidden>+ Pridať externú akciu</button>
   </section>
 
   <div class="filters">
@@ -428,11 +450,12 @@ function render(){
           ${group.discipline?`<span>${cspEsc(group.discipline)}</span>`:''}
           <span>${cspEsc(place)}</span>
           ${group.organizer_name?`<span>${cspEsc(group.organizer_name)}</span>`:''}
+          ${(!round.event_id&&!round.tournament_id&&round.external_url)?'<span class="badge-ext">Externá akcia</span>':''}
         </div>
       </div>
       ${href?'<div class="open">Detail →</div>':''}`;
     return href
-      ? `<a class="card" href="${cspEsc(href)}">${content}</a>`
+      ? `<a class="card" href="${cspEsc(href)}"${(!round.event_id&&!round.tournament_id&&round.external_url)?' target="_blank" rel="noopener noreferrer"':''}>${content}</a>`
       : `<div class="card">${content}</div>`;
   }).join('');
 }
@@ -504,5 +527,84 @@ window.addEventListener('scroll',hideCalendarTooltip,{passive:true});
 window.addEventListener('resize',hideCalendarTooltip);
 </script>
   <script src="/assets/csp-translate.js?v=20260814-3" defer></script>
+
+<div class="ext-modal" id="extModal" hidden>
+  <div class="ext-box" role="dialog" aria-modal="true" aria-labelledby="extTitle">
+    <h2 id="extTitle">Pridať externú akciu</h2>
+    <p class="sub">Akcia mimo CSP. V kalendári sa zobrazí s odkazom na stránku akcie.</p>
+    <form id="extForm">
+      <input type="hidden" id="extId">
+      <div class="ext-grid">
+        <label class="full">Názov akcie *<input id="extName" required maxlength="160"></label>
+        <label>Dátum *<input id="extDate" type="date" required></label>
+        <label>Čas začiatku<input id="extTime" type="time"></label>
+        <label>Šport *<input id="extSport" required maxlength="60" list="extSports"></label>
+        <label>Disciplína<input id="extDiscipline" maxlength="60"></label>
+        <label>Miesto (podnik) *<input id="extVenue" required maxlength="120"></label>
+        <label>Mesto<input id="extCity" maxlength="80"></label>
+        <label>Štát<input id="extCountry" maxlength="80"></label>
+        <label>Organizátor<input id="extOrganizer" maxlength="120"></label>
+        <label class="full">Odkaz na stránku akcie *<input id="extUrl" type="url" required placeholder="https://"></label>
+      </div>
+      <datalist id="extSports"></datalist>
+      <div class="ext-msg" id="extMsg"></div>
+      <div class="ext-actions"><button type="button" id="extCancel">Zavrieť</button><button type="submit" class="primary" id="extSave">Uložiť akciu</button></div>
+    </form>
+    <div class="ext-mine" id="extMine" hidden><h3>Tvoje externé akcie</h3><div id="extMineList"></div></div>
+  </div>
+</div>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const ALLOWED=['pro_plus','ultra','elite'];
+  let user=null,changed=false;
+  const closeModal=()=>{$('extModal').hidden=true;if(changed)location.reload();};
+  const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+  const msg=(t,err)=>{$('extMsg').textContent=t||'';$('extMsg').classList.toggle('error',!!err);};
+  const errText=e=>{const m=String(e?.message||e||'');
+    if(m.includes('PLAN_REQUIRED'))return 'Externé akcie môžu pridávať len účty Pro+ a vyššie.';
+    if(m.includes('INVALID_URL'))return 'Odkaz musí začínať https:// alebo http://';
+    if(m.includes('NOT_FOUND'))return 'Akcia sa nenašla alebo nie je tvoja.';
+    return m||'Akciu sa nepodarilo uložiť.';};
+  function fill(r){
+    $('extId').value=r?.id||'';$('extName').value=r?.name||'';$('extDate').value=r?.event_date||'';
+    $('extTime').value=r?.starts_at?new Date(r.starts_at).toTimeString().slice(0,5):'';
+    $('extSport').value=r?.sport||'';$('extDiscipline').value=r?.discipline||'';$('extVenue').value=r?.venue||'';
+    $('extCity').value=r?.city||'';$('extCountry').value=r?.country||'';$('extOrganizer').value=r?.organizer_name||'';$('extUrl').value=r?.external_url||'';
+    $('extTitle').textContent=r?'Upraviť externú akciu':'Pridať externú akciu';$('extSave').textContent=r?'Uložiť zmeny':'Uložiť akciu';msg('');
+  }
+  async function loadMine(){
+    const {data}=await cspAuth.client.from('tournament_calendar').select('id,name,event_date,starts_at,sport,discipline,venue,city,country,organizer_name,external_url').eq('owner_id',user.id).eq('source_type','external').order('event_date',{ascending:true});
+    const rows=data||[];$('extMine').hidden=!rows.length;
+    $('extMineList').innerHTML=rows.map(r=>`<div class="ext-item" data-id="${esc(r.id)}"><div><b>${esc(r.name)}</b><span>${esc([r.event_date,r.venue,r.city].filter(Boolean).join(' · '))}</span></div><div class="btns"><button type="button" data-edit>Upraviť</button><button type="button" class="del" data-del>Zmazať</button></div></div>`).join('');
+    $('extMineList').querySelectorAll('.ext-item').forEach(el=>{const r=rows.find(x=>x.id===el.dataset.id);
+      el.querySelector('[data-edit]').onclick=()=>fill(r);
+      el.querySelector('[data-del]').onclick=async()=>{if(!confirm('Zmazať akciu „'+r.name+'“?'))return;
+        const {error}=await cspAuth.client.rpc('delete_external_calendar_event',{p_id:r.id});if(error)return msg(errText(error),true);
+        msg('Akcia bola zmazaná.');fill(null);loadMine();changed=true;};});
+  }
+  async function init(){
+    if(!window.cspAuth?.client)return;
+    const {data:{session}}=await cspAuth.client.auth.getSession();if(!session)return;user=session.user;
+    const {data:prof}=await cspAuth.client.from('profiles').select('plan,is_admin').eq('id',user.id).maybeSingle();
+    if(!(prof&&(prof.is_admin||ALLOWED.includes(String(prof.plan)))))return;
+    $('extAddBtn').hidden=false;
+    $('extAddBtn').onclick=()=>{fill(null);$('extSports').innerHTML=[...new Set([...document.querySelectorAll('#sportFilter option')].map(o=>o.value).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');$('extModal').hidden=false;loadMine();};
+    $('extCancel').onclick=closeModal;
+    $('extModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+    $('extForm').onsubmit=async e=>{e.preventDefault();
+      const url=$('extUrl').value.trim();if(!/^https?:\/\//i.test(url))return msg('Odkaz musí začínať https:// alebo http://',true);
+      const date=$('extDate').value,time=$('extTime').value;
+      $('extSave').disabled=true;msg('Ukladám…');
+      const {error}=await cspAuth.client.rpc('upsert_external_calendar_event',{p_id:$('extId').value||null,p_name:$('extName').value.trim(),p_event_date:date,
+        p_starts_at:time?new Date(date+'T'+time).toISOString():null,p_sport:$('extSport').value.trim(),p_discipline:$('extDiscipline').value.trim()||null,
+        p_venue:$('extVenue').value.trim(),p_city:$('extCity').value.trim()||null,p_country:$('extCountry').value.trim()||null,p_organizer_name:$('extOrganizer').value.trim()||null,p_external_url:url});
+      $('extSave').disabled=false;
+      if(error)return msg(errText(error),true);
+      msg($('extId').value?'Zmeny boli uložené.':'Akcia bola pridaná do kalendára.');fill(null);loadMine();changed=true;};
+  }
+  init().catch(e=>console.warn('[ext-calendar]',e));
+})();
+</script>
 </body>
 </html>
