@@ -166,7 +166,7 @@ button{background:var(--green);color:var(--greenText);font-weight:900;border-col
     <div class="hero-copy">
       <h1>Kalendár turnajov</h1>
     </div>
-    <button type="button" class="ext-add" id="extAddBtn" hidden>+ Pridať externú akciu</button>
+    <button type="button" class="ext-add" id="extAddBtn" hidden>+ Pridať turnaj</button>
   </section>
 
   <div class="filters">
@@ -450,7 +450,6 @@ function render(){
           ${group.discipline?`<span>${cspEsc(group.discipline)}</span>`:''}
           <span>${cspEsc(place)}</span>
           ${group.organizer_name?`<span>${cspEsc(group.organizer_name)}</span>`:''}
-          ${(!round.event_id&&!round.tournament_id&&round.external_url)?'<span class="badge-ext">Externá akcia</span>':''}
         </div>
       </div>
       ${href?'<div class="open">Detail →</div>':''}`;
@@ -530,12 +529,12 @@ window.addEventListener('resize',hideCalendarTooltip);
 
 <div class="ext-modal" id="extModal" hidden>
   <div class="ext-box" role="dialog" aria-modal="true" aria-labelledby="extTitle">
-    <h2 id="extTitle">Pridať externú akciu</h2>
-    <p class="sub">Akcia mimo CSP. V kalendári sa zobrazí s odkazom na stránku akcie.</p>
+    <h2 id="extTitle">Pridať turnaj</h2>
+    <p class="sub">V kalendári sa zobrazí s odkazom na stránku turnaja.</p>
     <form id="extForm">
       <input type="hidden" id="extId">
       <div class="ext-grid">
-        <label class="full">Názov akcie *<input id="extName" required maxlength="160"></label>
+        <label class="full">Názov turnaja *<input id="extName" required maxlength="160"></label>
         <label>Dátum *<input id="extDate" type="date" required></label>
         <label>Čas začiatku<input id="extTime" type="time"></label>
         <label>Šport *<input id="extSport" required maxlength="60" list="extSports"></label>
@@ -544,13 +543,13 @@ window.addEventListener('resize',hideCalendarTooltip);
         <label>Mesto<input id="extCity" maxlength="80"></label>
         <label>Štát<input id="extCountry" maxlength="80"></label>
         <label>Organizátor<input id="extOrganizer" maxlength="120"></label>
-        <label class="full">Odkaz na stránku akcie *<input id="extUrl" type="url" required placeholder="https://"></label>
+        <label class="full">Odkaz na stránku turnaja *<input id="extUrl" type="url" required placeholder="https://"></label>
       </div>
       <datalist id="extSports"></datalist>
       <div class="ext-msg" id="extMsg"></div>
-      <div class="ext-actions"><button type="button" id="extCancel">Zavrieť</button><button type="submit" class="primary" id="extSave">Uložiť akciu</button></div>
+      <div class="ext-actions"><button type="button" id="extCancel">Zavrieť</button><button type="submit" class="primary" id="extSave">Uložiť turnaj</button></div>
     </form>
-    <div class="ext-mine" id="extMine" hidden><h3>Tvoje externé akcie</h3><div id="extMineList"></div></div>
+    <div class="ext-mine" id="extMine" hidden><h3>Tvoje pridané turnaje</h3><div id="extMineList"></div></div>
   </div>
 </div>
 <script>
@@ -562,16 +561,16 @@ window.addEventListener('resize',hideCalendarTooltip);
   const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
   const msg=(t,err)=>{$('extMsg').textContent=t||'';$('extMsg').classList.toggle('error',!!err);};
   const errText=e=>{const m=String(e?.message||e||'');
-    if(m.includes('PLAN_REQUIRED'))return 'Externé akcie môžu pridávať len účty Pro+ a vyššie.';
+    if(m.includes('PLAN_REQUIRED'))return 'Turnaje môžu pridávať len účty Pro+ a vyššie.';
     if(m.includes('INVALID_URL'))return 'Odkaz musí začínať https:// alebo http://';
-    if(m.includes('NOT_FOUND'))return 'Akcia sa nenašla alebo nie je tvoja.';
-    return m||'Akciu sa nepodarilo uložiť.';};
+    if(m.includes('NOT_FOUND'))return 'Turnaj sa nenašiel alebo nie je tvoj.';
+    return m||'Turnaj sa nepodarilo uložiť.';};
   function fill(r){
     $('extId').value=r?.id||'';$('extName').value=r?.name||'';$('extDate').value=r?.event_date||'';
     $('extTime').value=r?.starts_at?new Date(r.starts_at).toTimeString().slice(0,5):'';
     $('extSport').value=r?.sport||'';$('extDiscipline').value=r?.discipline||'';$('extVenue').value=r?.venue||'';
     $('extCity').value=r?.city||'';$('extCountry').value=r?.country||'';$('extOrganizer').value=r?.organizer_name||'';$('extUrl').value=r?.external_url||'';
-    $('extTitle').textContent=r?'Upraviť externú akciu':'Pridať externú akciu';$('extSave').textContent=r?'Uložiť zmeny':'Uložiť akciu';msg('');
+    $('extTitle').textContent=r?'Upraviť turnaj':'Pridať turnaj';$('extSave').textContent=r?'Uložiť zmeny':'Uložiť turnaj';msg('');
   }
   async function loadMine(){
     const {data}=await cspAuth.client.from('tournament_calendar').select('id,name,event_date,starts_at,sport,discipline,venue,city,country,organizer_name,external_url').eq('owner_id',user.id).eq('source_type','external').order('event_date',{ascending:true});
@@ -579,9 +578,9 @@ window.addEventListener('resize',hideCalendarTooltip);
     $('extMineList').innerHTML=rows.map(r=>`<div class="ext-item" data-id="${esc(r.id)}"><div><b>${esc(r.name)}</b><span>${esc([r.event_date,r.venue,r.city].filter(Boolean).join(' · '))}</span></div><div class="btns"><button type="button" data-edit>Upraviť</button><button type="button" class="del" data-del>Zmazať</button></div></div>`).join('');
     $('extMineList').querySelectorAll('.ext-item').forEach(el=>{const r=rows.find(x=>x.id===el.dataset.id);
       el.querySelector('[data-edit]').onclick=()=>fill(r);
-      el.querySelector('[data-del]').onclick=async()=>{if(!confirm('Zmazať akciu „'+r.name+'“?'))return;
+      el.querySelector('[data-del]').onclick=async()=>{if(!confirm('Zmazať turnaj „'+r.name+'“?'))return;
         const {error}=await cspAuth.client.rpc('delete_external_calendar_event',{p_id:r.id});if(error)return msg(errText(error),true);
-        msg('Akcia bola zmazaná.');fill(null);loadMine();changed=true;};});
+        msg('Turnaj bol zmazaný.');fill(null);loadMine();changed=true;};});
   }
   async function init(){
     if(!window.cspAuth?.client)return;
@@ -601,7 +600,7 @@ window.addEventListener('resize',hideCalendarTooltip);
         p_venue:$('extVenue').value.trim(),p_city:$('extCity').value.trim()||null,p_country:$('extCountry').value.trim()||null,p_organizer_name:$('extOrganizer').value.trim()||null,p_external_url:url});
       $('extSave').disabled=false;
       if(error)return msg(errText(error),true);
-      msg($('extId').value?'Zmeny boli uložené.':'Akcia bola pridaná do kalendára.');fill(null);loadMine();changed=true;};
+      msg($('extId').value?'Zmeny boli uložené.':'Turnaj bol pridaný do kalendára.');fill(null);loadMine();changed=true;};
   }
   init().catch(e=>console.warn('[ext-calendar]',e));
 })();
